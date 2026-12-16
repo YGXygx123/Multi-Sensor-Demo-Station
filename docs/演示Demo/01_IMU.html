@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 IMU（加速度计 + 陀螺仪）· 多传感器演示台教学 Demo</title>
+<style>
+:root{--bg:#0f1419;--panel:#182029;--border:#2a3542;--text:#e6edf3;--muted:#8b98a5;--c1:#4ea1ff;--c2:#ff7b72;--c3:#3fb950;--c4:#d29922;--c5:#bc8cff;--axX:#ff6b6b;--axY:#51cf66;--axZ:#4dabf7;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",sans-serif;display:flex;flex-direction:column;overflow:hidden;font-size:13px}
+.mono{font-family:Consolas,"Courier New",monospace}
+header{display:flex;align-items:center;gap:14px;padding:6px 14px;background:var(--panel);border-bottom:1px solid var(--border);flex:none}
+header .ttl{flex:1;min-width:0}
+header h1{margin:0;font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{font-size:13px;color:var(--muted);font-weight:normal;margin-left:8px}
+header p{margin:2px 0 0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header p b{color:var(--c4);font-weight:normal}
+.hbtns{display:flex;gap:6px;flex:none;align-items:center}
+#pauseBadge{display:none;color:var(--c4);font-size:12px;border:1px solid var(--c4);border-radius:6px;padding:2px 8px}
+body.paused #pauseBadge{display:inline-block}
+button{background:#1f2a36;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--c1)}
+button.on{background:#1d3a5c;border-color:var(--c1);color:#fff}
+nav.tabs{display:flex;gap:4px;padding:6px 14px 0;flex:none;border-bottom:1px solid var(--border)}
+nav.tabs button{border-radius:8px 8px 0 0;border-bottom:none;padding:5px 18px;font-size:13.5px;background:transparent;color:var(--muted)}
+nav.tabs button.on{background:var(--panel);color:var(--text);border-color:var(--border);border-top:2px solid var(--c1)}
+nav.tabs .hint{margin-left:auto;color:var(--muted);font-size:12px;align-self:center}
+main{flex:1;min-height:0;padding:8px 14px}
+.view{display:none;height:100%;grid-template-columns:minmax(0,1fr) clamp(330px,29vw,540px);gap:10px}
+.view.active{display:grid}
+.lc{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.rc{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px}
+.stage{flex:1;min-height:180px;position:relative;overflow:hidden}
+.stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.stage .tag{position:absolute;left:10px;top:7px;font-size:13px;color:var(--text);pointer-events:none}
+.stage .tag span{color:var(--muted);font-size:12px;margin-left:6px}
+.chart{position:relative;height:clamp(104px,15vh,180px);flex:none}
+.chart canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.sec{font-size:12.5px;color:var(--muted);padding:5px 10px 0;display:flex;align-items:center;gap:6px}
+.sec b{color:var(--text);font-weight:600}
+.controls{padding:6px 10px;display:flex;flex-direction:column;gap:5px;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:5px 16px;align-items:center}
+.row .lbl{color:var(--muted);font-size:12px}
+.sl{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.sl input[type=range]{width:128px;accent-color:var(--c1)}
+.sl .v{min-width:84px;font-family:Consolas,monospace;color:var(--c1)}
+.cb{display:flex;align-items:center;gap:4px;font-size:12.5px;cursor:pointer}
+.cb i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.fbox{position:absolute;background:rgba(15,20,25,.86);border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:12px;line-height:1.6;pointer-events:none}
+.fbox .k{color:var(--c4)}
+.fbox .m{color:var(--muted)}
+table.ro{width:100%;border-collapse:collapse;font-size:12.5px}
+table.ro th{color:var(--muted);font-weight:normal;text-align:right;padding:2px 6px;border-bottom:1px solid var(--border)}
+table.ro th:first-child,table.ro td:first-child{text-align:left}
+table.ro td{padding:2px 6px;border-bottom:1px solid #212b36;text-align:right;font-family:Consolas,monospace}
+table.ro td:first-child{font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+.ropanel{padding:4px 8px 6px}
+.msg{padding:7px 10px;font-size:13px;line-height:1.6}
+.msg .k{color:var(--c4)}
+.seg{display:inline-flex;gap:2px;margin-left:auto}
+.seg button{padding:1px 8px;font-size:12px}
+.runstrip{flex:none;padding:5px 10px 6px}
+.rs-head{font-size:12.5px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.rs-head b{font-weight:600}
+.rs-head .mono{color:var(--muted);font-size:11.5px}
+.rs-flow{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:4px 0}
+.rs-grp{color:var(--muted);font-size:11.5px;margin:0 2px}
+.rs-step{border:1px solid var(--border);border-radius:6px;padding:1px 6px;font-size:11.5px;background:#141b23;color:var(--muted);transition:background .1s,border-color .1s}
+.rs-step.done{color:var(--text)}
+.rs-step.on{background:#1d3a5c;border-color:var(--c1);color:#fff}
+.rs-arrow{color:var(--muted);font-size:11px}
+.rs-raw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 14px;font-size:11.5px;font-family:Consolas,"Courier New",monospace;line-height:1.45}
+.rs-raw .ch{color:var(--c4)}
+.rs-raw .ph{color:var(--c3)}
+footer{flex:none;text-align:center;color:var(--muted);font-size:11.5px;padding:2px 0 4px}
+aside#notes{position:fixed;top:0;right:0;bottom:0;width:min(580px,94vw);background:var(--panel);border-left:1px solid var(--border);transform:translateX(103%);transition:transform .25s;z-index:20;overflow-y:auto;padding:14px 20px 24px;box-shadow:-10px 0 28px rgba(0,0,0,.55);font-size:14px;line-height:1.75}
+aside#notes.open{transform:none}
+aside#notes h2{font-size:18px;margin:4px 0 8px;display:flex;align-items:center}
+aside#notes h2 button{margin-left:auto}
+aside#notes h3{font-size:15px;margin:14px 0 6px;color:var(--c1)}
+aside#notes ol,aside#notes ul{margin:0;padding-left:22px}
+aside#notes li{margin:3px 0}
+aside#notes .step b{color:var(--c4)}
+aside#notes .k{color:var(--c4)}
+aside#notes .nsec{display:none}
+aside#notes .nsec.active{display:block}
+aside#notes .tip{color:var(--muted);font-size:12.5px;margin-top:14px;border-top:1px solid var(--border);padding-top:8px}
+</style>
+<style id="sdnav-style">
+footer.sdnav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0;padding:3px 12px 4px;border-top:1px solid var(--border);background:var(--panel);font-size:12.5px;line-height:22px;text-align:left;color:var(--muted)}
+footer.sdnav nav{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+footer.sdnav a{color:var(--text);text-decoration:none;padding:0 8px;border-radius:6px;border:1px solid transparent}
+footer.sdnav a:hover{border-color:var(--c1);color:var(--c1)}
+footer.sdnav a.sd-home{color:var(--c1);font-weight:600}
+footer.sdnav a.sd-cur{background:var(--c1);color:#0f1419;font-weight:600}
+footer.sdnav .sd-sep{color:var(--border);padding:0 2px}
+footer.sdnav .sd-note{white-space:nowrap;font-size:11.5px}
+@media (max-width:1100px){footer.sdnav .sd-note{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl">
+    <h1>01 · IMU 惯性测量单元（加速度计 + 陀螺仪）<small>ICM-42688-P · 6 轴 · SPI · 200 Hz</small></h1>
+    <p>原理：加速度计用弹簧–质量块测<b>比力 f = a − g</b>（静止水平读 +1 g），陀螺仪用振动质量块受到的<b>科氏力 F = −2m(ω×v)</b> 测角速度，两者融合解算姿态。</p>
+  </div>
+  <div class="hbtns">
+    <span id="pauseBadge">已暂停</span>
+    <button id="btnPause">暂停（空格）</button>
+    <button id="btnReset">重置</button>
+    <button id="btnNotes">讲解要点</button>
+  </div>
+</header>
+<nav class="tabs">
+  <button data-view="1" class="on">① 加速度计原理</button>
+  <button data-view="2">② 陀螺仪原理</button>
+  <button data-view="3">③ 姿态解算</button>
+  <span class="hint">键盘：1/2/3 切换页面 · 空格 暂停/继续 · H 讲解要点</span>
+</nav>
+<main>
+<!-- ================= VIEW 1 ================= -->
+<section class="view active" id="view1">
+  <div class="lc">
+    <div class="panel stage" id="stage1">
+      <canvas id="cv1"></canvas>
+      <div class="tag">原理演示 · 加速度计<span>侧视图：X 向右、Z 向上、Y 指向屏幕内（机体系 X前 / Y左 / Z上）</span></div>
+      <div class="fbox" id="fb1" style="left:10px;bottom:10px">
+        <span class="k">比力</span> f = a − g，&nbsp;g = (0, 0, −9.81) m/s²（世界 ENU）<br>
+        <span class="k">读数</span> f<sub>b</sub> = Rᵀ·f；静止时 f<sub>x</sub> = −g·sinθ，f<sub>z</sub> = g·cosθ<br>
+        <span class="k">位移</span> x = −(m/k)·f = −f/ω₀²&nbsp;&nbsp;<span class="k">电容</span> C<sub>1,2</sub> = εA/(d₀ ∓ x)，ΔC ≈ 2C₀·x/d₀<br>
+        <span class="k">倾角</span> θ̂ = atan2(−f<sub>x</sub>, √(f<sub>y</sub>²+f<sub>z</sub>²))
+      </div>
+    </div>
+    <div class="panel controls">
+      <div class="row">
+        <span class="lbl">场景：</span>
+        <button data-s1="level">水平静止</button>
+        <button data-s1="tilt">倾斜 θ = −30°（抬头）</button>
+        <button data-s1="acc">水平前向加速 5.66 m/s²</button>
+        <button data-s1="fall">自由落体</button>
+      </div>
+      <div class="row">
+        <label class="sl">倾角 θ（绕 Y）<input type="range" id="s1th" min="-90" max="90" step="1" value="0"><span class="v" id="s1thV"></span></label>
+        <label class="sl">水平加速度 a<sub>x</sub><input type="range" id="s1ax" min="-12" max="12" step="0.01" value="0"><span class="v" id="s1axV"></span></label>
+        <label class="sl">竖直加速度 a<sub>z</sub><input type="range" id="s1az" min="-9.81" max="9.81" step="0.01" value="0"><span class="v" id="s1azV"></span></label>
+      </div>
+    </div>
+  </div>
+  <div class="rc">
+    <div class="panel"><div class="sec"><b>实时数据</b> · 比力读数（含噪声，经质量块动态）</div><div class="chart"><canvas id="ch1a"></canvas></div></div>
+    <div class="panel"><div class="sec"><b>倾角</b>：真实 vs 由加速度计计算</div><div class="chart"><canvas id="ch1b"></canvas></div></div>
+    <div class="panel ropanel">
+      <table class="ro" id="ro1"></table>
+    </div>
+    <div class="panel msg" id="msg1"></div>
+  </div>
+</section>
+
+<!-- ================= VIEW 2 ================= -->
+<section class="view" id="view2">
+  <div class="lc">
+    <div class="panel stage" id="stage2">
+      <canvas id="cv2"></canvas>
+      <div class="tag">原理演示 · MEMS 振动陀螺<span>俯视图：X 向右、Y 向上、Z 指向屏幕外</span></div>
+      <div class="fbox" style="left:10px;bottom:10px">
+        <span class="k">驱动</span> x = A·sin(ω<sub>d</sub>t)，v = Aω<sub>d</sub>·cos(ω<sub>d</sub>t)（沿 X）<br>
+        <span class="k">科氏力</span> F = −2m(ω × v)；ω = ωẑ、v = vx̂ ⇒ F = −2mωv·ŷ<br>
+        <span class="k">解调</span> ω̂ ∝ 平均[ y(t)·cos(ω<sub>d</sub>t) ]（相敏检测，一个周期平均）<br>
+        <span class="m">演示放慢：驱动 1.25 Hz（真实器件为数十 kHz），检测位移已放大显示</span>
+      </div>
+    </div>
+    <div class="panel controls">
+      <div class="row">
+        <span class="lbl">场景：</span>
+        <button data-s2="zero">ω = 0 静止</button>
+        <button data-s2="pos">+150 °/s（逆时针）</button>
+        <button data-s2="neg">−150 °/s（顺时针）</button>
+        <button data-s2="sine">正弦摇摆 ω(t)</button>
+      </div>
+      <div class="row">
+        <label class="sl">转速 ω（绕 Z）<input type="range" id="s2w" min="-300" max="300" step="1" value="0"><span class="v" id="s2wV"></span></label>
+        <label class="sl">检测噪声<input type="range" id="s2n" min="0" max="0.5" step="0.01" value="0.05"><span class="v" id="s2nV"></span></label>
+        <label class="cb"><input type="checkbox" id="cb2trail" checked>显示质量块轨迹</label>
+      </div>
+    </div>
+  </div>
+  <div class="rc">
+    <div class="panel"><div class="sec"><b>实时数据</b> · 驱动速度 与 检测位移（最近 4 s）</div><div class="chart"><canvas id="ch2a"></canvas></div></div>
+    <div class="panel"><div class="sec"><b>解调</b>：乘积 y·cos(ω<sub>d</sub>t) 及其周期平均</div><div class="chart"><canvas id="ch2b"></canvas></div></div>
+    <div class="panel"><div class="sec"><b>输出</b>：真实 ω vs 解调输出 ω̂</div><div class="chart"><canvas id="ch2c"></canvas></div></div>
+    <div class="panel ropanel"><table class="ro" id="ro2"></table></div>
+  </div>
+</section>
+
+<!-- ================= VIEW 3 ================= -->
+<section class="view" id="view3">
+  <div class="lc">
+    <div class="panel stage" id="stage3">
+      <canvas id="cv3"></canvas>
+    </div>
+    <div class="panel runstrip">
+      <div class="rs-head"><b>运行逻辑</b><span>（ICM-42688-P → SPI → ESP32-S3，DRDY 中断时间戳）</span><span class="mono" id="rsInfo"></span></div>
+      <div class="rs-flow">
+        <span class="rs-grp">初始化（一次）</span>
+        <span class="rs-step" id="rs0">上电复位</span><span class="rs-arrow">→</span>
+        <span class="rs-step" id="rs1">SPI 读 WHO_AM_I(0x75) = 0x47</span><span class="rs-arrow">→</span>
+        <span class="rs-step" id="rs2">配置 ±16 g / ±2000 °/s / ODR 200 Hz</span>
+        <span class="rs-grp">｜ 每个样本（5 ms）</span>
+        <span class="rs-step" id="rs3">DRDY 中断·打时间戳</span><span class="rs-arrow">→</span>
+        <span class="rs-step" id="rs4">从 0x1F 连读 12 字节 → 6×int16</span><span class="rs-arrow">→</span>
+        <span class="rs-step" id="rs5">÷ 灵敏度 2048 LSB/g · 16.4 LSB/(°/s)</span><span class="rs-arrow">→</span>
+        <span class="rs-step" id="rs6">映射到机体系</span><span class="rs-arrow">→</span>
+        <span class="rs-step" id="rs7">姿态算法</span>
+      </div>
+      <div class="rs-raw" id="rsRaw"></div>
+    </div>
+    <div class="panel controls">
+      <div class="row">
+        <span class="lbl">真值运动：</span>
+        <button data-s3="static">静止</button>
+        <button data-s3="sway">缓慢摇摆</button>
+        <button data-s3="rotz">绕 Z 轴旋转</button>
+        <button data-s3="accel">平移加速（急加速/震动）</button>
+        <button data-s3="drag">鼠标拖动</button>
+        <button id="btnRealign" title="把所有估计器重新对齐到真值（误差清零）">估计器重新对齐</button>
+      </div>
+      <div class="row">
+        <label class="sl">陀螺零偏 b<input type="range" id="s3b" min="0" max="5" step="0.1" value="0.5"><span class="v" id="s3bV"></span></label>
+        <label class="sl">陀螺噪声 σ<sub>g</sub><input type="range" id="s3gn" min="0" max="2" step="0.01" value="0.1"><span class="v" id="s3gnV"></span></label>
+        <label class="sl">加计噪声 σ<sub>a</sub><input type="range" id="s3an" min="0" max="1.5" step="0.01" value="0.1"><span class="v" id="s3anV"></span></label>
+        <label class="sl">互补 α<input type="range" id="s3al" min="0.8" max="0.999" step="0.001" value="0.99"><span class="v" id="s3alV" style="min-width:128px"></span></label>
+        <label class="sl">Madgwick β<input type="range" id="s3be" min="0" max="0.5" step="0.005" value="0.05"><span class="v" id="s3beV"></span></label>
+      </div>
+      <div class="row">
+        <span class="lbl">3D 叠加显示：</span>
+        <label class="cb"><input type="checkbox" id="cbG" checked><i style="background:var(--c2)"></i>纯陀螺积分</label>
+        <label class="cb"><input type="checkbox" id="cbA" checked><i style="background:var(--c4)"></i>加速度计倾角</label>
+        <label class="cb"><input type="checkbox" id="cbC" checked><i style="background:var(--c3)"></i>互补滤波</label>
+        <label class="cb"><input type="checkbox" id="cbM" checked><i style="background:var(--c5)"></i>Madgwick</label>
+        <span class="lbl">（实心框 = 真值；零偏 b 同时加在 gx、gy、gz 上）</span>
+      </div>
+    </div>
+  </div>
+  <div class="rc">
+    <div class="panel"><div class="sec"><b>实时数据</b> · 加速度计原始值 a（机体系）</div><div class="chart"><canvas id="ch3a"></canvas></div></div>
+    <div class="panel"><div class="sec"><b>陀螺仪原始值</b> ω（机体系，含零偏与噪声）</div><div class="chart"><canvas id="ch3b"></canvas></div></div>
+    <div class="panel"><div class="sec"><b>估计误差</b>
+      <span class="seg" id="errSeg"><button data-err="roll" class="on">横滚 φ</button><button data-err="pitch">俯仰 θ</button><button data-err="yaw">航向 ψ</button><button data-err="tilt">倾斜总误差</button></span></div>
+      <div class="chart" style="height:clamp(120px,19vh,220px)"><canvas id="ch3c"></canvas></div></div>
+    <div class="panel ropanel"><table class="ro" id="ro3"></table></div>
+  </div>
+</section>
+</main>
+<footer class="sdnav"><nav aria-label="Demo 导航"><a class="sd-home" href="00_目录.html" title="返回 Demo 目录">☰ 目录</a><span class="sd-sep">|</span><a class="sd-cur" href="01_IMU.html" aria-current="page">01 IMU</a><a href="02_磁力计.html">02 磁力计</a><a href="03_GPS罗盘.html">03 GPS 罗盘</a><a href="04_气压计.html">04 气压计</a><a href="05_3D-ToF相机.html">05 3D ToF</a><a href="02_磁力计.html" title="下一个：02 磁力计">下一个 →</a></nav><span class="sd-note">多传感器演示台 · 教学 Demo · 纯仿真</span></footer>
+
+<!-- ================= 讲解要点 ================= -->
+<aside id="notes">
+  <h2>讲解要点<button id="btnNotesClose">关闭（H）</button></h2>
+  <div class="nsec" data-view="1">
+    <h3>① 加速度计原理 · 要点</h3>
+    <ol>
+      <li>加速度计测的是<span class="k">比力 f = a − g</span>，不是加速度 a 本身。内部是弹簧–质量块：壳体加速时质量块“落后”，相对位移 x = −(m/k)·f = −f/ω₀²。</li>
+      <li>位移由<span class="k">差分电容</span>读出：C₁ = εA/(d₀−x)、C₂ = εA/(d₀+x)，ΔC ≈ 2C₀·x/d₀。差分结构抵消共模漂移、改善线性度。</li>
+      <li><span class="k">静止水平时 Z 轴读 +1 g（≈ +9.81 m/s²）</span>：桌面托住壳体，重力把质量块往下拉——效果等同于“向上加速 1 g”。</li>
+      <li><span class="k">自由落体时读数为 0</span>：a = g，f = a − g = 0，质量块回到中间（失重）。</li>
+      <li>静止时 f 只含重力，可由 f 的方向求倾角；但<span class="k">有线性加速度时，倾斜与加速无法区分</span>：抬头 30° 与水平前向加速 g·tan30° = 5.66 m/s² 算出的倾角完全相同。</li>
+      <li>真实尺度极小：本例 ω₀ = 2π×3 kHz，1 g 仅位移 27.6 nm，电容变化约 14 fF，需要芯片内 ASIC 精密读出（ICM-42688-P 噪声约 70 µg/√Hz）。</li>
+    </ol>
+    <h3>演示脚本</h3>
+    <ol class="step">
+      <li><b>第1步：</b>点「水平静止」。看 Z 轴质量块向下偏、蓝色 C₁ 变小、红色 C₂ 变大，读数 f<sub>z</sub> = +9.81 m/s²。说明：静止读 +1 g，是对重力的“反作用”。</li>
+      <li><b>第2步：</b>拖动倾角滑块到 ±60°。看 X、Z 读数按 −g·sinθ、g·cosθ 变化，右侧倾角估计与真实倾角重合。说明：静止时加速度计可当倾角仪。</li>
+      <li><b>第3步：</b>点「自由落体」。看两个质量块都回到中间、读数 ≈ 0，倾角估计乱跳。说明：加速度计“感觉不到”重力本身，只感觉支撑力。</li>
+      <li><b>第4步：</b>先点「倾斜 −30°」记下倾角估计 −30°；再点「水平前向加速 5.66 m/s²」——倾角估计仍是 −30°，但真实倾角是 0°。说明：单靠加速度计分不清倾斜与加速 → 需要陀螺仪。</li>
+      <li><b>第5步：</b>快速来回拖动加速度滑块。看质量块先振荡再稳定、读数有滞后。说明：弹簧–质量块是二阶系统，有带宽，对应芯片的 ODR 与数字低通设置。</li>
+    </ol>
+  </div>
+  <div class="nsec" data-view="2">
+    <h3>② 陀螺仪原理 · 要点</h3>
+    <ol>
+      <li>MEMS 陀螺没有高速转子：质量块被静电梳齿持续<span class="k">驱动</span>，沿 X 方向等幅振动（驱动模态）。</li>
+      <li>芯片以角速度 ω 旋转时，运动的质量块在芯片坐标系中受到<span class="k">科氏力 F = −2m(ω × v)</span>，方向垂直于速度，沿 Y 方向（检测模态）。</li>
+      <li>科氏力跟随 v 交变，检测位移幅度 ∝ ω；ω 反号则相位翻转 180°。轨迹从一条直线变成椭圆，椭圆的“胖瘦”就是转速，旋向就是转向。</li>
+      <li><span class="k">解调（相敏检测）</span>：把检测信号乘以与驱动速度同相的参考 cos(ω<sub>d</sub>t)，再在整数个周期上平均（低通），得到与 ω 成正比的直流量；与参考不同频/不同相的噪声被平均掉。</li>
+      <li>陀螺输出的是<span class="k">角速度</span>（°/s），要得到角度必须积分——零偏会被积分成随时间线性增长的角度误差（见 ③）。</li>
+      <li>真实尺度：示例 m = 5 µg、A = 5 µm、f<sub>d</sub> = 25 kHz，100 °/s 时科氏力仅约 14 nN，检测位移亚纳米级。ICM-42688-P 在 ±2000 °/s 量程下灵敏度 16.4 LSB/(°/s)。</li>
+    </ol>
+    <h3>演示脚本</h3>
+    <ol class="step">
+      <li><b>第1步：</b>点「ω = 0」。看质量块只在 X 方向直线往复，检测位移（红线）为 0，解调输出 0。说明：不转就没有科氏力。</li>
+      <li><b>第2步：</b>点「+150 °/s」。看左侧转台逆时针转，质量块出现 Y 向摆动，轨迹变成椭圆；红色科氏力箭头始终在速度方向的右侧。说明：F ⟂ v，幅度 ∝ ω。</li>
+      <li><b>第3步：</b>点「−150 °/s」。看椭圆旋向反转、检测信号相对驱动速度反相，解调输出变为负值。说明：可分辨旋转方向。</li>
+      <li><b>第4步：</b>慢慢拖动 ω 滑块或点「正弦摇摆」。看解调输出 ω̂ 线性跟随真实 ω，滞后约一个驱动周期。说明：标度因数与带宽。</li>
+      <li><b>第5步：</b>把检测噪声调到 0.5。看乘积信号很乱，但周期平均后 ω̂ 仍基本准确。说明：相敏解调能从噪声里“捞”出信号。</li>
+    </ol>
+  </div>
+  <div class="nsec" data-view="3">
+    <h3>③ 姿态解算 · 要点</h3>
+    <ol>
+      <li>坐标约定：世界系 <span class="k">ENU</span>（X东 Y北 Z天），机体系 <span class="k">X前 / Y左 / Z上</span>；欧拉角按 ZYX（航向 ψ → 俯仰 θ → 横滚 φ），绕 +Y 右手旋转为正俯仰，即<span class="k">机头向下为正</span>。</li>
+      <li><span class="k">纯陀螺积分</span>：短时精确、响应快、不受加速度干扰；但零偏 b 被积分成 b·t 的线性漂移，噪声积分成随机游走。</li>
+      <li><span class="k">加速度计倾角</span>：φ = atan2(a<sub>y</sub>, a<sub>z</sub>)，θ = atan2(−a<sub>x</sub>, √(a<sub>y</sub>²+a<sub>z</sub>²))。不漂移但含噪声，且线性加速度会直接把倾角带偏。</li>
+      <li><span class="k">互补滤波</span>：θ = α(θ + ω·dt) + (1−α)·θ<sub>acc</sub>，高频信陀螺、低频信加速度计。交叉时间常数 τ = α·dt/(1−α)（α = 0.99、dt = 5 ms → τ ≈ 0.5 s）：比 τ 快的扰动（震动、冲击）被压住，比 τ 慢的（零偏漂移）被加速度计拉回。</li>
+      <li><span class="k">Madgwick</span>：用四元数积分陀螺，再沿“让预测重力方向对准加速度计”的梯度方向修正，β 决定修正强度（作用类似 1−α），无欧拉角奇异。</li>
+      <li><span class="k">只有 6 轴时航向 ψ 不可观</span>：重力方向不随航向变化，任何方法的 ψ 都只能靠陀螺积分 → 必然漂移，需要磁力计 / GNSS / 视觉修正（见 02 磁力计、03 GPS 罗盘）。</li>
+    </ol>
+    <h3>演示脚本</h3>
+    <ol class="step">
+      <li><b>第1步：</b>「静止」，零偏调到 0，点「估计器重新对齐」：所有框重合。再把零偏调到 2 °/s：红色纯陀螺框缓慢偏离，误差曲线线性增长（10 s ≈ 20°）；绿色互补、紫色 Madgwick 的横滚/俯仰不漂。切到「航向 ψ」误差：所有方法都在漂。说明：陀螺零偏积分漂移，航向不可观。</li>
+      <li><b>第2步：</b>加计噪声调到 0.8 m/s²。看黄色加速度计框抖动，互补/Madgwick 依然平稳。说明：融合 = 取长补短。</li>
+      <li><b>第3步：</b>点「平移加速」（8 s 循环：震动 → 0.2 s 急加速/刹车冲击 → 2 s 持续加速）。真实姿态始终水平，但黄色加速度计框震动时乱抖、冲击时前后倾约 atan(6/9.81) ≈ 31°；互补滤波震动时几乎不动、冲击时只偏约 10°。持续加速 2 s 时互补也被逐渐带偏（≈ atan(3/9.81) ≈ 17°）。说明：加速度计无法区分倾斜与加速；融合只能挡住比 τ 快的扰动。</li>
+      <li><b>第4步：</b>保持「平移加速」，把 α 调到 0.90（τ≈0.05 s）：绿色框也开始跟着晃；调到 0.998（τ≈2.5 s）：抗干扰更好，但切回「静止」+零偏时稳态误差 ≈ b·τ 变大、纠偏变慢。说明：α 的取舍。</li>
+      <li><b>第5步：</b>点「绕 Z 轴旋转」。看黄色框不转（航向不可观，固定为 0），陀螺类方法跟着转但带漂移。</li>
+      <li><b>第6步：</b>点「鼠标拖动」，在 3D 视图里按住拖动任意转动。配合下方「运行逻辑」条讲：一个样本如何从 SPI 寄存器的 int16 原始值，除以灵敏度变成 m/s² 与 °/s，再进入算法。</li>
+    </ol>
+  </div>
+  <div class="tip">提示：所有数据为纯仿真，噪声为高斯白噪声（Box–Muller），仿真步长固定 5 ms（= 200 Hz ODR）。空格暂停后可以停在任何画面讲解。</div>
+</aside>
+
+<script>
+'use strict';
+/* ====================== 基础工具 ====================== */
+const $ = id => document.getElementById(id);
+const D2R = Math.PI / 180, R2D = 180 / Math.PI, G = 9.80665, DT = 1 / 200;
+const CSSV = getComputedStyle(document.documentElement);
+const C = {};
+['bg','panel','border','text','muted','c1','c2','c3','c4','c5','axX','axY','axZ'].forEach(k => C[k] = CSSV.getPropertyValue('--' + k).trim());
+const FONT = '"Microsoft YaHei","PingFang SC",sans-serif';
+const MONO = 'Consolas,"Courier New",monospace';
+
+let spareN = null;
+function randn() {               // Box–Muller 高斯噪声
+  if (spareN !== null) { const s = spareN; spareN = null; return s; }
+  let u = 0; while (u === 0) u = Math.random();
+  const v = Math.random(), r = Math.sqrt(-2 * Math.log(u));
+  spareN = r * Math.sin(2 * Math.PI * v);
+  return r * Math.cos(2 * Math.PI * v);
+}
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
+function sg(x, d) { if (!isFinite(x)) return '—'; const s = x.toFixed(d); return (s[0] === '-' ? '' : '+') + s; }
+function fx(x, d) { return isFinite(x) ? x.toFixed(d) : '—'; }
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const vnorm = a => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/n, a[1]/n, a[2]/n]; };
+
+/* ---- 四元数 [w,x,y,z]，表示 机体→世界 的旋转（Hamilton） ---- */
+function qmul(a, b) {
+  return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],
+          a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+          a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],
+          a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+}
+const qconj = q => [q[0], -q[1], -q[2], -q[3]];
+function qnormz(q) { const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0]/n, q[1]/n, q[2]/n, q[3]/n]; }
+function qAxis(ax, ang) { const a = vnorm(ax), s = Math.sin(ang/2); return [Math.cos(ang/2), a[0]*s, a[1]*s, a[2]*s]; }
+function qExpW(w, dt) {          // Exp(ω·dt)
+  const wn = Math.hypot(w[0], w[1], w[2]), th = wn * dt;
+  if (th < 1e-12) return qnormz([1, w[0]*dt/2, w[1]*dt/2, w[2]*dt/2]);
+  const s = Math.sin(th/2) / wn;
+  return [Math.cos(th/2), w[0]*s, w[1]*s, w[2]*s];
+}
+function qMat(q) {               // 行优先 3×3，R·v_body = v_world
+  const [w, x, y, z] = q;
+  return [1-2*(y*y+z*z), 2*(x*y-w*z), 2*(x*z+w*y),
+          2*(x*y+w*z), 1-2*(x*x+z*z), 2*(y*z-w*x),
+          2*(x*z-w*y), 2*(y*z+w*x), 1-2*(x*x+y*y)];
+}
+const mulMV  = (M, v) => [M[0]*v[0]+M[1]*v[1]+M[2]*v[2], M[3]*v[0]+M[4]*v[1]+M[5]*v[2], M[6]*v[0]+M[7]*v[1]+M[8]*v[2]];
+const mulMtV = (M, v) => [M[0]*v[0]+M[3]*v[1]+M[6]*v[2], M[1]*v[0]+M[4]*v[1]+M[7]*v[2], M[2]*v[0]+M[5]*v[1]+M[8]*v[2]];
+function qFromEuler(r, p, y) {   // ZYX：q = qz(ψ)·qy(θ)·qx(φ)
+  return qmul(qAxis([0,0,1], y), qmul(qAxis([0,1,0], p), qAxis([1,0,0], r)));
+}
+function qToEuler(q) {
+  const [w, x, y, z] = q;
+  const r = Math.atan2(2*(w*x + y*z), 1 - 2*(x*x + y*y));
+  const p = Math.asin(clamp(2*(w*y - z*x), -1, 1));
+  const yw = Math.atan2(2*(w*z + x*y), 1 - 2*(y*y + z*z));
+  return [r, p, yw];
+}
+function qslerp(a, b, t) {
+  let d = a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3], bb = b;
+  if (d < 0) { d = -d; bb = b.map(x => -x); }
+  if (d > 0.9995) return qnormz(a.map((x, i) => x + (bb[i] - x) * t));
+  const th = Math.acos(d), s = Math.sin(th), wa = Math.sin((1-t)*th)/s, wb = Math.sin(t*th)/s;
+  return a.map((x, i) => wa*x + wb*bb[i]);
+}
+function deltaOmega(q0, q1, dt) { // 机体角速度：q1 = q0 ⊗ Exp(ω·dt)
+  let dq = qmul(qconj(q0), q1);
+  if (dq[0] < 0) dq = dq.map(x => -x);
+  const vn = Math.hypot(dq[1], dq[2], dq[3]);
+  if (vn < 1e-12) return [2*dq[1]/dt, 2*dq[2]/dt, 2*dq[3]/dt];
+  const k = 2 * Math.atan2(vn, dq[0]) / vn / dt;
+  return [dq[1]*k, dq[2]*k, dq[3]*k];
+}
+function madgwickIMU(q, gx, gy, gz, ax, ay, az, beta, dt) { // Madgwick 6 轴（rad/s，加速度任意单位）
+  let [q0, q1, q2, q3] = q;
+  let qD1 = 0.5 * (-q1*gx - q2*gy - q3*gz);
+  let qD2 = 0.5 * ( q0*gx + q2*gz - q3*gy);
+  let qD3 = 0.5 * ( q0*gy - q1*gz + q3*gx);
+  let qD4 = 0.5 * ( q0*gz + q1*gy - q2*gx);
+  const an = Math.hypot(ax, ay, az);
+  if (an > 1e-9) {
+    ax /= an; ay /= an; az /= an;
+    const _2q0 = 2*q0, _2q1 = 2*q1, _2q2 = 2*q2, _2q3 = 2*q3, _4q0 = 4*q0, _4q1 = 4*q1, _4q2 = 4*q2,
+          _8q1 = 8*q1, _8q2 = 8*q2, q0q0 = q0*q0, q1q1 = q1*q1, q2q2 = q2*q2, q3q3 = q3*q3;
+    let s0 = _4q0*q2q2 + _2q2*ax + _4q0*q1q1 - _2q1*ay;
+    let s1 = _4q1*q3q3 - _2q3*ax + 4*q0q0*q1 - _2q0*ay - _4q1 + _8q1*q1q1 + _8q1*q2q2 + _4q1*az;
+    let s2 = 4*q0q0*q2 + _2q0*ax + _4q2*q3q3 - _2q3*ay - _4q2 + _8q2*q1q1 + _8q2*q2q2 + _4q2*az;
+    let s3 = 4*q1q1*q3 - _2q1*ax + 4*q2q2*q3 - _2q2*ay;
+    const sn = Math.hypot(s0, s1, s2, s3);
+    if (sn > 1e-12) { s0 /= sn; s1 /= sn; s2 /= sn; s3 /= sn;
+      qD1 -= beta*s0; qD2 -= beta*s1; qD3 -= beta*s2; qD4 -= beta*s3; }
+  }
+  return qnormz([q0 + qD1*dt, q1 + qD2*dt, q2 + qD3*dt, q3 + qD4*dt]);
+}
+
+/* ---- 画布：处理 devicePixelRatio 与尺寸变化 ---- */
+function prep(cv) {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (w < 4 || h < 4) return null;
+  const dpr = window.devicePixelRatio || 1, W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function arrow(ctx, x0, y0, x1, y1, col, lw = 2, hs = 9) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+  if (L < 1.5) return;
+  const ux = dx / L, uy = dy / L, h = Math.min(hs, L * 0.6);
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux*h*0.8, y1 - uy*h*0.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - ux*h - uy*h*0.45, y1 - uy*h + ux*h*0.45);
+  ctx.lineTo(x1 - ux*h + uy*h*0.45, y1 - uy*h - ux*h*0.45);
+  ctx.closePath(); ctx.fill();
+}
+function text(ctx, s, x, y, col, size = 12, align = 'left', base = 'alphabetic', font = FONT) {
+  ctx.fillStyle = col; ctx.font = size + 'px ' + font; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillText(s, x, y);
+}
+function spring(ctx, x0, y0, x1, y1, n, amp, col) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+  if (L < 2) return;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, e = L * 0.1;
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + ux*e, y0 + uy*e);
+  for (let i = 0; i < n; i++) { const t = e + (L - 2*e) * (i + 0.5) / n, s = (i % 2 ? -1 : 1) * amp; ctx.lineTo(x0 + ux*t + nx*s, y0 + uy*t + ny*s); }
+  ctx.lineTo(x1 - ux*e, y1 - uy*e); ctx.lineTo(x1, y1); ctx.stroke();
+}
+
+/* ---- 滚动曲线 ---- */
+function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; }
+class Scope {
+  constructor(o) { this.o = o; this.t = []; this.v = o.series.map(() => []); this.lo = null; this.hi = null; }
+  clear() { this.t.length = 0; this.v.forEach(a => a.length = 0); this.lo = this.hi = null; }
+  push(t, vals) {
+    this.t.push(t); for (let i = 0; i < vals.length; i++) this.v[i].push(vals[i]);
+    const tmin = t - (this.o.win || 10) - 0.05; let k = 0;
+    while (k < this.t.length && this.t[k] < tmin) k++;
+    if (k > 0) { this.t.splice(0, k); this.v.forEach(a => a.splice(0, k)); }
+  }
+  draw(cv) {
+    const P = prep(cv); if (!P) return;
+    const { ctx, w, h } = P, o = this.o, win = o.win || 10;
+    const L = 46, R = 8, T = 18, B = 15, pw = w - L - R, ph = h - T - B;
+    if (pw < 30 || ph < 20) return;
+    const n = this.t.length, tNow = n ? this.t[n - 1] : 0;
+    let lo = Infinity, hi = -Infinity;
+    for (const a of this.v) for (let i = 0; i < a.length; i++) { const x = a[i]; if (x === x) { if (x < lo) lo = x; if (x > hi) hi = x; } }
+    if (o.fixed) { lo = o.fixed[0]; hi = o.fixed[1]; }
+    else {
+      if (lo === Infinity) { lo = -1; hi = 1; }
+      const ms = o.minSpan || 1;
+      if (hi - lo < ms) { const c = (hi + lo) / 2; lo = c - ms / 2; hi = c + ms / 2; }
+      const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+      if (this.lo === null) { this.lo = lo; this.hi = hi; }
+      else { this.lo = lo < this.lo ? lo : this.lo + (lo - this.lo) * 0.03; this.hi = hi > this.hi ? hi : this.hi + (hi - this.hi) * 0.03; }
+      lo = this.lo; hi = this.hi;
+    }
+    const Y = v => T + ph * (1 - (v - lo) / (hi - lo));
+    const X = t => L + pw * (1 - (tNow - t) / win);
+    ctx.fillStyle = '#121a22'; ctx.fillRect(L, T, pw, ph);
+    const st = niceStep((hi - lo) / 4), dec = Math.max(0, -Math.floor(Math.log10(st) + 1e-9));
+    ctx.lineWidth = 1; ctx.font = '10px ' + MONO; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) {
+      const y = Math.round(Y(v)) + 0.5;
+      ctx.strokeStyle = Math.abs(v) < st * 1e-6 ? '#3d4c5c' : '#1f2a35';
+      ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.fillText((Math.abs(v) < st * 1e-6 ? 0 : v).toFixed(dec), L - 4, y);
+    }
+    const tstep = win > 5 ? 2 : 1;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let k = 0; k <= win; k += tstep) {
+      const x = Math.round(L + pw * (1 - k / win)) + 0.5;
+      ctx.strokeStyle = '#1f2a35'; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.fillText(k ? '−' + k + ' s' : '0', clamp(x, L + 10, L + pw - 10), T + ph + 2);
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+    for (let s = 0; s < this.v.length; s++) {
+      const a = this.v[s]; ctx.strokeStyle = o.series[s].color; ctx.lineWidth = o.series[s].lw || 1.4;
+      ctx.beginPath(); let pen = false;
+      for (let i = 0; i < a.length; i++) {
+        const x = a[i]; if (x !== x) { pen = false; continue; }
+        const px = X(this.t[i]), py = Y(x);
+        if (!pen) { ctx.moveTo(px, py); pen = true; } else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    // 单位 + 图例（最新值）
+    text(ctx, o.unit, 4, 3, C.muted, 11, 'left', 'top', FONT);
+    ctx.font = '11px ' + MONO; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    const items = o.series.map((se, i) => { const a = this.v[i]; const lv = a.length ? a[a.length - 1] : NaN; return { s: se.name + ' ' + (lv === lv ? sg(lv, o.dec == null ? 2 : o.dec) : '—'), c: se.color }; });
+    let x = w - R; for (let i = items.length - 1; i >= 0; i--) { ctx.font = '11px ' + MONO; const tw = ctx.measureText(items[i].s).width; x -= tw; ctx.fillStyle = items[i].c; ctx.fillText(items[i].s, x, 3); x -= 12; }
+  }
+}
+
+/* ---- 滑块绑定 ---- */
+function bindSlider(id, fmt, onInput) {
+  const el = $(id), out = $(id + 'V');
+  const upd = () => { out.textContent = fmt(+el.value); };
+  el.addEventListener('input', () => { upd(); if (onInput) onInput(+el.value); });
+  upd();
+  return { el, get: () => +el.value, set: v => { el.value = v; upd(); }, def: +el.value, reset() { this.set(this.def); } };
+}
+
+/* ====================== 全局状态 ====================== */
+let active = 1, paused = false;
+
+/* ====================== ① 加速度计 ====================== */
+const W1N = 2 * Math.PI * 2.0, Z1 = 0.3;        // 演示用质量块动态（放慢）：2 Hz、阻尼比 0.3
+const W0 = 2 * Math.PI * 3000, XG = G / (W0 * W0); // 真实谐振 3 kHz → 1 g 位移 27.6 nm
+const C0 = 500, D0 = 2e-6;                       // 每侧静电容 500 fF，静止间隙 2 µm
+const s1th = bindSlider('s1th', v => sg(v, 0) + ' °', () => markS1(''));
+const s1ax = bindSlider('s1ax', v => sg(v, 2) + ' m/s²', () => markS1(''));
+const s1az = bindSlider('s1az', v => (v <= -9.805 ? '−g（−9.81）' : sg(v, 2)) + ' m/s²', () => markS1(''));
+const V1 = { t: 0, u: [0, -1], v: [0, 0], fm: [0, G], cnt: 0 };
+const sc1a = new Scope({ unit: 'm/s²', series: [{ name: 'f_x', color: C.axX }, { name: 'f_z', color: C.axZ }], minSpan: 4 });
+const sc1b = new Scope({ unit: '°', series: [{ name: '真实θ', color: C.c1, lw: 2 }, { name: '加计估计θ̂', color: C.c4 }], minSpan: 10, dec: 1 });
+function v1Acc() { const az = s1az.get(); return [s1ax.get(), az <= -9.805 ? -G : az]; }
+function v1Force() {             // 机体系比力（2D：x、z 分量）
+  const th = s1th.get() * D2R, a = v1Acc(), fw0 = a[0], fw1 = a[1] + G;
+  return [fw0 * Math.cos(th) - fw1 * Math.sin(th), fw0 * Math.sin(th) + fw1 * Math.cos(th)];
+}
+function markS1(k) { document.querySelectorAll('[data-s1]').forEach(b => b.classList.toggle('on', b.dataset.s1 === k)); }
+function setS1(k) {
+  if (k === 'level') { s1th.set(0); s1ax.set(0); s1az.set(0); }
+  if (k === 'tilt')  { s1th.set(-30); s1ax.set(0); s1az.set(0); }
+  if (k === 'acc')   { s1th.set(0); s1ax.set(5.66); s1az.set(0); }
+  if (k === 'fall')  { s1ax.set(0); s1az.set(-9.81); }
+  markS1(k);
+}
+function v1Reset() { s1th.reset(); s1ax.reset(); s1az.reset(); V1.u = [0, -1]; V1.v = [0, 0]; V1.t = 0; sc1a.clear(); sc1b.clear(); markS1('level'); }
+function v1Step(dt) {
+  V1.t += dt; const f = v1Force();
+  for (let i = 0; i < 2; i++) {
+    const tgt = -f[i] / G;       // 稳态位移（以 g 为单位）：u = −f/g
+    const acc = W1N * W1N * (tgt - V1.u[i]) - 2 * Z1 * W1N * V1.v[i];
+    V1.v[i] += acc * dt; V1.u[i] += V1.v[i] * dt;
+    V1.fm[i] = -V1.u[i] * G + 0.03 * randn();   // 读出：f = −ω₀²·x
+  }
+  if (++V1.cnt % 4 === 0) {
+    sc1a.push(V1.t, [V1.fm[0], V1.fm[1]]);
+    sc1b.push(V1.t, [s1th.get(), Math.atan2(-V1.fm[0], Math.abs(V1.fm[1])) * R2D]);
+  }
+}
+function drawCell(ctx, cx, cy, LW, LH, u, vertical) {
+  // 局部坐标：敏感方向 = 局部 +x；vertical 时旋转使 +x 指向屏幕上方
+  ctx.save(); ctx.translate(cx, cy); if (vertical) ctx.rotate(-Math.PI / 2);
+  const g0 = clamp(LW / 55, 4, 10), P = 4 * g0, fw = Math.max(2, g0 * 0.4);
+  const d = clamp(u, -3, 3) * 0.28 * g0;
+  const mw = 4 * P + 2 * g0 + fw + 8, mh = Math.min(LH * 0.24, 44);
+  const fl = Math.max(8, Math.min(42, (LH / 2 - mh / 2 - 20) * 0.85));
+  ctx.fillStyle = '#121a22'; ctx.fillRect(-LW / 2, -LH / 2, LW, LH);
+  ctx.strokeStyle = '#3a4756'; ctx.lineWidth = 2; ctx.strokeRect(-LW / 2, -LH / 2, LW, LH);
+  ctx.fillStyle = '#2b3744'; ctx.fillRect(-LW / 2, -LH / 2, 8, LH); ctx.fillRect(LW / 2 - 8, -LH / 2, 8, LH);
+  spring(ctx, -LW / 2 + 8, 0, -mw / 2 + d, 0, 10, mh * 0.28, '#9aa7b4');
+  spring(ctx, mw / 2 + d, 0, LW / 2 - 8, 0, 10, mh * 0.28, '#9aa7b4');
+  const bx = 2 * P + g0 + fw + 6;
+  for (const sgn of [-1, 1]) {
+    const yb = sgn < 0 ? -mh / 2 - fl - 10 : mh / 2 + fl + 4;
+    ctx.fillStyle = '#2b3744'; ctx.fillRect(-bx, yb, 2 * bx, 6);
+    if (sgn < 0) ctx.fillRect(-4, -LH / 2, 8, yb + LH / 2); else ctx.fillRect(-4, yb + 6, 8, LH / 2 - yb - 6);
+    for (let k = -2; k <= 2; k++) for (const side of [1, -1]) {
+      const x = k * P + side * g0;
+      ctx.fillStyle = side > 0 ? C.c1 : C.c2;            // C1 在 + 侧（间隙 d₀−x），C2 在 − 侧
+      const y0 = sgn < 0 ? yb + 6 : mh / 2 + 6, y1 = sgn < 0 ? -mh / 2 - 6 : yb;
+      ctx.fillRect(x - fw / 2, y0, fw, y1 - y0);
+    }
+  }
+  ctx.fillStyle = '#55657a'; ctx.fillRect(-mw / 2 + d, -mh / 2, mw, mh);
+  ctx.strokeStyle = '#8ea0b4'; ctx.lineWidth = 1; ctx.strokeRect(-mw / 2 + d, -mh / 2, mw, mh);
+  ctx.fillStyle = '#8394a8';
+  for (let k = -2; k <= 2; k++) { const x = k * P + d; ctx.fillRect(x - fw / 2, -mh / 2 - fl, fw, fl); ctx.fillRect(x - fw / 2, mh / 2, fw, fl); }
+  ctx.restore();
+  const sx = vertical ? cx : cx + d, sy = vertical ? cy - d : cy;
+  text(ctx, 'm', sx, sy, '#e6edf3', 13, 'center', 'middle');
+  return { sx, sy };
+}
+function capOf(u) { const x = u * XG; return { x, c1: C0 * D0 / (D0 - x), c2: C0 * D0 / (D0 + x) }; }
+function drawV1() {
+  const P = prep($('cv1')); if (!P) return;
+  const { ctx, w, h } = P;
+  const sw = Math.round(clamp(Math.max(w * 0.42, 490), 260, w - 330));
+  ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sw + 0.5, 30); ctx.lineTo(sw + 0.5, h - 8); ctx.stroke();
+  /* ---- 场景 ---- */
+  const th = s1th.get() * D2R, a = v1Acc(), fT = v1Force();
+  const m = Math.min(sw, h), cx = sw * 0.52, cy = Math.max(110, h * 0.32);
+  const dl = m * 0.2, dh = dl * 0.3, fpx = m * 0.017;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(th);
+  ctx.fillStyle = '#26323f'; ctx.strokeStyle = '#5a6b7d'; ctx.lineWidth = 1.5;
+  ctx.fillRect(-dl, -dh, 2 * dl, 2 * dh); ctx.strokeRect(-dl, -dh, 2 * dl, 2 * dh);
+  ctx.fillStyle = '#11161c'; ctx.fillRect(-dh * 0.8, -dh * 0.8, dh * 1.6, dh * 1.6);
+  ctx.fillStyle = C.axX; ctx.fillRect(dl - 6, -dh, 6, 2 * dh);
+  text(ctx, 'IMU', 0, 0, C.muted, 10, 'center', 'middle', MONO);
+  ctx.restore();
+  const xs = [Math.cos(th), Math.sin(th)], zs = [Math.sin(th), -Math.cos(th)];  // 屏幕坐标中机体 X、Z 方向
+  arrow(ctx, cx, cy, cx + xs[0] * dl * 1.45, cy + xs[1] * dl * 1.45, C.axX, 2);
+  text(ctx, 'X前', cx + xs[0] * dl * 1.55, cy + xs[1] * dl * 1.55, C.axX, 13, 'center', 'middle');
+  arrow(ctx, cx, cy, cx + zs[0] * dl * 1.15, cy + zs[1] * dl * 1.15, C.axZ, 2);
+  text(ctx, 'Z上', cx + zs[0] * dl * 1.28, cy + zs[1] * dl * 1.28, C.axZ, 13, 'center', 'middle');
+  // f 与其在机体轴上的投影
+  const fwx = a[0], fwz = a[1] + G, tipx = cx + fwx * fpx, tipy = cy - fwz * fpx;
+  const fx_ = [cx + xs[0] * fT[0] * fpx, cy + xs[1] * fT[0] * fpx], fz_ = [cx + zs[0] * fT[1] * fpx, cy + zs[1] * fT[1] * fpx];
+  ctx.globalAlpha = 0.35; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.strokeStyle = C.axX; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(fx_[0], fx_[1]); ctx.stroke();
+  ctx.strokeStyle = C.axZ; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(fz_[0], fz_[1]); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = '#6c7a89'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.lineTo(fx_[0], fx_[1]); ctx.moveTo(tipx, tipy); ctx.lineTo(fz_[0], fz_[1]); ctx.stroke(); ctx.setLineDash([]);
+  arrow(ctx, cx, cy, tipx, tipy, C.c5, 3, 11);
+  if (Math.hypot(fwx, fwz) > 0.3) text(ctx, 'f = a − g', tipx - 10, tipy + 4, C.c5, 13, 'right');
+  // 矢量合成图
+  const k2 = fpx * 0.55, ox = sw - 70, oy = h - 118;
+  text(ctx, '矢量合成：f = a + (−g)', sw - 12, Math.max(cy + dl * 0.9 + 50, oy - 2.1 * G * k2 - 8), C.muted, 12, 'right');
+  arrow(ctx, ox, oy, ox, oy - G * k2, '#9aa7b4', 2, 7); text(ctx, '−g', ox - 6, oy - G * k2 / 2, '#9aa7b4', 12, 'right', 'middle');
+  arrow(ctx, ox, oy - G * k2, ox + a[0] * k2, oy - G * k2 - a[1] * k2, C.c1, 2, 7);
+  if (Math.hypot(a[0], a[1]) > 0.2) text(ctx, 'a', ox + a[0] * k2 / 2 + 8, oy - G * k2 - a[1] * k2 / 2, C.c1, 12, 'left', 'middle');
+  arrow(ctx, ox, oy, ox + fwx * k2, oy - fwz * k2, C.c5, 2.5, 8);
+  ctx.fillStyle = '#9aa7b4'; ctx.beginPath(); ctx.arc(ox, oy, 2.5, 0, 7); ctx.fill();
+  // 重力与加速度提示（场景中）
+  arrow(ctx, sw * 0.1, cy - 30, sw * 0.1, cy + 30, '#9aa7b4', 2, 8); text(ctx, '重力 g', sw * 0.1, cy + 46, '#9aa7b4', 12, 'center');
+  if (Math.hypot(a[0], a[1]) > 0.05) {
+    const an = Math.hypot(a[0], a[1]), L = 22 + an * 3;
+    arrow(ctx, cx - a[0] / an * L * 0.2, cy + dl * 0.9 + 20, cx + a[0] / an * L, cy + dl * 0.9 + 20 - a[1] / an * L, C.c1, 2.5);
+    text(ctx, '加速度 a', cx + a[0] / an * L + 6, cy + dl * 0.9 + 20 - a[1] / an * L, C.c1, 12, 'left', 'middle');
+  }
+  /* ---- 两个 MEMS 敏感单元 ---- */
+  const rx = sw + 14, rw = w - sw - 24, half = (h - 34) / 2;
+  const cells = [{ i: 0, name: 'X 轴敏感单元（敏感方向 → 机体 X）', vert: false, col: C.axX }, { i: 1, name: 'Z 轴敏感单元（敏感方向 ↑ 机体 Z）', vert: true, col: C.axZ }];
+  for (const ce of cells) {
+    const top = 30 + ce.i * half, avail = half - 62;
+    text(ctx, ce.name, rx, top + 4, ce.col, 13, 'left', 'top');
+    const tw1 = ctx.measureText(ce.name).width, note = '（放大视图，摆正显示；位移放大约 10⁵ 倍）';
+    ctx.font = '11px ' + FONT; if (tw1 + ctx.measureText(note).width + 16 < rw) text(ctx, note, rx + rw, top + 5, C.muted, 11, 'right', 'top');
+    let LW, LH;
+    if (!ce.vert) { LW = Math.min(rw, 600); LH = Math.min(avail - 6, 220); }
+    else { LW = Math.max(120, avail - 6); LH = Math.min(rw, LW * 1.15, 300); }
+    const ccx = rx + rw / 2, ccy = top + 22 + avail / 2;
+    const u = V1.u[ce.i], pos = drawCell(ctx, ccx, ccy, LW, LH, u, ce.vert);
+    // 惯性力箭头（质量块位移方向 = −f 方向）
+    const L = clamp(Math.abs(u), 0, 3) * 18;
+    if (L > 3) {
+      const dir = Math.sign(u), ex = ce.vert ? 0 : dir, ey = ce.vert ? -dir : 0;
+      const ax0 = pos.sx + ex * 18, ay0 = pos.sy + ey * 18;
+      arrow(ctx, ax0, ay0, ax0 + ex * L, ay0 + ey * L, '#ffd166', 2, 7);
+      text(ctx, '惯性力 −m·f', ax0 + ex * L + (ce.vert ? 8 : ex * 4), ay0 + ey * L + (ce.vert ? 0 : -8), '#ffd166', 11, ce.vert ? 'left' : (ex > 0 ? 'left' : 'right'), 'middle');
+    }
+    const cp = capOf(u), dC = cp.c1 - cp.c2;
+    const ly = top + 22 + avail + 4;
+    ctx.font = '12px ' + MONO; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    let xx = rx, yy = ly;
+    const seg = (s, c) => { const tw = ctx.measureText(s).width; if (xx > rx && xx + tw > rx + rw) { xx = rx; yy += 16; } ctx.fillStyle = c; ctx.fillText(s, xx, yy); xx += tw + 12; };
+    seg('x = ' + sg(cp.x * 1e9, 1) + ' nm', C.text);
+    seg('C1 = ' + fx(cp.c1, 1) + ' fF', C.c1);
+    seg('C2 = ' + fx(cp.c2, 1) + ' fF', C.c2);
+    seg('ΔC = ' + sg(dC, 1) + ' fF', C.c4);
+    seg('→ f = ' + sg(V1.fm[ce.i], 2) + ' m/s²', ce.col);
+  }
+}
+const ro1 = $('ro1'); let ro1T = 0;
+function roV1() {
+  const f = V1.fm, est = Math.atan2(-f[0], Math.abs(f[1])) * R2D, th = s1th.get(), fm = Math.hypot(f[0], f[1]);
+  const cx = capOf(V1.u[0]), cz = capOf(V1.u[1]);
+  ro1.innerHTML = '<tr><th>量</th><th>X 轴</th><th>Z 轴</th><th>单位</th></tr>' +
+    `<tr><td>比力读数 f</td><td>${sg(f[0], 3)}</td><td>${sg(f[1], 3)}</td><td>m/s²</td></tr>` +
+    `<tr><td>　换算</td><td>${sg(f[0] / G, 4)}</td><td>${sg(f[1] / G, 4)}</td><td>g</td></tr>` +
+    `<tr><td>质量块位移 x</td><td>${sg(cx.x * 1e9, 2)}</td><td>${sg(cz.x * 1e9, 2)}</td><td>nm</td></tr>` +
+    `<tr><td>C1 / C2</td><td>${fx(cx.c1, 1)} / ${fx(cx.c2, 1)}</td><td>${fx(cz.c1, 1)} / ${fx(cz.c2, 1)}</td><td>fF</td></tr>` +
+    `<tr><td>差分 ΔC</td><td>${sg(cx.c1 - cx.c2, 2)}</td><td>${sg(cz.c1 - cz.c2, 2)}</td><td>fF</td></tr>` +
+    `<tr><td>|f|</td><td colspan="2">${fx(fm / G, 3)}</td><td>g</td></tr>` +
+    `<tr><td>倾角：真实 / 估计</td><td colspan="2">${sg(th, 1)} / ${sg(est, 1)}</td><td>°</td></tr>`;
+  const a = v1Acc(), an = Math.hypot(a[0], a[1]);
+  let s;
+  if (fm < 0.1 * G) s = '<span class="k">自由落体</span>：a = g，f = a − g ≈ 0 → 两个质量块都回到中间，读数 ≈ 0。加速度计“感觉不到”重力本身；此时倾角无从计算（估计值乱跳）。';
+  else if (an < 0.05) s = `<span class="k">静止</span>：f 只由重力产生，|f| = 1 g。倾角估计 ${sg(est, 1)}° ≈ 真实 ${sg(th, 1)}° —— 静止时加速度计就是倾角仪。` + (Math.abs(th) < 0.5 ? '水平时 Z 轴读 <span class="k">+9.81 m/s²（+1 g）</span>：桌面支撑力把壳体“向上推”，质量块相对下沉。' : '');
+  else s = `<span class="k">存在线性加速度</span>：|f| = ${fx(fm / G, 3)} g。倾角估计 ${sg(est, 1)}°，真实倾角 ${sg(th, 1)}°，误差 ${sg(est - th, 1)}° —— 加速度把“倾角”污染了，单靠加速度计无法区分倾斜与加速。`;
+  $('msg1').innerHTML = s;
+}
+
+/* ====================== ② 陀螺仪 ====================== */
+const FD = 1.25, WD = 2 * Math.PI * FD, NPER = Math.round(1 / (FD * DT)), WMAX = 300;
+const V2 = { t: 0, st: 0, scen: 'manual', w: 0, phi: 0, trail: [], prod: new Float64Array(NPER), pi: 0, psum: 0, west: 0, xn: 0, yn: 0, vn: 1, ym: 0, p: 0, cnt: 0 };
+const s2w = bindSlider('s2w', v => sg(v, 0) + ' °/s', () => { V2.scen = 'manual'; markS2(''); });
+const s2n = bindSlider('s2n', v => fx(v, 2) + '（相对）');
+const sc2a = new Scope({ unit: '相对值（无量纲）', win: 4, series: [{ name: 'v/v_max', color: C.c1 }, { name: 'y/y_max', color: C.c2 }], fixed: [-1.6, 1.6] });
+const sc2b = new Scope({ unit: '相对值（无量纲）', win: 4, series: [{ name: 'y·cos', color: C.c4, lw: 1 }, { name: '周期平均', color: C.c3, lw: 2.2 }], fixed: [-1.4, 1.4] });
+const sc2c = new Scope({ unit: '°/s', series: [{ name: '真实ω', color: C.c1, lw: 2 }, { name: '解调ω̂', color: C.c3 }], minSpan: 60, dec: 1 });
+function markS2(k) { document.querySelectorAll('[data-s2]').forEach(b => b.classList.toggle('on', b.dataset.s2 === k)); }
+function setS2(k) {
+  if (k === 'sine') { V2.scen = 'sine'; V2.st = 0; }
+  else { V2.scen = 'manual'; s2w.set(k === 'pos' ? 150 : k === 'neg' ? -150 : 0); }
+  markS2(k);
+}
+function v2Reset() { s2w.reset(); s2n.reset(); V2.scen = 'manual'; V2.t = 0; V2.st = 0; V2.phi = 0; V2.trail = []; V2.prod.fill(0); V2.psum = 0; V2.pi = 0; V2.west = 0; sc2a.clear(); sc2b.clear(); sc2c.clear(); markS2('zero'); $('cb2trail').checked = true; }
+function v2Step(dt) {
+  V2.t += dt; V2.st += dt;
+  const w = V2.scen === 'sine' ? 200 * Math.sin(2 * Math.PI * 0.08 * V2.st) : s2w.get();
+  V2.w = w; V2.phi += w * D2R * dt;
+  const ph = WD * V2.t;
+  V2.xn = Math.sin(ph); V2.vn = Math.cos(ph);              // 驱动位移、驱动速度（归一化）
+  V2.yn = -(w / WMAX) * V2.vn;                              // F = −2mωv ŷ → 检测位移与 v 同相、与 ω 成正比
+  V2.ym = V2.yn + s2n.get() * randn();
+  V2.p = V2.ym * V2.vn;
+  V2.psum += V2.p - V2.prod[V2.pi]; V2.prod[V2.pi] = V2.p; V2.pi = (V2.pi + 1) % NPER;
+  if (V2.pi === 0) { let s = 0; for (let i = 0; i < NPER; i++) s += V2.prod[i]; V2.psum = s; }
+  V2.west = -2 * (V2.psum / NPER) * WMAX;                   // 平均[−(ω/ωmax)cos²] = −ω/(2ωmax)
+  V2.cnt++;
+  if (V2.cnt % 2 === 0) {
+    V2.trail.push([V2.xn, V2.yn]); if (V2.trail.length > 130) V2.trail.shift();
+    sc2a.push(V2.t, [V2.vn, V2.ym]); sc2b.push(V2.t, [V2.p, V2.psum / NPER]);
+  }
+  if (V2.cnt % 4 === 0) sc2c.push(V2.t, [w, V2.west]);
+}
+function drawV2() {
+  const P = prep($('cv2')); if (!P) return;
+  const { ctx, w, h } = P;
+  if (V2.scen === 'sine') { s2w.el.value = Math.round(V2.w); $('s2wV').textContent = sg(V2.w, 0) + ' °/s'; }
+  const lw = Math.round(clamp(w * 0.3, 220, 420));
+  ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lw + 0.5, 30); ctx.lineTo(lw + 0.5, h - 8); ctx.stroke();
+  /* ---- 惯性系俯视：转台 ---- */
+  const tcx = lw / 2, tcy = Math.max(150, h * 0.36), R = Math.min(lw * 0.38, h * 0.26);
+  text(ctx, '惯性系俯视：芯片随转台旋转', 12, 34, C.muted, 12, 'left', 'top');
+  ctx.fillStyle = '#1b2530'; ctx.strokeStyle = '#3a4756'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(tcx, tcy, R, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.translate(tcx, tcy); ctx.rotate(-V2.phi);  // 屏幕 y 向下，故逆时针为 −φ
+  ctx.strokeStyle = '#2c3947'; ctx.lineWidth = 1;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R * Math.cos(a), R * Math.sin(a)); ctx.stroke(); }
+  const cs = R * 0.36;
+  ctx.fillStyle = '#26323f'; ctx.strokeStyle = '#6a7b8d'; ctx.fillRect(-cs, -cs, 2 * cs, 2 * cs); ctx.strokeRect(-cs, -cs, 2 * cs, 2 * cs);
+  ctx.fillStyle = '#7f8fa3'; ctx.fillRect(-cs * 0.35 + V2.xn * cs * 0.4, -cs * 0.35, cs * 0.7, cs * 0.7);
+  arrow(ctx, 0, 0, R * 0.85, 0, C.axX, 2, 8); arrow(ctx, 0, 0, 0, -R * 0.85, C.axY, 2, 8);
+  ctx.restore();
+  const xl = [Math.cos(V2.phi), -Math.sin(V2.phi)], yl = [-Math.sin(V2.phi), -Math.cos(V2.phi)];
+  text(ctx, 'X', tcx + xl[0] * R * 0.97, tcy + xl[1] * R * 0.97, C.axX, 12, 'center', 'middle');
+  text(ctx, 'Y', tcx + yl[0] * R * 0.97, tcy + yl[1] * R * 0.97, C.axY, 12, 'center', 'middle');
+  if (Math.abs(V2.w) > 0.5) {    // 旋向弧形箭头
+    const s = Math.sign(V2.w), r2 = R + 12, a0 = -Math.PI * 0.75, a1 = a0 - s * 0.9;
+    ctx.strokeStyle = C.c4; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tcx, tcy, r2, a0, a1, s > 0); ctx.stroke();
+    const ex = tcx + r2 * Math.cos(a1), ey = tcy + r2 * Math.sin(a1), tx = s > 0 ? Math.sin(a1) : -Math.sin(a1), ty = s > 0 ? -Math.cos(a1) : Math.cos(a1);
+    arrow(ctx, ex - tx * 6, ey - ty * 6, ex + tx * 4, ey + ty * 4, C.c4, 2, 9);
+  }
+  text(ctx, 'ω = ' + sg(V2.w, 1) + ' °/s', tcx, tcy + R + 26, C.c4, 15, 'center', 'top', MONO);
+  text(ctx, '= ' + sg(V2.w * D2R, 3) + ' rad/s　' + (V2.w > 0.5 ? '逆时针' : V2.w < -0.5 ? '顺时针' : '不转'), tcx, tcy + R + 46, C.muted, 12, 'center', 'top');
+  text(ctx, 'ω 沿 +Z（指向屏幕外）为正', tcx, tcy + R + 64, C.muted, 11, 'center', 'top');
+  /* ---- 芯片坐标系：振动质量块 ---- */
+  const rx = lw + 16, rw = w - lw - 30, ccx = rx + rw / 2;
+  text(ctx, '芯片坐标系（随芯片一起转动的观察者）', rx, 34, C.muted, 12, 'left', 'top');
+  const fwid = Math.min(rw * 0.9, (h - 170) * 1.35, 720), fhei = Math.min(fwid * 0.72, h - 170);
+  const ccy = 50 + fhei / 2 + 6;
+  const ms = Math.min(fwid, fhei) * 0.2, Ax = fwid * 0.17, Ay = fhei * 0.2;
+  const mx = ccx + V2.xn * Ax, my = ccy - V2.yn * Ay;      // 芯片 +Y 向上
+  ctx.fillStyle = '#121a22'; ctx.fillRect(ccx - fwid / 2, ccy - fhei / 2, fwid, fhei);
+  ctx.strokeStyle = '#3a4756'; ctx.lineWidth = 2; ctx.strokeRect(ccx - fwid / 2, ccy - fhei / 2, fwid, fhei);
+  // 驱动梳齿（左右）
+  for (const sd of [-1, 1]) {
+    const wx = ccx + sd * fwid / 2, cxm = mx + sd * ms / 2;
+    ctx.fillStyle = '#2b3744'; ctx.fillRect(sd < 0 ? wx : wx - 10, ccy - fhei * 0.3, 10, fhei * 0.6);
+    for (let i = -1; i <= 1; i++) {
+      const yy = ccy + i * fhei * 0.05;
+      ctx.fillStyle = '#4e6a8a'; const x0 = sd < 0 ? wx + 10 : wx - 10, len = fwid * 0.1;
+      ctx.fillRect(sd < 0 ? x0 : x0 - len, yy - 1.5, len, 3);
+      ctx.fillStyle = '#8394a8'; const len2 = fwid * 0.1;
+      ctx.fillRect(sd < 0 ? cxm - len2 : cxm, yy + fhei * 0.027 - 1.5, len2, 3);
+    }
+    text(ctx, '驱动梳齿', wx + (sd < 0 ? 14 : -14), ccy - fhei * 0.3 - 6, '#7f9bbb', 11, sd < 0 ? 'left' : 'right', 'bottom');
+  }
+  // 检测电极（上 C+，下 C−）与检测弹簧
+  const gap = fhei * 0.12;
+  for (const sd of [-1, 1]) {
+    const py = ccy + sd * (ms / 2 + gap);
+    ctx.fillStyle = sd < 0 ? C.c1 : C.c2;
+    ctx.fillRect(ccx - ms * 0.9, py - (sd < 0 ? 4 : 0), ms * 0.72, 4);
+    ctx.fillRect(ccx + ms * 0.18, py - (sd < 0 ? 4 : 0), ms * 0.72, 4);
+    text(ctx, sd < 0 ? '检测电极 C+' : '检测电极 C−', ccx + ms * 0.95, py, sd < 0 ? C.c1 : C.c2, 11, 'left', 'middle');
+    spring(ctx, mx, my + sd * ms / 2, mx, ccy + sd * fhei / 2, 8, 6, '#6c7a89');
+  }
+  for (const sy of [-0.45, 0.45]) {   // 驱动弹簧（X 向柔软）
+    spring(ctx, ccx - fwid / 2 + 10, ccy + sy * ms, mx - ms / 2, my + sy * ms, 9, 4, '#9aa7b4');
+    spring(ctx, mx + ms / 2, my + sy * ms, ccx + fwid / 2 - 10, ccy + sy * ms, 9, 4, '#9aa7b4');
+  }
+  // 轨迹
+  if ($('cb2trail').checked && V2.trail.length > 1) {
+    ctx.lineWidth = 1.6;
+    for (let i = 1; i < V2.trail.length; i++) {
+      const a0 = V2.trail[i - 1], a1 = V2.trail[i];
+      ctx.strokeStyle = 'rgba(210,153,34,' + (0.1 + 0.8 * i / V2.trail.length).toFixed(3) + ')';
+      ctx.beginPath(); ctx.moveTo(ccx + a0[0] * Ax, ccy - a0[1] * Ay); ctx.lineTo(ccx + a1[0] * Ax, ccy - a1[1] * Ay); ctx.stroke();
+    }
+  }
+  // 质量块
+  ctx.fillStyle = '#55657a'; ctx.fillRect(mx - ms / 2, my - ms / 2, ms, ms);
+  ctx.strokeStyle = '#a5b4c5'; ctx.lineWidth = 1.2; ctx.strokeRect(mx - ms / 2, my - ms / 2, ms, ms);
+  text(ctx, 'm', mx, my, C.text, 14, 'center', 'middle');
+  // v 与 F_c 箭头
+  arrow(ctx, mx, my, mx + V2.vn * ms * 1.1, my, C.c1, 2.5);
+  text(ctx, 'v', mx + V2.vn * ms * 1.1 + (V2.vn > 0 ? 8 : -8), my - 8, C.c1, 13, 'center', 'middle');
+  const Fy = V2.yn;              // F ∝ −ωv
+  if (Math.abs(Fy) > 0.02) {
+    arrow(ctx, mx, my, mx, my - Fy * ms * 2.2, C.c2, 2.5);
+    text(ctx, 'F = −2m(ω×v)', mx + 10, my - Fy * ms * 2.2, C.c2, 12, 'left', 'middle');
+  }
+  // ω 符号
+  const ox = ccx - fwid / 2 + 26, oy = ccy - fhei / 2 + 26;
+  ctx.strokeStyle = C.c4; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox, oy, 11, 0, 2 * Math.PI); ctx.stroke();
+  if (V2.w > 0.5) { ctx.fillStyle = C.c4; ctx.beginPath(); ctx.arc(ox, oy, 3.5, 0, 2 * Math.PI); ctx.fill(); }
+  else if (V2.w < -0.5) { ctx.beginPath(); ctx.moveTo(ox - 7, oy - 7); ctx.lineTo(ox + 7, oy + 7); ctx.moveTo(ox + 7, oy - 7); ctx.lineTo(ox - 7, oy + 7); ctx.stroke(); }
+  text(ctx, V2.w > 0.5 ? 'ω 指向屏幕外 ⊙' : V2.w < -0.5 ? 'ω 指向屏幕内 ⊗' : 'ω = 0', ox + 18, oy, C.c4, 12, 'left', 'middle');
+  // 坐标轴
+  const axx = ccx + fwid / 2 - 70, axy = ccy + fhei / 2 - 18;
+  arrow(ctx, axx, axy, axx + 40, axy, C.axX, 2, 7); text(ctx, 'X 驱动', axx + 44, axy, C.axX, 11, 'left', 'middle');
+  arrow(ctx, axx, axy, axx, axy - 40, C.axY, 2, 7); text(ctx, 'Y 检测', axx, axy - 46, C.axY, 11, 'center', 'bottom');
+  // 说明文字
+  const ty0 = ccy + fhei / 2 + 12;
+  const desc = Math.abs(V2.w) < 0.5 ? '不转：质量块只沿 X 直线往复，没有 Y 向运动。'
+    : `转动：科氏力始终垂直于 v（指向 v 的${V2.w > 0 ? '右' : '左'}侧），轨迹变成${V2.w > 0 ? '逆时针' : '顺时针'}椭圆，Y 向幅度 ∝ |ω|。`;
+  text(ctx, desc, rx, ty0, C.text, 13, 'left', 'top');
+}
+const ro2 = $('ro2');
+function roV2() {
+  const wr = V2.w * D2R, m = 5e-9, A = 5e-6, fd = 25e3, vmax = A * 2 * Math.PI * fd, F = 2 * m * Math.abs(wr) * vmax;
+  const ks = m * Math.pow(2 * Math.PI * 27e3, 2), ys = F / ks;
+  ro2.innerHTML = '<tr><th>量</th><th>数值</th><th>单位</th></tr>' +
+    `<tr><td>真实角速度 ω</td><td>${sg(V2.w, 1)}</td><td>°/s</td></tr>` +
+    `<tr><td>　换算</td><td>${sg(wr, 4)}</td><td>rad/s</td></tr>` +
+    `<tr><td>解调输出 ω̂</td><td>${sg(V2.west, 1)}</td><td>°/s</td></tr>` +
+    `<tr><td>误差 ω̂ − ω</td><td>${sg(V2.west - V2.w, 2)}</td><td>°/s</td></tr>` +
+    `<tr><td>芯片输出 int16（16.4 LSB/(°/s)）</td><td>${Math.round(clamp(V2.west * 16.4, -32768, 32767))}</td><td>LSB</td></tr>` +
+    `<tr><td colspan="3" style="color:var(--muted);font-family:inherit;text-align:left">示例真实参数：m = 5 µg，驱动振幅 A = 5 µm，f<sub>d</sub> = 25 kHz（v<sub>max</sub> = ${fx(vmax, 3)} m/s），检测模态 27 kHz</td></tr>` +
+    `<tr><td>科氏力峰值 2m|ω|v<sub>max</sub></td><td>${fx(F * 1e9, 2)}</td><td>nN</td></tr>` +
+    `<tr><td>准静态检测位移 F/k<sub>s</sub></td><td>${fx(ys * 1e12, 1)}</td><td>pm</td></tr>`;
+}
+
+/* ====================== ③ 姿态解算 ====================== */
+const s3b  = bindSlider('s3b',  v => fx(v, 1) + ' °/s');
+const s3gn = bindSlider('s3gn', v => fx(v, 2) + ' °/s');
+const s3an = bindSlider('s3an', v => fx(v, 2) + ' m/s²');
+const s3al = bindSlider('s3al', v => fx(v, 3) + '（τ=' + fx(v * DT / (1 - v), 2) + ' s）');
+const s3be = bindSlider('s3be', v => fx(v, 3));
+const MCOL = { G: C.c2, A: C.c4, C: C.c3, M: C.c5 };
+const METHODS = [
+  { k: 'G', name: '纯陀螺积分', f: ['q ← q ⊗ Exp(ω·dt)', '短时准；零偏 → 线性漂移'] },
+  { k: 'A', name: '加速度计倾角', f: ['φ = atan2(ay, az)', 'θ = atan2(−ax, √(ay²+az²))'] },
+  { k: 'C', name: '互补滤波', f: ['θ = α(θ + ω·dt) + (1−α)θ_acc', 'ω 为欧拉角速率（小角≈gx,gy）'] },
+  { k: 'M', name: 'Madgwick', f: ['q̇ = ½ q⊗ω − β·∇f/‖∇f‖', '四元数 + 梯度下降'] }
+];
+const V3 = { t: 0, st: 0, scen: 'static', q: [1, 0, 0, 0], qT: [1, 0, 0, 0], yaw0: 0, aW: [0, 0, 0], phase: '', w: [0, 0, 0],
+  fB: [0, 0, G], am: [0, 0, G], gm: [0, 0, 0], raw: [0, 0, 2048, 0, 0, 0], snap: null, n: 0, cnt: 0, initT: 0,
+  qG: [1, 0, 0, 0], accE: [0, 0], cf: [0, 0, 0], qM: [1, 0, 0, 0], est: {}, err: {} };
+const ERRS = ['roll', 'pitch', 'yaw', 'tilt'];
+const scAcc = new Scope({ unit: 'm/s²', series: [{ name: 'ax', color: C.axX }, { name: 'ay', color: C.axY }, { name: 'az', color: C.axZ }], minSpan: 4 });
+const scGyr = new Scope({ unit: '°/s', series: [{ name: 'gx', color: C.axX }, { name: 'gy', color: C.axY }, { name: 'gz', color: C.axZ }], minSpan: 6, dec: 1 });
+const scErr = {}; let errSel = 'roll';
+ERRS.forEach(k => scErr[k] = new Scope({ unit: '°', series: METHODS.map(m => ({ name: m.name.replace('加速度计倾角', '加计').replace('纯陀螺积分', '陀螺').replace('互补滤波', '互补'), color: MCOL[m.k] })), minSpan: 2, dec: 2 }));
+function markS3() { document.querySelectorAll('[data-s3]').forEach(b => b.classList.toggle('on', b.dataset.s3 === V3.scen)); }
+function setS3(k) { V3.scen = k; V3.st = 0; V3.yaw0 = qToEuler(V3.q)[2]; if (k === 'drag') V3.qT = V3.q.slice(); markS3(); }
+function v3Realign() { V3.qG = V3.q.slice(); V3.qM = V3.q.slice(); V3.cf = qToEuler(V3.q); }
+function v3Reset() {
+  [s3b, s3gn, s3an, s3al, s3be].forEach(s => s.reset());
+  V3.q = [1, 0, 0, 0]; V3.qT = [1, 0, 0, 0]; V3.t = 0; V3.n = 0; V3.cnt = 0; V3.initT = 0; V3.snap = null;
+  v3Realign(); setS3('static'); scAcc.clear(); scGyr.clear(); ERRS.forEach(k => scErr[k].clear());
+  ['cbG', 'cbA', 'cbC', 'cbM'].forEach(id => $(id).checked = true);
+}
+const q16 = x => clamp(Math.round(x), -32768, 32767);
+function gravBody(q) { const M = qMat(q); return [M[6], M[7], M[8]]; }   // Rᵀ·ẑ：重力方向在机体系
+function v3Step(dt) {
+  V3.t += dt; V3.st += dt; V3.initT += dt;
+  const s = V3.st; let qn = V3.q, a = [0, 0, 0], ph = '';
+  switch (V3.scen) {
+    case 'static': ph = '静止：真值姿态保持不动'; break;
+    case 'sway': {
+      const tg = qFromEuler(30 * D2R * Math.sin(2 * Math.PI * 0.2 * s), 20 * D2R * Math.sin(2 * Math.PI * 0.13 * s + 0.6), V3.yaw0 + 10 * D2R * Math.sin(2 * Math.PI * 0.05 * s));
+      qn = qslerp(V3.q, tg, 1 - Math.exp(-6 * dt)); ph = '缓慢摇摆：横滚 ±30°、俯仰 ±20°、航向 ±10°'; break; }
+    case 'rotz': qn = qmul(qAxis([0, 0, 1], 45 * D2R * dt), V3.q); ph = '绕世界 Z 轴匀速旋转 +45 °/s'; break;
+    case 'accel': {
+      qn = qslerp(V3.q, qFromEuler(0, 0, V3.yaw0), 1 - Math.exp(-6 * dt));
+      const M = qMat(qn), fwd = [M[0], M[3], M[6]], c = s % 8;   // 8 s 循环
+      if (c < 2) { a = [3 * Math.sin(2 * Math.PI * 7 * s), 2.5 * Math.sin(2 * Math.PI * 5.3 * s + 1), 3 * Math.sin(2 * Math.PI * 9 * s + 2)]; ph = '① 震动：约 3 m/s²、5–9 Hz（真实姿态始终水平）'; }
+      else if (c < 2.2) { a = fwd.map(x => 6 * x); ph = '② 急加速冲击 0.2 s：+6 m/s²（真实姿态始终水平）'; }
+      else if (c < 2.4) { a = fwd.map(x => -6 * x); ph = '② 急刹车冲击 0.2 s：−6 m/s²（真实姿态始终水平）'; }
+      else if (c < 4) ph = '匀速：无线性加速度';
+      else if (c < 6) { a = fwd.map(x => 3 * x); ph = '③ 持续加速 2 s：+3 m/s² —— 时间远大于 τ，互补滤波也会被逐渐带偏'; }
+      else ph = '匀速：无线性加速度';
+      break; }
+    case 'drag': qn = qslerp(V3.q, V3.qT, 1 - Math.exp(-12 * dt)); ph = '鼠标拖动：在 3D 视图中按住左键拖动，旋转真值'; break;
+  }
+  qn = qnormz(qn);
+  const w = deltaOmega(V3.q, qn, dt);
+  V3.q = qn; V3.w = w; V3.aW = a; V3.phase = ph;
+  const M = qMat(qn), fB = mulMtV(M, [a[0], a[1], a[2] + G]);   // f = a − g，g = (0,0,−G)
+  V3.fB = fB;
+  // ---- 传感器模型：零偏 + 高斯噪声 → int16 量化（±16 g / ±2000 °/s）----
+  const b = s3b.get() * D2R, gn = s3gn.get() * D2R, an = s3an.get();
+  const raw = [
+    q16((fB[0] + an * randn()) / G * 2048), q16((fB[1] + an * randn()) / G * 2048), q16((fB[2] + an * randn()) / G * 2048),
+    q16((w[0] + b + gn * randn()) * R2D * 16.4), q16((w[1] + b + gn * randn()) * R2D * 16.4), q16((w[2] + b + gn * randn()) * R2D * 16.4)];
+  V3.raw = raw; V3.n++;
+  const am = [raw[0] / 2048 * G, raw[1] / 2048 * G, raw[2] / 2048 * G];
+  const gm = [raw[3] / 16.4 * D2R, raw[4] / 16.4 * D2R, raw[5] / 16.4 * D2R];
+  V3.am = am; V3.gm = gm;
+  // ---- 1) 纯陀螺积分 ----
+  V3.qG = qnormz(qmul(V3.qG, qExpW(gm, dt)));
+  // ---- 2) 加速度计倾角 ----
+  const rA = Math.atan2(am[1], am[2]), pA = Math.atan2(-am[0], Math.hypot(am[1], am[2]));
+  V3.accE = [rA, pA];
+  // ---- 3) 互补滤波（欧拉角速率预测 + 加计校正）----
+  const al = s3al.get(); let [r, p, y] = V3.cf;
+  const sr = Math.sin(r), cr = Math.cos(r), cp = Math.max(0.02, Math.cos(p)), tp = Math.sin(p) / cp;
+  const rd = gm[0] + (sr * gm[1] + cr * gm[2]) * tp, pd = cr * gm[1] - sr * gm[2], yd = (sr * gm[1] + cr * gm[2]) / cp;
+  r += rd * dt; p += pd * dt; y += yd * dt;
+  r = wrapPi(r + (1 - al) * wrapPi(rA - r));
+  p = p + (1 - al) * (pA - p);
+  V3.cf = [r, clamp(p, -Math.PI / 2, Math.PI / 2), wrapPi(y)];
+  // ---- 4) Madgwick ----
+  V3.qM = madgwickIMU(V3.qM, gm[0], gm[1], gm[2], am[0], am[1], am[2], s3be.get(), dt);
+  // ---- 误差 ----
+  const eT = qToEuler(qn), gT = gravBody(qn);
+  const qA = qFromEuler(rA, pA, 0), qC = qFromEuler(V3.cf[0], V3.cf[1], V3.cf[2]);
+  V3.est = { T: eT, G: qToEuler(V3.qG), A: [rA, pA, NaN], C: V3.cf, M: qToEuler(V3.qM) };
+  V3.qs = { G: V3.qG, A: qA, C: qC, M: V3.qM };
+  const tilt = q => Math.acos(clamp(dot(gravBody(q), gT), -1, 1)) * R2D;
+  for (const m of METHODS) {
+    const e = V3.est[m.k];
+    V3.err[m.k] = [wrapPi(e[0] - eT[0]) * R2D, wrapPi(e[1] - eT[1]) * R2D, m.k === 'A' ? NaN : wrapPi(e[2] - eT[2]) * R2D, tilt(V3.qs[m.k])];
+  }
+  if (++V3.cnt % 4 === 0) {
+    scAcc.push(V3.t, am); scGyr.push(V3.t, gm.map(x => x * R2D));
+    ERRS.forEach((k, i) => scErr[k].push(V3.t, METHODS.map(m => V3.err[m.k][i])));
+  }
+  if (V3.n % 50 === 1 || !V3.snap) V3.snap = { raw: raw.slice(), n: V3.n, t: V3.t };
+}
+/* ---- 3D 投影（自制） ---- */
+const CAM = (() => {
+  const az = -42 * D2R, el = 26 * D2R;
+  const d = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)];
+  const r = [-Math.sin(az), Math.cos(az), 0], u = cross(r, [-d[0], -d[1], -d[2]]);
+  return { d, r, u, dist: 9 };
+})();
+const LIGHT = vnorm([0.25, -0.55, 0.85]);
+function P3(p, cx, cy, sc) { const x = dot(p, CAM.r), y = dot(p, CAM.u), z = dot(p, CAM.d), s = CAM.dist / (CAM.dist - z); return [cx + sc * s * x, cy - sc * s * y, z]; }
+const BOX = { hx: 1.0, hy: 0.7, hz: 0.2 };
+const BV = []; for (let i = 0; i < 8; i++) BV.push([(i & 1 ? 1 : -1) * BOX.hx, (i & 2 ? 1 : -1) * BOX.hy, (i & 4 ? 1 : -1) * BOX.hz]);
+const FACES = [
+  { idx: [1, 3, 7, 5], n: [1, 0, 0], col: [205, 85, 85] },   // +X 前（红）
+  { idx: [0, 4, 6, 2], n: [-1, 0, 0], col: [95, 105, 120] },
+  { idx: [2, 6, 7, 3], n: [0, 1, 0], col: [80, 160, 95] },   // +Y 左（绿）
+  { idx: [0, 1, 5, 4], n: [0, -1, 0], col: [95, 105, 120] },
+  { idx: [4, 5, 7, 6], n: [0, 0, 1], col: [70, 125, 190], top: true }, // +Z 上（蓝）
+  { idx: [0, 2, 3, 1], n: [0, 0, -1], col: [60, 70, 85] }];
+const EDGES = []; for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { const x = i ^ j; if (x === 1 || x === 2 || x === 4) EDGES.push([i, j]); }
+function drawBoxSolid(ctx, q, cx, cy, sc, alpha) {
+  const M = qMat(q), W = BV.map(v => mulMV(M, v)), Pp = W.map(p => P3(p, cx, cy, sc)), cam = CAM.d.map(x => x * CAM.dist);
+  const list = [];
+  for (const f of FACES) {
+    const n = mulMV(M, f.n), c = [0, 0, 0];
+    f.idx.forEach(i => { c[0] += W[i][0] / 4; c[1] += W[i][1] / 4; c[2] += W[i][2] / 4; });
+    if (dot(n, [cam[0] - c[0], cam[1] - c[1], cam[2] - c[2]]) <= 0) continue;
+    list.push({ f, n, z: f.idx.reduce((s, i) => s + Pp[i][2], 0) / 4 });
+  }
+  list.sort((a, b) => a.z - b.z);
+  for (const it of list) {
+    const sh = 0.5 + 0.5 * Math.max(0, dot(it.n, LIGHT));
+    ctx.fillStyle = `rgba(${it.f.col.map(x => Math.round(x * sh)).join(',')},${alpha})`;
+    ctx.beginPath(); it.f.idx.forEach((i, k) => k ? ctx.lineTo(Pp[i][0], Pp[i][1]) : ctx.moveTo(Pp[i][0], Pp[i][1])); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(230,237,243,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+    if (it.f.top) {               // 顶面上画一个指向机头的三角
+      const tri = [[0.78, 0, BOX.hz], [0.2, 0.3, BOX.hz], [0.2, -0.3, BOX.hz]].map(v => P3(mulMV(M, v), cx, cy, sc));
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); tri.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+    }
+  }
+}
+function drawBoxGhost(ctx, q, cx, cy, sc, col, lw, dash) {
+  const M = qMat(q), Pp = BV.map(v => P3(mulMV(M, v), cx, cy, sc));
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+  ctx.beginPath(); for (const [i, j] of EDGES) { ctx.moveTo(Pp[i][0], Pp[i][1]); ctx.lineTo(Pp[j][0], Pp[j][1]); } ctx.stroke();
+  ctx.setLineDash([]);
+  const o = P3([0, 0, 0], cx, cy, sc), t = P3(mulMV(M, [1.5, 0, 0]), cx, cy, sc);
+  arrow(ctx, o[0], o[1], t[0], t[1], col, lw, 7);
+}
+function drawBodyAxes(ctx, q, cx, cy, sc, lens, labels) {
+  const M = qMat(q), o = P3([0, 0, 0], cx, cy, sc), cols = [C.axX, C.axY, C.axZ];
+  for (let i = 0; i < 3; i++) {
+    const e = [0, 0, 0]; e[i] = lens[i]; const t = P3(mulMV(M, e), cx, cy, sc);
+    arrow(ctx, o[0], o[1], t[0], t[1], cols[i], 2.5, 9);
+    if (labels) { const e2 = [0, 0, 0]; e2[i] = lens[i] + 0.22; const t2 = P3(mulMV(M, e2), cx, cy, sc); text(ctx, labels[i], t2[0], t2[1], cols[i], 13, 'center', 'middle'); }
+  }
+}
+function drawGround(ctx, cx, cy, sc) {
+  const z0 = -1.1; ctx.strokeStyle = '#1e2833'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = -3; i <= 3; i++) {
+    let a = P3([i, -3, z0], cx, cy, sc), b = P3([i, 3, z0], cx, cy, sc); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+    a = P3([-3, i, z0], cx, cy, sc); b = P3([3, i, z0], cx, cy, sc); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  }
+  ctx.stroke();
+  const o = P3([-3, -3, z0], cx, cy, sc), lab = ['E/X东', 'N/Y北', 'U/Z天'], cols = ['#a35555', '#4f8f5c', '#4f7fae'];
+  for (let i = 0; i < 3; i++) { const e = [-3, -3, z0]; e[i] += 1.1; const t = P3(e, cx, cy, sc); arrow(ctx, o[0], o[1], t[0], t[1], cols[i], 1.5, 7); e[i] += 0.3; const t2 = P3(e, cx, cy, sc); text(ctx, lab[i], t2[0], t2[1], cols[i], 11, 'center', 'middle'); }
+}
+const deg = (x, d = 1) => sg(x * R2D, d);
+function drawV3() {
+  const P = prep($('cv3')); if (!P) return;
+  const { ctx, w, h } = P;
+  const en = { G: $('cbG').checked, A: $('cbA').checked, C: $('cbC').checked, M: $('cbM').checked };
+  const side = h < 440;            // 矮屏：4 个小窗放到右侧 2×2；否则放到底部一排
+  const bigW = side ? Math.round(w * 0.56) : w, bigH = side ? h : Math.round(h * 0.63);
+  V3.big = { w: bigW, h: bigH };
+  /* ---- 大视图：真值实心 + 各方法幽灵框 ---- */
+  const cx = bigW * 0.5, cy = bigH * 0.56, sc = Math.min(bigW * 0.75, bigH) * 0.3;
+  drawGround(ctx, cx, cy, sc);
+  drawBoxSolid(ctx, V3.q, cx, cy, sc, 0.92);
+  drawBodyAxes(ctx, V3.q, cx, cy, sc, [1.75, 1.3, 1.05], ['X前', 'Y左', 'Z上']);
+  for (const m of METHODS) if (en[m.k] && V3.qs) drawBoxGhost(ctx, V3.qs[m.k], cx, cy, sc, MCOL[m.k], 1.8);
+  // 比力 f 与线性加速度 a
+  const fw = mulMV(qMat(V3.q), V3.fB), o = P3([0, 0, 0], cx, cy, sc);
+  const ft = P3(fw.map(x => x / G * 1.35), cx, cy, sc);
+  arrow(ctx, o[0], o[1], ft[0], ft[1], '#ffd166', 2.5, 9); text(ctx, 'f = a − g', ft[0] + 6, ft[1] - 4, '#ffd166', 12);
+  if (Math.hypot(V3.aW[0], V3.aW[1], V3.aW[2]) > 0.3) {
+    const at = P3(V3.aW.map(x => x / G * 1.35), cx, cy, sc);
+    arrow(ctx, o[0], o[1], at[0], at[1], C.c1, 2.5, 9); text(ctx, 'a', at[0] + 6, at[1], C.c1, 13, 'left', 'middle');
+  }
+  // 文字叠加
+  text(ctx, '姿态解算 · 实心框 = 真值，彩色线框 = 各估计器', 10, 8, C.text, 13, 'left', 'top');
+  text(ctx, V3.phase, 10, 28, C.c4, 12.5, 'left', 'top');
+  const eT = qToEuler(V3.q);
+  text(ctx, `真值  φ ${deg(eT[0])}°  θ ${deg(eT[1])}°  ψ ${deg(eT[2])}°`, 10, 48, C.text, 12, 'left', 'top', MONO);
+  text(ctx, `ω_body (${sg(V3.w[0] * R2D, 1)}, ${sg(V3.w[1] * R2D, 1)}, ${sg(V3.w[2] * R2D, 1)}) °/s`, 10, 66, C.muted, 12, 'left', 'top', MONO);
+  text(ctx, '世界系 ENU：X东 Y北 Z天 · 机体系：X前 Y左 Z上', 10, bigH - 22, C.muted, 11.5, 'left', 'bottom');
+  text(ctx, '欧拉角 ZYX；绕 +Y 右手旋转为正俯仰（机头向下）', 10, bigH - 6, C.muted, 11.5, 'left', 'bottom');
+  let ly = 8;
+  for (const m of METHODS) {
+    ctx.globalAlpha = en[m.k] ? 1 : 0.35;
+    ctx.fillStyle = MCOL[m.k]; ctx.fillRect(bigW - 128, ly + 6, 12, 3);
+    text(ctx, m.name, bigW - 110, ly, MCOL[m.k], 12, 'left', 'top'); ly += 18;
+  }
+  ctx.globalAlpha = 1;
+  text(ctx, '黄箭头 f：加速度计感受的比力', bigW - 10, ly + 4, '#ffd166', 11, 'right', 'top');
+  if (V3.scen === 'drag' || V3.scen === 'static') text(ctx, '提示：在此区域按住拖动可旋转真值', bigW - 10, ly + 20, C.muted, 11, 'right', 'top');
+  /* ---- 4 个小窗：每种方法单独与真值（白色虚线框）对比 ---- */
+  const gap = 8, rects = [];
+  ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.beginPath();
+  if (side) {
+    ctx.moveTo(bigW + 0.5, 8); ctx.lineTo(bigW + 0.5, h - 8);
+    const pw2 = (w - bigW - 12 - gap) / 2, ph2 = (h - 12 - gap) / 2;
+    for (let i = 0; i < 4; i++) rects.push([bigW + 6 + (i % 2) * (pw2 + gap), 6 + Math.floor(i / 2) * (ph2 + gap), pw2, ph2]);
+  } else {
+    ctx.moveTo(8, bigH + 0.5); ctx.lineTo(w - 8, bigH + 0.5);
+    const pw4 = (w - 16 - gap * 3) / 4;
+    for (let i = 0; i < 4; i++) rects.push([8 + i * (pw4 + gap), bigH + 4, pw4, h - bigH - 10]);
+  }
+  ctx.stroke();
+  for (let i = 0; i < 4; i++) {
+    const m = METHODS[i], col = MCOL[m.k], [x0, gy0, pw, gh] = rects[i];
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, gy0, pw, gh); ctx.clip();
+    ctx.fillStyle = '#131b23'; ctx.fillRect(x0, gy0, pw, gh);
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, gy0 + 0.5, pw - 1, gh - 1); ctx.globalAlpha = 1;
+    text(ctx, m.name, x0 + 6, gy0 + 4, col, 12.5, 'left', 'top');
+    const fs = pw < 230 ? 10 : 11;
+    text(ctx, m.f[0], x0 + 6, gy0 + 21, C.text, fs, 'left', 'top');
+    text(ctx, m.f[1], x0 + 6, gy0 + 21 + fs + 3, C.muted, fs, 'left', 'top');
+    const top = gy0 + 21 + 2 * (fs + 3) + 2, bot = gy0 + gh - 34, bh = Math.max(20, bot - top);
+    const msc = Math.min(pw * 0.62, bh) * 0.4, mcx = x0 + pw / 2, mcy = top + bh * 0.52;
+    if (V3.qs && bh > 24) {
+      ctx.save(); ctx.beginPath(); ctx.rect(x0 + 1, top, pw - 2, bh); ctx.clip();
+      drawBoxSolid(ctx, V3.qs[m.k], mcx, mcy, msc, 0.85);
+      drawBoxGhost(ctx, V3.q, mcx, mcy, msc, 'rgba(230,237,243,0.75)', 1.2, [4, 3]);
+      ctx.restore();
+    }
+    const e = V3.err[m.k] || [0, 0, 0, 0], est = V3.est[m.k] || [0, 0, 0];
+    text(ctx, `φ${deg(est[0])} θ${deg(est[1])} ψ${m.k === 'A' ? ' 不可观' : deg(est[2])}`, x0 + 6, gy0 + gh - 30, C.text, fs, 'left', 'top', MONO);
+    text(ctx, `误差 Δφ${sg(e[0], 1)} Δθ${sg(e[1], 1)} Δψ${m.k === 'A' ? ' —' : sg(e[2], 1)}°`, x0 + 6, gy0 + gh - 15, col, fs, 'left', 'top', MONO);
+    ctx.restore();
+  }
+  /* ---- 运行逻辑条 ---- */
+  let idx, done;
+  if (V3.initT < 1.5) { idx = Math.floor(V3.initT / 0.5); done = idx; }
+  else { idx = 3 + Math.floor((paused ? 0 : performance.now() / 160) % 5); done = 3; }
+  for (let i = 0; i < 8; i++) { const el = $('rs' + i); el.classList.toggle('on', i === idx); el.classList.toggle('done', i < done); }
+}
+const rsRaw = $('rsRaw'), ro3 = $('ro3');
+function roV3() {
+  const sn = V3.snap;
+  if (sn) {
+    $('rsInfo').textContent = `样本 #${sn.n} · DRDY 时间戳 t = ${fx(sn.t, 3)} s · 采样周期 5.000 ms（每 0.25 s 刷新一次显示）`;
+    const names = ['AX', 'AY', 'AZ', 'GX', 'GY', 'GZ'], regs = ['0x1F:20', '0x21:22', '0x23:24', '0x25:26', '0x27:28', '0x29:2A'];
+    let s = '';
+    for (let i = 0; i < 6; i++) {
+      const r = sn.raw[i], hx = '0x' + ((r & 0xFFFF).toString(16).toUpperCase().padStart(4, '0'));
+      const conv = i < 3 ? `÷2048 = ${sg(r / 2048, 4)} g = <span class="ph">${sg(r / 2048 * G, 3)} m/s²</span>`
+                         : `÷16.4 = <span class="ph">${sg(r / 16.4, 2)} °/s</span>`;
+      s += `<div><span class="ch">${names[i]}</span> [${regs[i]}] ${hx} = ${String(r).padStart(6, ' ').replace(/ /g, '&nbsp;')}<br>&nbsp;&nbsp;${conv}</div>`;
+    }
+    rsRaw.innerHTML = s;
+  }
+  let t = '<tr><th>方法</th><th>φ 横滚</th><th>θ 俯仰</th><th>ψ 航向</th><th>倾斜误差</th></tr>';
+  const eT = qToEuler(V3.q);
+  t += `<tr><td style="color:var(--c1)">真值</td><td>${deg(eT[0])}</td><td>${deg(eT[1])}</td><td>${deg(eT[2])}</td><td>—</td></tr>`;
+  for (const m of METHODS) {
+    const e = V3.est[m.k], er = V3.err[m.k]; if (!e) continue;
+    t += `<tr><td style="color:${MCOL[m.k]}">${m.name}</td><td>${deg(e[0])}</td><td>${deg(e[1])}</td><td>${m.k === 'A' ? '不可观' : deg(e[2])}</td><td>${fx(er[3], 2)}</td></tr>`;
+  }
+  ro3.innerHTML = t + '<tr><td colspan="5" style="color:var(--muted);text-align:left">单位：°。倾斜误差 = 估计与真实重力方向的夹角（与航向无关）。</td></tr>';
+}
+// 鼠标拖动真值
+(function () {
+  const cv = $('cv3'); let drag = null;
+  cv.style.cursor = 'grab';
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), B = V3.big || { w: cv.clientWidth, h: cv.clientHeight * 0.63 };
+    if (e.clientX - r.left > B.w || e.clientY - r.top > B.h) return;
+    if (V3.scen !== 'drag') setS3('drag');
+    drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
+    V3.qT = qnormz(qmul(qAxis([0, 0, 1], dx * 0.01), qmul(qAxis(CAM.r, dy * 0.01), V3.qT)));
+  });
+  const up = () => { drag = null; cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+})();
+
+/* ====================== 主循环（固定步长 + 累加器） ====================== */
+const VIEWS = {
+  1: { step: v1Step, draw: () => { drawV1(); sc1a.draw($('ch1a')); sc1b.draw($('ch1b')); }, ro: roV1, reset: v1Reset },
+  2: { step: v2Step, draw: () => { drawV2(); sc2a.draw($('ch2a')); sc2b.draw($('ch2b')); sc2c.draw($('ch2c')); }, ro: roV2, reset: v2Reset },
+  3: { step: v3Step, draw: () => { drawV3(); scAcc.draw($('ch3a')); scGyr.draw($('ch3b')); scErr[errSel].draw($('ch3c')); }, ro: roV3, reset: v3Reset }
+};
+let last = performance.now(), accum = 0, roTimer = 0;
+function frame(now) {
+  let el = (now - last) / 1000; last = now; if (el > 0.1) el = 0.1;
+  const V = VIEWS[active];
+  if (!paused) { accum += el; let k = 0; while (accum >= DT && k < 40) { V.step(DT); accum -= DT; k++; } if (k >= 40) accum = 0; }
+  try { V.draw(); } catch (err) { console.error(err); }
+  roTimer += el; if (roTimer > 0.1) { roTimer = 0; V.ro(); }
+  requestAnimationFrame(frame);
+}
+
+/* ====================== UI 事件 ====================== */
+function setPaused(p) { paused = p; document.body.classList.toggle('paused', p); $('btnPause').textContent = p ? '继续（空格）' : '暂停（空格）'; }
+function setView(n) {
+  active = n;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', +b.dataset.view === n));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view' + n));
+  document.querySelectorAll('#notes .nsec').forEach(s => s.classList.toggle('active', +s.dataset.view === n));
+  accum = 0; VIEWS[n].ro();
+}
+function toggleNotes(force) { const n = $('notes'); n.classList.toggle('open', force === undefined ? !n.classList.contains('open') : force); }
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => { setView(+b.dataset.view); b.blur(); }));
+document.querySelectorAll('[data-s1]').forEach(b => b.addEventListener('click', () => { setS1(b.dataset.s1); b.blur(); }));
+document.querySelectorAll('[data-s2]').forEach(b => b.addEventListener('click', () => { setS2(b.dataset.s2); b.blur(); }));
+document.querySelectorAll('[data-s3]').forEach(b => b.addEventListener('click', () => { setS3(b.dataset.s3); b.blur(); }));
+document.querySelectorAll('#errSeg button').forEach(b => b.addEventListener('click', () => {
+  errSel = b.dataset.err; document.querySelectorAll('#errSeg button').forEach(x => x.classList.toggle('on', x === b)); b.blur(); }));
+$('btnRealign').addEventListener('click', e => { v3Realign(); e.currentTarget.blur(); });
+$('btnPause').addEventListener('click', e => { setPaused(!paused); e.currentTarget.blur(); });
+$('btnReset').addEventListener('click', e => { VIEWS[active].reset(); e.currentTarget.blur(); });
+$('btnNotes').addEventListener('click', e => { toggleNotes(); e.currentTarget.blur(); });
+$('btnNotesClose').addEventListener('click', () => toggleNotes(false));
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) setPaused(!paused); return; }
+  if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  if (e.key === '1' || e.key === '2' || e.key === '3') setView(+e.key);
+  else if (e.key === 'h' || e.key === 'H') toggleNotes();
+  else if (e.key === 'Escape') toggleNotes(false);
+});
+window.addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
+
+v1Reset(); v2Reset(); v3Reset();
+setView(1);
+requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+</script>
+<!--DEVINFO-START-->
+<style id="devinfo-style">
+.di-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:1000}
+.di-mask.open{opacity:1;pointer-events:auto}
+.di-drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,94vw);background:var(--panel,#182029);color:var(--text,#e6edf3);border-left:1px solid var(--border,#2a3542);box-shadow:-12px 0 30px rgba(0,0,0,.55);transform:translateX(103%);transition:transform .25s;z-index:1001;display:flex;flex-direction:column;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:14px;line-height:1.7}
+.di-drawer.open{transform:none}
+.di-head{display:flex;align-items:flex-start;gap:12px;padding:14px 18px 8px;border-bottom:1px solid var(--border,#2a3542)}
+.di-head h2{margin:0;font-size:18px;line-height:1.4}
+.di-head .di-sub{color:var(--muted,#8b98a5);font-size:13px}
+.di-head .di-x{margin-left:auto;flex:none;background:transparent;color:var(--text,#e6edf3);border:1px solid var(--border,#2a3542);border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}
+.di-head .di-x:hover{border-color:var(--c1,#4ea1ff);color:var(--c1,#4ea1ff)}
+.di-tabs{display:flex;gap:6px;padding:10px 18px;border-bottom:1px solid var(--border,#2a3542)}
+.di-tabs button{flex:1;background:var(--bg,#0f1419);color:var(--muted,#8b98a5);border:1px solid var(--border,#2a3542);border-radius:6px;padding:6px 0;cursor:pointer;font:inherit;font-size:14px}
+.di-tabs button b{font-family:Consolas,monospace;font-weight:400;opacity:.7;margin-right:4px}
+.di-tabs button:hover{color:var(--text,#e6edf3)}
+.di-tabs button.on{background:var(--c1,#4ea1ff);border-color:var(--c1,#4ea1ff);color:#0f1419;font-weight:600}
+.di-body{flex:1;overflow-y:auto;padding:12px 18px 18px}
+.di-sec{display:none}.di-sec.on{display:block}
+.di-sec h4{margin:14px 0 6px;font-size:14.5px;color:var(--c1,#4ea1ff)}
+.di-sec h4:first-child{margin-top:2px}
+.di-sec ul,.di-sec ol{margin:6px 0;padding-left:22px}
+.di-sec li{margin:3px 0}
+.di-sec code{font-family:Consolas,monospace;background:var(--bg,#0f1419);border:1px solid var(--border,#2a3542);border-radius:4px;padding:0 4px;font-size:12.5px}
+.di-sec small{color:var(--muted,#8b98a5);font-size:11.5px}
+.di-kv,.di-t{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:13.5px}
+.di-kv th{width:96px;text-align:left;vertical-align:top;color:var(--muted,#8b98a5);font-weight:400;padding:6px 8px 6px 0;border-bottom:1px solid var(--border,#2a3542);white-space:nowrap}
+.di-kv td{padding:6px 0;border-bottom:1px solid var(--border,#2a3542)}
+.di-t th{text-align:left;color:var(--muted,#8b98a5);font-weight:400;padding:5px 8px;border-bottom:1px solid var(--border,#2a3542);white-space:nowrap}
+.di-t td{padding:5px 8px;border-bottom:1px solid var(--border,#2a3542);vertical-align:top}
+.di-t tbody tr:nth-child(odd) td{background:rgba(255,255,255,.025)}
+.di-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.di-b{display:inline-block;text-align:center;border:1px solid var(--border,#2a3542);background:var(--bg,#0f1419);border-radius:6px;padding:4px 10px;font-size:13px;line-height:1.35}
+.di-b.hl{border-color:var(--c1,#4ea1ff);background:rgba(78,161,255,.12)}
+.di-ar{color:var(--muted,#8b98a5);font-style:normal}
+.di-steps li::marker{color:var(--c1,#4ea1ff);font-weight:600}
+.di-f{font-family:Consolas,"Cambria Math",monospace;background:var(--bg,#0f1419);border-left:3px solid var(--c1,#4ea1ff);padding:6px 12px;margin:8px 0;border-radius:0 6px 6px 0}
+.di-note{color:var(--muted,#8b98a5);font-size:12.5px;margin:8px 0 0}
+.di-foot{padding:6px 18px;border-top:1px solid var(--border,#2a3542);color:var(--muted,#8b98a5);font-size:12px}
+</style>
+
+<script>
+(function(){
+  var D = {"chip": "ICM-42688-P", "sub": "6 轴 MEMS IMU（3 轴陀螺仪 + 3 轴加速度计）", "model": "<table class=\"di-kv\"><tr><th>型号<\/th><td><b>ICM-42688-P<\/b><\/td><\/tr><tr><th>厂商<\/th><td>TDK InvenSense<\/td><\/tr><tr><th>类型<\/th><td>6 轴 MEMS 运动跟踪器件：3 轴陀螺仪 + 3 轴加速度计，片内温度传感器、2 KB FIFO<\/td><\/tr><tr><th>定位<\/th><td>面向头显（HMD）、AR/VR 手柄与机器人的高精度消费级 IMU<\/td><\/tr><tr><th>封装<\/th><td>LGA-14，2.5 × 3 × 0.91 mm<\/td><\/tr><tr><th>接口<\/th><td>SPI 最高 24 MHz（本项目使用）/ I²C 最高 1 MHz / I3C 12.5 MHz<\/td><\/tr><tr><th>芯片 ID<\/th><td>WHO_AM_I（0x75）= <code>0x47<\/code><\/td><\/tr><tr><th>本项目用法<\/th><td>ESP32-S3 经 SPI 读取，200 Hz，INT1 数据就绪中断打时间戳<\/td><\/tr><tr><th>同系列对比<\/th><td>陀螺噪声 / 零偏温漂：ICM-42688-P 2.8 mdps/√Hz、±5 mdps/°C，在 ICM-40607、ICM-42605、ICM-42686-P 中最好<\/td><\/tr><tr><th>同类型号<\/th><td>BMI270（Bosch）、LSM6DSO（ST）；老款 MPU-6050 已不推荐新设计<\/td><\/tr><\/table><p class=\"di-note\">选型原则：不用 BNO055 / BNO085 这类片内融合芯片，以免把姿态算法藏起来，学生看不到原始数据。<\/p><h4>资料来源（已核对）<\/h4><ul><li>TDK InvenSense 数据手册 DS-000347（本次核对 Rev 1.6，2021-06；TDK 官网最新为 Rev 1.8）<\/li><li>产品页：<code>invensense.tdk.com/products/motion-tracking/6-axis/icm-42688-p/<\/code><\/li><\/ul>", "struct": "<h4>芯片内部<\/h4><div class=\"di-flow\"><span class=\"di-b\">3 轴 MEMS 陀螺<br><small>振动质量块<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">C/V 转换<br><small>+ 解调<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">16 位 ADC<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">数字滤波<br><small>AAF / UI 滤波<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b hl\">数据寄存器 / 2 KB FIFO<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">SPI / I²C / I3C<\/span><\/div><div class=\"di-flow\"><span class=\"di-b\">3 轴 MEMS 加速度计<br><small>弹簧–质量块<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">C/V 转换<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">16 位 ADC<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">数字滤波<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b hl\">数据寄存器 / 2 KB FIFO<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">INT1 / INT2<\/span><\/div><ul><li><b>MEMS 层<\/b>：陀螺仪的驱动梳齿让质量块持续振动，检测电极感受科氏力；加速度计是三轴弹簧–质量块与差分电容。<\/li><li><b>ASIC 层<\/b>：电容–电压转换与解调、16 位 ADC、抗混叠与用户可配低通滤波、温度传感器（用于零偏温漂补偿）。<\/li><li><b>数字层<\/b>：数据寄存器、2 KB FIFO（高分辨率格式陀螺 19 位、加计 18 位）、中断引擎、APEX 运动功能（计步、倾斜、敲击、显著运动）、外部时钟输入 CLKIN。<\/li><li><b>寄存器分 Bank<\/b>：REG_BANK_SEL（0x76）切换；常用的配置与数据寄存器都在 Bank 0。<\/li><\/ul><h4>引脚<\/h4><table class=\"di-t\"><thead><tr><th>引脚<\/th><th>作用<\/th><\/tr><\/thead><tbody><tr><td>VDD / VDDIO<\/td><td>芯片电源 / IO 电源，均为 1.71–3.6 V（本项目都接 3.3 V）<\/td><\/tr><tr><td>CS / SCLK / SDI / SDO<\/td><td>SPI 片选、时钟、数据入、数据出（I²C 时复用为 SCL / SDA / AD0）<\/td><\/tr><tr><td>INT1<\/td><td>数据就绪中断输出 → MCU GPIO<\/td><\/tr><tr><td>INT2 / FSYNC / CLKIN<\/td><td>第二中断、外部帧同步或外部时钟输入（预留）<\/td><\/tr><\/tbody><\/table>", "principle": "<ul><li><b>加速度计<\/b>：质量块受力相对外壳移动，一侧电容变大、一侧变小，差分电容 ∝ 比力 f = a − g。静止水平时 Z 轴读 +1 g，自由落体读 0。<\/li><li><b>陀螺仪<\/b>：质量块沿驱动方向振动（速度 v），旋转时受科氏力 F = −2m(ω × v)，在检测方向产生与 ω 成正比的振动；乘以同相参考并在整数个驱动周期上平均（相敏解调），得到角速度。<\/li><li><b>姿态<\/b>：陀螺积分短期准、长期漂；加速度计求倾角长期准、受运动加速度干扰；互补滤波 / Madgwick / 卡尔曼把两者融合。<\/li><\/ul><div class=\"di-f\">θ̂ = α·(θ̂ + ω·Δt) + (1 − α)·θ<sub>acc<\/sub>　　τ = α·Δt / (1 − α)，α = 0.99、Δt = 5 ms 时 τ ≈ 0.5 s<\/div><p class=\"di-note\">本页 ① ② ③ 三个视图分别演示这三点；完整推导见学习文档第 1 节与《Demo文档/01_IMU惯性测量单元.pdf》。<\/p>", "params": "<table class=\"di-t\"><thead><tr><th>参数<\/th><th>典型值 / 可选值<\/th><th>说明<\/th><\/tr><\/thead><tbody><tr><td>陀螺量程<\/td><td>±15.625 / 31.25 / 62.5 / 125 / 250 / 500 / 1000 / 2000 °/s<\/td><td>本项目 ±2000 °/s<\/td><\/tr><tr><td>陀螺灵敏度<\/td><td>±2000 °/s：16.4 LSB/(°/s)<\/td><td>= 32768 ÷ 满量程<\/td><\/tr><tr><td>陀螺噪声密度<\/td><td>0.0028 °/s/√Hz（@10 Hz）<\/td><td>100 Hz 带宽总噪声 0.028 °/s-rms<\/td><\/tr><tr><td>陀螺零偏<\/td><td>初始 ±0.5 °/s；温漂 ±0.005 °/s/°C（0–70 °C）<\/td><td>即 ±5 mdps/°C，需开机标定<\/td><\/tr><tr><td>加速度量程<\/td><td>±2 / 4 / 8 / 16 g<\/td><td>本项目 ±16 g<\/td><\/tr><tr><td>加速度灵敏度<\/td><td>±16 g：2048 LSB/g<\/td><td><\/td><\/tr><tr><td>加速度噪声<\/td><td>X/Y 0.65 mg-rms，Z 0.70 mg-rms（100 Hz 带宽）<\/td><td>约 65 / 70 µg/√Hz<\/td><\/tr><tr><td>输出数据率<\/td><td>陀螺与加计最高 32 kHz；加计最低 1.5625 Hz<\/td><td>本项目 200 Hz<\/td><\/tr><tr><td>分辨率<\/td><td>16 bit；FIFO 高分辨率模式陀螺 19 bit、加计 18 bit<\/td><td><\/td><\/tr><tr><td>启动时间<\/td><td>上电后 1 ms 可读写寄存器；陀螺 30 ms；加计 10 ms<\/td><td><\/td><\/tr><tr><td>电流<\/td><td>6 轴低噪声模式 0.88 mA；仅加计 0.28 mA<\/td><td><\/td><\/tr><tr><td>接口<\/td><td>SPI 24 MHz / I²C 1 MHz / I3C 12.5 MHz<\/td><td><\/td><\/tr><tr><td>供电<\/td><td>VDD 1.71–3.6 V，VDDIO 1.71–3.6 V<\/td><td><\/td><\/tr><tr><td>工作温度<\/td><td>−40 ~ +85 °C<\/td><td><\/td><\/tr><\/tbody><\/table><p class=\"di-note\">以上数值已对照 DS-000347 Rev 1.6 核对；量产设计请以 TDK 官网最新版为准。<\/p>", "usage": "<h4>接线（ESP32-S3，本项目分配）<\/h4><table class=\"di-t\"><thead><tr><th>ICM-42688-P<\/th><th>ESP32-S3<\/th><th>备注<\/th><\/tr><\/thead><tbody><tr><td>CS<\/td><td>GPIO10<\/td><td>SPI 片选，低有效<\/td><\/tr><tr><td>SDI（MOSI）<\/td><td>GPIO11<\/td><td><\/td><\/tr><tr><td>SCLK<\/td><td>GPIO12<\/td><td>SPI 时钟，器件最高 24 MHz<\/td><\/tr><tr><td>SDO（MISO）<\/td><td>GPIO13<\/td><td><\/td><\/tr><tr><td>INT1<\/td><td>GPIO4<\/td><td>中断里打 μs 时间戳<\/td><\/tr><tr><td>VDD / VDDIO / GND<\/td><td>3V3_SENS / 3V3_SENS / GND<\/td><td>传感器电源单独经磁珠和电容滤波<\/td><\/tr><\/tbody><\/table><h4>初始化与读数（寄存器均在 Bank 0）<\/h4><ol class=\"di-steps\"><li>上电后至少等 1 ms；软复位：DEVICE_CONFIG（0x11）bit0 写 1，再等 1 ms 后才能访问其他寄存器。<\/li><li>读 WHO_AM_I（0x75），应为 <code>0x47<\/code>。SPI 第一字节的最高位是读写位：1 = 读，0 = 写。<\/li><li>配置量程与 ODR：GYRO_CONFIG0（0x4F）、ACCEL_CONFIG0（0x50），复位值都是 0x06。<\/li><li>开传感器：PWR_MGMT0（0x4E）写 <code>0x0F<\/code>（陀螺、加计都进低噪声模式）；之后 200 µs 内不要写任何寄存器。陀螺约 30 ms 后输出稳定；陀螺打开后至少保持 45 ms 再关闭。<\/li><li>配置 INT1 为数据就绪中断；中断到来时记录时间戳。<\/li><li>从 ACCEL_DATA_X1（0x1F）连续读 12 字节：ax ay az gx gy gz，每个 16 位，默认高字节在前；温度在 TEMP_DATA1/0（0x1D–0x1E）。<\/li><li>原始值 ÷ 灵敏度 → g（再 × 9.81 得 m/s²）与 °/s；轴向映射到机体系（X 前 / Y 左 / Z 上）；减零偏后送入姿态算法。<\/li><\/ol><h4>注意事项<\/h4><ul><li>装在板子或转台的<b>旋转中心<\/b>，丝印标出芯片轴与机体轴；远离螺丝孔、板边和连接器（板弯和焊接应力影响零偏，见 TDK AN-000393）。<\/li><li>开机静止 1–2 秒求陀螺零偏；长时间实验关注温漂，可读片上温度做补偿。<\/li><li>采样率 ≥ 1 kHz 时改用 FIFO 批量读取，避免每个样本都中断 MCU。<\/li><\/ul>"};
+  var TABS = [["model", "型号"], ["struct", "结构"], ["principle", "原理"], ["params", "参数"], ["usage", "使用"]];
+  var mask = document.createElement('div'); mask.className = 'di-mask';
+  var dr = document.createElement('aside'); dr.className = 'di-drawer'; dr.setAttribute('aria-label','器件资料');
+  var tabsHtml = TABS.map(function(t,i){return '<button data-k="'+t[0]+'"><b>'+(i+1)+'</b>'+t[1]+'</button>';}).join('');
+  var secHtml = TABS.map(function(t){return '<section class="di-sec" data-k="'+t[0]+'">'+D[t[0]]+'</section>';}).join('');
+  dr.innerHTML = '<div class="di-head"><div><h2>器件资料 · '+D.chip+'</h2><div class="di-sub">'+D.sub+'</div></div><button class="di-x" title="Esc">收起 ✕</button></div>'
+    + '<div class="di-tabs">'+tabsHtml+'</div><div class="di-body">'+secHtml+'</div>'
+    + '<div class="di-foot">快捷键：I 打开 / 关闭 · 1–5 切换标签 · Esc 关闭　|　参数为典型值，以数据手册为准</div>';
+  document.body.appendChild(mask); document.body.appendChild(dr);
+  function show(k){
+    dr.querySelectorAll('.di-tabs button').forEach(function(b){b.classList.toggle('on', b.getAttribute('data-k')===k);});
+    dr.querySelectorAll('.di-sec').forEach(function(s){s.classList.toggle('on', s.getAttribute('data-k')===k);});
+    dr.querySelector('.di-body').scrollTop = 0;
+  }
+  function isOpen(){return dr.classList.contains('open');}
+  function toggle(v){ var o = (v===undefined) ? !isOpen() : v; dr.classList.toggle('open', o); mask.classList.toggle('open', o); }
+  show('model');
+  dr.querySelectorAll('.di-tabs button').forEach(function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-k')); }); });
+  dr.querySelector('.di-x').addEventListener('click', function(){ toggle(false); });
+  mask.addEventListener('click', function(){ toggle(false); });
+  // 页头按钮：复制「讲解要点」按钮的样式，放在它左边
+  var ref = Array.prototype.filter.call(document.querySelectorAll('header button, .hbtns button, button'), function(b){ return /讲解要点/.test(b.textContent) && !b.closest('.di-drawer'); })[0];
+  var btn;
+  if (ref) { btn = ref.cloneNode(false); btn.removeAttribute('id'); ref.parentNode.insertBefore(btn, ref); }
+  else { btn = document.createElement('button'); btn.style.cssText = 'position:fixed;top:8px;right:120px;z-index:999'; document.body.appendChild(btn); }
+  btn.textContent = '器件资料 ▸'; btn.title = '型号 / 结构 / 原理 / 参数 / 使用（快捷键 I）'; btn.classList.add('di-open');
+  btn.addEventListener('click', function(e){ e.stopPropagation(); toggle(); });
+  window.addEventListener('keydown', function(e){
+    var t = e.target && e.target.tagName;
+    if (t === 'INPUT' && e.target.type !== 'range' || t === 'TEXTAREA' || t === 'SELECT') return;
+    if ((e.key === 'i' || e.key === 'I') && !e.ctrlKey && !e.metaKey && !e.altKey) { toggle(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (!isOpen()) return;
+    if (e.key === 'Escape') { toggle(false); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (e.key >= '1' && e.key <= '5') { show(TABS[+e.key-1][0]); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+})();
+</script>
+<!--DEVINFO-END-->
+</body>
+</html>

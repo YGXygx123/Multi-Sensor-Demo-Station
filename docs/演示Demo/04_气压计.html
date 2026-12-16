@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 气压计 · MEMS 压力传感器与气压测高 — 多传感器演示台</title>
+<style>
+:root{--bg:#0f1419; --panel:#182029; --border:#2a3542; --text:#e6edf3; --muted:#8b98a5; --c1:#4ea1ff; --c2:#ff7b72; --c3:#3fb950; --c4:#d29922; --c5:#bc8cff; --axX:#ff6b6b; --axY:#51cf66; --axZ:#4dabf7;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;min-height:560px}
+.mono{font-family:Consolas,"Courier New",monospace}
+header{display:flex;align-items:center;gap:14px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--border);flex:none}
+header h1{margin:0;font-size:19px;white-space:nowrap}
+header h1 small{color:var(--muted);font-weight:normal;font-size:13px;margin-left:8px}
+header .pr{flex:1;min-width:0;font-size:13px;color:var(--muted);line-height:1.4}
+header .pr b{color:var(--text);font-weight:normal}
+.hbtns{display:flex;gap:6px;flex:none}
+button{font-family:inherit;font-size:13px;color:var(--text);background:#223040;border:1px solid var(--border);border-radius:6px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--c1)}
+button.on{background:#1f4f86;border-color:var(--c1)}
+button.hot{border-color:var(--c4);color:var(--c4)}
+#strip{flex:none;padding:4px 12px 3px;border-bottom:1px solid var(--border)}
+#strip .row{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+#strip .lbl{font-size:12px;color:var(--muted);margin-right:6px;white-space:nowrap}
+.chip{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--muted);cursor:pointer;white-space:nowrap;user-select:none}
+.chip.done{color:var(--text)}
+.chip.act{color:#0f1419;background:var(--c4);border-color:var(--c4)}
+.chip.boot{border-style:dashed}
+.arr{color:#46546a;font-size:11px}
+#stripDetail{font-size:12px;color:var(--c4);margin-top:2px;min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabs{display:flex;gap:4px;padding:5px 10px 0;flex:none;align-items:flex-end}
+.tab{padding:4px 16px;border-radius:8px 8px 0 0;background:var(--panel);color:var(--muted);font-size:14px}
+.tab.act{color:var(--text);background:#1f2b38;border-color:var(--c1);border-bottom-color:#1f2b38}
+#tabs .tabhint{margin-left:auto;font-size:12px;color:var(--muted);padding-bottom:4px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr);grid-template-rows:minmax(0,1fr);gap:8px;padding:6px 10px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px}
+#left{position:relative;min-height:0;min-width:0;overflow:hidden}
+#left .tag,#chartBox .tag{position:absolute;right:8px;top:6px;font-size:11px;color:var(--muted);pointer-events:none}
+canvas{display:block;position:absolute;left:0;top:0}
+#right{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+#readouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:5px;flex:none}
+.ro{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:2px 7px 3px;min-width:0}
+.ro .k{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ro .v{font-family:Consolas,"Courier New",monospace;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ro .u{font-size:11px;color:var(--muted);margin-left:3px;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+#chartBox{flex:1 1 0;min-height:140px;position:relative;overflow:hidden}
+#ctlBox{flex:0 1 auto;max-height:48%;overflow-y:auto;overflow-x:hidden;padding:5px 10px}
+.ctlset{display:none}.ctlset.act{display:block}
+.ctl{display:grid;grid-template-columns:112px minmax(0,1fr) 104px;align-items:center;gap:8px;margin:2px 0;font-size:13px}
+.ctl.dim{opacity:.4}
+.ctl input[type=range]{width:100%;accent-color:var(--c1);margin:0}
+.ctl .val{font-family:Consolas,"Courier New",monospace;text-align:right;color:var(--c1);white-space:nowrap}
+.brow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0;font-size:13px}
+.brow .lab{color:var(--muted);font-size:12px;margin-right:2px}
+.seg{display:inline-flex;gap:0}
+.seg button{border-radius:0;margin-left:-1px}
+.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.seg button:last-child{border-radius:0 6px 6px 0}
+.sep{border-top:1px dashed var(--border);margin:5px 0}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:3px 0}
+.hint b{color:var(--c4);font-weight:normal}
+details{font-size:12px;color:var(--muted);margin:4px 0}
+details summary{cursor:pointer;color:var(--text)}
+pre{font-family:Consolas,"Courier New",monospace;font-size:11.5px;line-height:1.45;background:#0d1217;border:1px solid var(--border);border-radius:6px;padding:6px 8px;margin:4px 0;white-space:pre-wrap;color:#c9d4df}
+footer{flex:none;text-align:center;font-size:11px;color:var(--muted);padding:1px 0 4px}
+#notes{position:fixed;top:0;right:0;bottom:0;width:min(500px,94vw);background:var(--panel);border-left:1px solid var(--border);transform:translateX(102%);transition:transform .25s;z-index:20;overflow-y:auto;padding:10px 16px 16px;box-shadow:-8px 0 24px rgba(0,0,0,.45)}
+#notes.open{transform:none}
+#notes h2{font-size:17px;margin:4px 0 8px;display:flex;align-items:center;justify-content:space-between}
+#notes h3{font-size:14px;color:var(--c1);margin:12px 0 4px}
+#notes ul,#notes ol{margin:0;padding-left:20px}
+#notes li{margin:5px 0;line-height:1.6;font-size:13.5px}
+#notes .f{font-family:Consolas,"Courier New",monospace;color:var(--c4)}
+#notes .look{color:var(--c3)} #notes .mean{color:var(--c5)}
+@media (max-height:800px){
+ header h1{font-size:17px} header .pr{font-size:12px}
+ .ro .v{font-size:15px} .tab{padding:3px 14px;font-size:13px}
+ .ctl{font-size:12px} button{font-size:12px;padding:2px 8px}
+}
+</style>
+<style id="sdnav-style">
+footer.sdnav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0;padding:3px 12px 4px;border-top:1px solid var(--border);background:var(--panel);font-size:12.5px;line-height:22px;text-align:left;color:var(--muted)}
+footer.sdnav nav{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+footer.sdnav a{color:var(--text);text-decoration:none;padding:0 8px;border-radius:6px;border:1px solid transparent}
+footer.sdnav a:hover{border-color:var(--c1);color:var(--c1)}
+footer.sdnav a.sd-home{color:var(--c1);font-weight:600}
+footer.sdnav a.sd-cur{background:var(--c1);color:#0f1419;font-weight:600}
+footer.sdnav .sd-sep{color:var(--border);padding:0 2px}
+footer.sdnav .sd-note{white-space:nowrap;font-size:11.5px}
+@media (max-width:1100px){footer.sdnav .sd-note{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>04 气压计<small>MEMS 压力传感器 + 气压测高</small></h1>
+  <div class="pr">原理：<b>气压 = 头顶上方空气柱的重量 ÷ 面积</b>，越高越小（近地面约 <b>−12 Pa/m</b>）；硅膜片受压弯曲 → 压阻电桥输出 → 20 bit ADC → 用出厂校准系数做温度补偿得到帕斯卡 → 按标准大气公式换算高度。</div>
+  <div class="hbtns">
+    <button id="btnPause" title="快捷键：空格">暂停（空格）</button>
+    <button id="btnReset">重置</button>
+    <button id="btnNotes" class="hot" title="快捷键：H">讲解要点</button>
+  </div>
+</header>
+
+<div id="strip">
+  <div class="row"><span class="lbl">运行逻辑（BMP280 示例 · 寄存器以数据手册为准）：</span><span id="chips" class="row"></span></div>
+  <div id="stripDetail"></div>
+</div>
+
+<nav id="tabs">
+  <button class="tab" data-tab="1">① 传感原理</button>
+  <button class="tab" data-tab="2">② 气压与高度</button>
+  <button class="tab" data-tab="3">③ 误差与滤波</button>
+  <button class="tab" data-tab="4">④ 楼层检测</button>
+  <span class="tabhint">快捷键：1–4 切换视图 · 空格 暂停 · H 讲解要点</span>
+</nav>
+
+<main>
+  <section id="left" class="panel"><canvas id="cvL"></canvas><span class="tag">原理演示</span></section>
+  <section id="right">
+    <div id="readouts"></div>
+    <div id="chartBox" class="panel"><canvas id="cvR"></canvas><span class="tag">实时数据</span></div>
+    <div id="ctlBox" class="panel">
+
+      <!-- ① 传感原理 -->
+      <div class="ctlset" data-view="1">
+        <div class="ctl"><span>外界压力 p</span><input type="range" data-p="v1p" min="300" max="1100" step="1"><span class="val" data-pv="v1p"></span></div>
+        <div class="ctl"><span>芯片温度 T</span><input type="range" data-p="v1T" min="-40" max="85" step="1"><span class="val" data-pv="v1T"></span></div>
+        <div class="brow"><span class="lab">场景：</span>
+          <button data-v1="sea">海平面 1013 hPa</button>
+          <button data-v1="lhasa">拉萨 3650 m</button>
+          <button data-v1="everest">珠峰 8849 m</button>
+          <button id="btnSweep">扫描量程 300↔1100 hPa</button>
+        </div>
+        <div class="hint">高原/珠峰气压按标准大气公式估算。BMP280 量程 300–1100 hPa，工作温度 −40…85 °C。<b>试试：压力不动，只改温度 —— 原始码 adc_P 会变，补偿后的 P 不变。</b></div>
+        <details><summary>BMP280 补偿公式（浮点版，按数据手册整理）与示例校准系数</summary>
+<pre>// 1) 先算温度：得到 t_fine（供气压补偿使用）
+var1 = (adc_T/16384 − dig_T1/1024) · dig_T2
+var2 = (adc_T/131072 − dig_T1/8192)² · dig_T3
+t_fine = var1 + var2 ;  T = t_fine / 5120   [°C]
+// 2) 再算气压（必须用上一步的 t_fine）
+var1 = t_fine/2 − 64000
+var2 = var1²·dig_P6/32768 + var1·dig_P5·2
+var2 = var2/4 + dig_P4·65536
+var1 = (dig_P3·var1²/524288 + dig_P2·var1)/524288
+var1 = (1 + var1/32768) · dig_P1
+p = (1048576 − adc_P − var2/4096) · 6250 / var1
+p = p + (dig_P9·p²/2147483648 + p·dig_P8/32768 + dig_P7)/16   [Pa]
+
+示例系数（数据手册示例值，每颗芯片不同）：
+dig_T1=27504 dig_T2=26435 dig_T3=−1000
+dig_P1=36477 dig_P2=−10685 dig_P3=3024 dig_P4=2855
+dig_P5=140 dig_P6=−7 dig_P7=15500 dig_P8=−14600 dig_P9=6000
+手册例：adc_T=519888 → 25.08 °C；adc_P=415148 → 100653.27 Pa</pre>
+          <div class="hint">以上整理自 BMP280 数据手册，寄存器与公式细节以数据手册为准。</div>
+        </details>
+      </div>
+
+      <!-- ② 气压与高度 -->
+      <div class="ctlset" data-view="2">
+        <div class="ctl"><span>载体高度</span><input id="hSlider" type="range" min="0" max="500" step="1"><span class="val" id="hSliderV">0 m</span></div>
+        <div class="brow"><span class="lab">场景：</span>
+          <button data-scn="manual">手动（左图可上下拖动）</button>
+          <button data-scn="stairs">爬楼梯（每层 3 m）</button>
+          <button data-scn="elevator">电梯（0↔90 m）</button>
+          <button data-scn="drone">无人机：起飞→悬停→降落</button>
+        </div>
+        <div class="sep"></div>
+        <div class="ctl"><span>参考气压 p₀</span><input type="range" data-p="p0Set" data-k="100" min="980" max="1040" step="0.25"><span class="val" data-pv="p0Set"></span></div>
+        <div class="brow">
+          <button id="btnQNH">p₀ ← 实际海平面气压（输入当地 QNH）</button>
+          <button id="btnStd">p₀ ← 1013.25 hPa（标准大气）</button>
+        </div>
+        <div class="hint">p₀ 是计算公式中的“海平面参考气压”。<b>p₀ 每设错 1 hPa，绝对高度约差 8.3 m。</b>实际海平面气压随天气变化（可在 ③ 中设置天气漂移）。</div>
+      </div>
+
+      <!-- ③ 误差与滤波 -->
+      <div class="ctlset" data-view="3">
+        <div class="brow"><span class="lab">运动：</span>
+          <button data-scn="manual">静止（保持当前高度）</button>
+          <button data-scn="stairs">爬楼梯</button>
+          <button data-scn="elevator">电梯</button>
+          <button data-scn="drone">无人机</button>
+        </div>
+        <div class="ctl"><span>传感器噪声</span><input type="range" data-p="noisePa" min="0" max="20" step="0.5"><span class="val" data-pv="noisePa"></span></div>
+        <div class="ctl"><span>温度变化 ΔT</span><input type="range" data-p="tempDelta" min="-10" max="10" step="1"><span class="val" data-pv="tempDelta"></span></div>
+        <div class="brow"><button data-t="tempComp">温度补偿（用 t_fine）</button><span class="hint">芯片温度以 τ≈8 s 缓慢跟随设定。关闭补偿 = 一直用 25 °C 时的 t_fine。</span></div>
+        <div class="ctl"><span>天气气压漂移</span><input type="range" data-p="weatherRate" min="-5" max="5" step="0.5"><span class="val" data-pv="weatherRate"></span></div>
+        <div class="brow"><span class="lab">天气时间加速：</span><span class="seg" data-p="weatherAccel"><button data-v="1">×1</button><button data-v="60">×60</button><button data-v="600">×600</button></span><span class="hint">只加速天气变化，便于观察慢漂移</span></div>
+        <div class="sep"></div>
+        <div class="brow"><span class="lab">滤波方式：</span><span class="seg" data-p="filterType"><button data-v="ema">一阶低通</button><button data-v="ma">滑动平均</button></span></div>
+        <div class="ctl" data-for="ema"><span>低通系数 α</span><input type="range" data-p="alpha" min="0.005" max="1" step="0.005"><span class="val" data-pv="alpha"></span></div>
+        <div class="ctl" data-for="ma"><span>滑动窗口 N</span><input type="range" data-p="maN" min="1" max="200" step="1"><span class="val" data-pv="maN"></span></div>
+        <div class="ctl"><span>气流 / 风扰</span><input type="range" data-p="gustPa" min="0" max="40" step="1"><span class="val" data-pv="gustPa"></span></div>
+        <div class="brow"><button id="btnDoor">关门冲击（+35 Pa 脉冲）</button></div>
+        <div class="sep"></div>
+        <div class="brow"><button id="btnZero" class="hot">归零（设当前为参考高度）</button><button id="btnUnzero">取消归零（绝对高度）</button></div>
+        <div class="hint">相对高度（与归零点之差）短时间内很可靠；绝对高度必须知道当时当地的 p₀（QNH，来自气象站/机场）。</div>
+        <div class="brow"><button data-t="fusion">融合加速度计（互补滤波）</button></div>
+        <div class="ctl"><span>加速度计偏置</span><input type="range" data-p="accBias" min="-0.3" max="0.3" step="0.01"><span class="val" data-pv="accBias"></span></div>
+      </div>
+
+      <!-- ④ 楼层检测 -->
+      <div class="ctlset" data-view="4">
+        <div class="brow"><span class="lab">走动：</span>
+          <button id="btnUp">上一层</button><button id="btnDown">下一层</button>
+          <button data-t="randWalk">随机走动</button>
+        </div>
+        <div class="ctl"><span>目标楼层</span><input type="range" data-p="goFloor" min="1" max="10" step="1"><span class="val" data-pv="goFloor"></span></div>
+        <div class="brow"><button id="btnGo">前往目标楼层</button><button id="btnCal" class="hot">已知楼层校准（“我在 N 楼”）</button></div>
+        <div class="sep"></div>
+        <div class="ctl"><span>传感器噪声</span><input type="range" data-p="noisePa" min="0" max="20" step="0.5"><span class="val" data-pv="noisePa"></span></div>
+        <div class="brow"><button id="btnN6">噪声 6 Pa（≈ ±0.5 m）</button><button id="btnN25">噪声 2.5 Pa（默认）</button></div>
+        <div class="ctl"><span>楼层滤波 τ</span><input type="range" data-p="floorTau" min="0" max="5" step="0.1"><span class="val" data-pv="floorTau"></span></div>
+        <div class="ctl"><span>天气气压漂移</span><input type="range" data-p="weatherRate" min="-5" max="5" step="0.5"><span class="val" data-pv="weatherRate"></span></div>
+        <div class="brow"><span class="lab">天气时间加速：</span><span class="seg" data-p="weatherAccel"><button data-v="1">×1</button><button data-v="60">×60</button><button data-v="600">×600</button></span></div>
+        <div class="hint">楼层滤波：一阶低通，α = Δt/(τ+Δt)，Δt = 20 ms。τ = 0 即不滤波。</div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="sdnav"><nav aria-label="Demo 导航"><a class="sd-home" href="00_目录.html" title="返回 Demo 目录">☰ 目录</a><span class="sd-sep">|</span><a href="03_GPS罗盘.html" title="上一个：03 GPS 罗盘">← 上一个</a><a href="01_IMU.html">01 IMU</a><a href="02_磁力计.html">02 磁力计</a><a href="03_GPS罗盘.html">03 GPS 罗盘</a><a class="sd-cur" href="04_气压计.html" aria-current="page">04 气压计</a><a href="05_3D-ToF相机.html">05 3D ToF</a><a href="05_3D-ToF相机.html" title="下一个：05 3D ToF">下一个 →</a></nav><span class="sd-note">多传感器演示台 · 教学 Demo · 纯仿真</span></footer>
+<aside id="notes"></aside>
+
+<script>
+(function(){
+'use strict';
+/* ================= 基础工具 ================= */
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const clamp=(x,a,b)=>x<a?a:(x>b?b:x);
+const COL={};
+['bg','panel','border','text','muted','c1','c2','c3','c4','c5'].forEach(k=>{COL[k]=getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();});
+const FF='"Microsoft YaHei","PingFang SC",sans-serif', MF='Consolas,"Courier New",monospace';
+const fnt=(px,b)=>(b?'bold ':'')+px+'px '+FF;
+const mfn=(px,b)=>(b?'bold ':'')+px+'px '+MF;
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+function T(ctx,s,x,y,o){o=o||{};ctx.fillStyle=o.c||COL.text;ctx.font=o.f||fnt(12);ctx.textAlign=o.a||'left';ctx.textBaseline=o.b||'alphabetic';if(o.mw&&o.mw>0)ctx.fillText(s,x,y,o.mw);else ctx.fillText(s,x,y);}
+function line(ctx,x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function rr(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
+function circle(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+function arrow(ctx,x1,y1,x2,y2,hs){hs=hs||6;line(ctx,x1,y1,x2,y2);const a=Math.atan2(y2-y1,x2-x1);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hs*Math.cos(a-0.45),y2-hs*Math.sin(a-0.45));ctx.lineTo(x2-hs*Math.cos(a+0.45),y2-hs*Math.sin(a+0.45));ctx.closePath();ctx.fill();}
+function wrap(ctx,text,x,y,maxW,lh,o){o=o||{};ctx.font=o.f||fnt(12);let lineS='';for(const ch of text){const t=lineS+ch;if(ctx.measureText(t).width>maxW&&lineS){T(ctx,lineS,x,y,o);y+=lh;lineS=ch;}else lineS=t;}if(lineS){T(ctx,lineS,x,y,o);y+=lh;}return y;}
+function niceStep(range,n){const raw=Math.max(range,1e-9)/n;const p=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p;}
+function fmtTick(v,st){const d=st<0.1?2:(st<1?1:0);return (Math.abs(v)<st*1e-6?0:v).toFixed(d);}
+let gSpare=null;
+function gauss(){ // Box–Muller
+  if(gSpare!==null){const s=gSpare;gSpare=null;return s;}
+  let u=0;while(u<=1e-12)u=Math.random();const v=Math.random();
+  const r=Math.sqrt(-2*Math.log(u));gSpare=r*Math.sin(2*Math.PI*v);return r*Math.cos(2*Math.PI*v);
+}
+const fx=(v,d)=>(v===undefined||v===null||!isFinite(v))?'--':v.toFixed(d);
+const sgn=(v,d)=>(!isFinite(v))?'--':((v>0?'+':(v<0?'−':''))+Math.abs(v).toFixed(d));
+
+/* ================= 物理：标准大气 ================= */
+const DT=0.02;              // 固定仿真步长 20 ms（50 Hz 采样）
+const P0STD=101325;         // Pa
+// 与测高公式严格互逆的标准大气（对流层）：p = p0·(1 − h/44330)^5.255
+function pAt(h,p0){return p0*Math.pow(1-h/44330,5.255);}
+function hBaro(p,p0){return 44330*(1-Math.pow(p/p0,1/5.255));}
+const RHO_G=P0STD*5.255/44330; // 海平面 dp/dh ≈ 12.01 Pa/m（= ρ0·g = 1.225×9.80665）
+
+/* ================= BMP280 补偿（数据手册浮点公式 + 手册示例系数） ================= */
+const TRIM={T1:27504,T2:26435,T3:-1000,P1:36477,P2:-10685,P3:3024,P4:2855,P5:140,P6:-7,P7:15500,P8:-14600,P9:6000};
+function bmpT(adcT){const v1=(adcT/16384-TRIM.T1/1024)*TRIM.T2;const x=adcT/131072-TRIM.T1/8192;return v1+x*x*TRIM.T3;} // 返回 t_fine
+function bmpP(adcP,tf){
+  let v1=tf/2-64000;let v2=v1*v1*TRIM.P6/32768;v2=v2+v1*TRIM.P5*2;v2=v2/4+TRIM.P4*65536;
+  v1=(TRIM.P3*v1*v1/524288+TRIM.P2*v1)/524288;v1=(1+v1/32768)*TRIM.P1;if(v1===0)return 0;
+  let p=1048576-adcP;p=(p-v2/4096)*6250/v1;v1=TRIM.P9*p*p/2147483648;v2=p*TRIM.P8/32768;return p+(v1+v2+TRIM.P7)/16;
+}
+// 仿真“芯片内部”：由真实 T、p 反推 20 bit 原始码（二分法，取整 = ADC 量化）
+function invT(Tc){let lo=0,hi=1048575;for(let i=0;i<24;i++){const m=(lo+hi)/2;if(bmpT(m)/5120<Tc)lo=m;else hi=m;}return Math.round((lo+hi)/2);}
+function invP(p,tf){let lo=0,hi=1048575;for(let i=0;i<24;i++){const m=(lo+hi)/2;if(bmpP(m,tf)>p)lo=m;else hi=m;}return Math.round((lo+hi)/2);}
+const TF25=bmpT(invT(25));  // “不补偿”时固定使用的 25 °C t_fine
+const RESID=1.0;            // 补偿后残余温漂 Pa/°C（数据手册典型 ±1.5 Pa/K 量级）
+const FUS_W=0.8;            // 互补滤波交叉频率 ω（rad/s）
+
+/* ================= 电桥（示意数值） ================= */
+const VS=3.3, R0=5000, KS=0.01/110000, TCS=-0.0025, TCO=0.00002, TCR=0.002, GAIN=40;
+
+/* ================= 参数 / 状态 ================= */
+const DEF={v1p:1013,v1T:25,noisePa:2.5,tempDelta:0,tempComp:true,weatherRate:0,weatherAccel:1,filterType:'ema',alpha:0.1,maN:25,gustPa:0,fusion:false,accBias:0.05,p0Set:P0STD,floorTau:1.0,goFloor:5,randWalk:false};
+let P=Object.assign({},DEF);
+const FMT={
+  v1p:v=>v.toFixed(0)+' hPa', v1T:v=>v.toFixed(0)+' °C',
+  noisePa:v=>v.toFixed(1)+' Pa ≈'+(v/RHO_G).toFixed(2)+'m',
+  tempDelta:v=>(v>0?'+':'')+v.toFixed(0)+' °C',
+  weatherRate:v=>(v>0?'+':'')+v.toFixed(1)+' hPa/h',
+  alpha:v=>v.toFixed(3)+' (τ≈'+(DT*(1-v)/v).toFixed(2)+'s)',
+  maN:v=>v.toFixed(0)+' 点 ('+(v*DT).toFixed(2)+'s)',
+  gustPa:v=>v.toFixed(0)+' Pa', accBias:v=>(v>0?'+':'')+v.toFixed(2)+' m/s²',
+  p0Set:v=>(v/100).toFixed(2)+' hPa', floorTau:v=>v.toFixed(1)+' s', goFloor:v=>v.toFixed(0)+' 楼'
+};
+const BOOT_T=2.8;
+const W={}, S={}, V1={mol:[]}, Z3={}, ZF={};
+let view=2, paused=false, animT=0;
+
+/* 历史环形缓冲（72 s @ 50 Hz） */
+const CAP=3600, HF=['t','ht','hr','he','hm','hf','hfl'];
+const H={n:0,i:0};HF.forEach(f=>{H[f]=new Float64Array(CAP);});
+const chartRanges={};
+function hpush(o){for(const f of HF)H[f][H.i]=o[f];H.i=(H.i+1)%CAP;if(H.n<CAP)H.n++;}
+function hidx(k){return (H.i-H.n+k+2*CAP)%CAP;}
+function clearHist(){H.n=0;H.i=0;for(const k in chartRanges)delete chartRanges[k];}
+function visStart(win){if(!H.n)return 0;const t0=H.t[hidx(H.n-1)]-win;let lo=0,hi=H.n-1;while(lo<hi){const m=(lo+hi)>>1;if(H.t[hidx(m)]<t0)lo=m+1;else hi=m;}return lo;}
+function rmsOf(getE,secs){if(H.n<2)return NaN;const k0=visStart(secs);let s=0,n=0;for(let k=k0;k<H.n;k++){const e=getE(hidx(k));s+=e*e;n++;}return n?Math.sqrt(s/n):NaN;}
+
+function resetAll(){
+  P=Object.assign({},DEF);
+  Object.assign(W,{t:0,h:0,v:0,a:0,target:0,vmax:5,amax:2,scn:'manual',vehicle:'drone',seq:null,si:0,hold:0,Tdie:25,p0Act:P0STD,weatherT:0,ou:0,pulse:0,boot:0,viewMax:520,viewTarget:520});
+  Object.assign(S,{ready:false,reinit:true,pTrue:P0STD,pIn:P0STD,pMeas:P0STD,adcP:0,adcT:0,tf:0,Tm:25,hRaw:0,ema:0,ma:0,maBuf:new Float64Array(200),maI:0,maFill:0,fh:0,fv:0,fb:0,aMeas:0,floor:0});
+  V1.sweep=false;V1.sdir=-1;V1.mol=[];
+  for(let i=0;i<170;i++){const a=Math.random()*Math.PI*2;V1.mol.push({x:Math.random(),y:Math.random(),vx:Math.cos(a),vy:Math.sin(a),hit:0});}
+  Object.assign(Z3,{on:false,hb:0,ht:0});
+  Object.assign(ZF,{hb:0,pend:false,acc:0,cnt:0,idx:0});
+  clearHist();
+  if(view===4)enterFloors();
+  syncUI();markScn();
+}
+
+/* ================= 运动场景 ================= */
+const SCN={
+  stairs:{veh:'person',vmax:0.4,amax:0.6,view:22,seq:[[0,3],[3,2],[6,2],[9,2],[12,2],[15,4],[12,2],[9,2],[6,2],[3,2],[0,4]]},
+  elevator:{veh:'elevator',vmax:3,amax:1.0,view:115,seq:[[0,4],[90,8],[0,6]]},
+  drone:{veh:'drone',vmax:3,amax:1.5,view:66,seq:[[0,3],[50,10],[0,5]]}
+};
+function teleport(h){W.h=h;W.v=0;W.a=0;W.target=h;S.reinit=true;clearHist();Z3.on=false;}
+function startScn(name){
+  const s=SCN[name];
+  if(Math.abs(W.h-s.seq[0][0])>0.3)teleport(s.seq[0][0]);
+  Object.assign(W,{scn:name,vehicle:s.veh,vmax:s.vmax,amax:s.amax,seq:s.seq,si:0,hold:0,target:s.seq[0][0],viewTarget:s.view});
+  markScn();
+}
+function setManual(h){
+  if(W.scn!=='manual'){Object.assign(W,{scn:'manual',vehicle:'drone',vmax:5,amax:2,seq:null,viewTarget:520});W.viewMax=520;}
+  W.target=clamp(h,0,500);markScn();
+}
+function enterFloors(){
+  if(W.scn==='floors')return;
+  teleport(0);
+  Object.assign(W,{scn:'floors',vehicle:'person',vmax:0.4,amax:0.6,seq:null,hold:0,target:0,viewTarget:33});
+  calibFloor();markScn();
+}
+function calibFloor(){Object.assign(ZF,{pend:true,acc:0,cnt:0,idx:Math.round(W.h/3)});}
+function goFloor(f){enterFloors();W.target=(clamp(Math.round(f),1,10)-1)*3;W.hold=0;}
+function updScenario(dt){
+  const reached=Math.abs(W.target-W.h)<0.01&&Math.abs(W.v)<0.02;
+  if(W.scn==='floors'){
+    if(reached){W.hold+=dt;if(P.randWalk&&W.hold>3){const cur=Math.round(W.h/3)+1;let f;do{f=clamp(cur+Math.round((Math.random()*2-1)*3),1,10);}while(f===cur);W.target=(f-1)*3;W.hold=0;}}
+    return;
+  }
+  if(!W.seq)return;
+  if(reached){W.hold+=dt;if(W.hold>=W.seq[W.si][1]){W.hold=0;W.si=(W.si+1)%W.seq.length;W.target=W.seq[W.si][0];}}
+}
+function stepMotion(dt){ // 加速度/速度受限的轨迹（真实加速度供“加速度计”使用）
+  const e=W.target-W.h;
+  const vd=Math.sign(e)*Math.min(W.vmax,Math.sqrt(1.8*W.amax*Math.abs(e)),2.5*Math.abs(e));
+  const a=clamp((vd-W.v)/dt,-W.amax,W.amax);
+  W.v+=a*dt;W.h+=W.v*dt;W.a=a;
+  if(W.h<0){W.h=0;if(W.v<0)W.v=0;}
+}
+
+/* ================= 一步仿真 ================= */
+function step(dt){
+  W.t+=dt;
+  if(W.boot<BOOT_T)W.boot+=dt;
+  updScenario(dt);stepMotion(dt);
+  W.Tdie+=(25+P.tempDelta-W.Tdie)*dt/8;                       // 芯片温度一阶跟随
+  const wd=dt*P.weatherAccel;W.weatherT+=wd;W.p0Act+=P.weatherRate*100/3600*wd; // 天气：海平面气压漂移
+  const sig=P.gustPa+((W.scn==='drone'&&W.h>0.05)?3:0), tau=0.3;          // 风扰：OU 过程 + 随机尖峰
+  W.ou+=-W.ou/tau*dt+sig*Math.sqrt(2*dt/tau)*gauss();
+  if(P.gustPa>0&&Math.random()<0.2*dt)W.pulse+=(Math.random()<0.5?-1:1)*P.gustPa*(1.5+1.5*Math.random());
+  W.pulse*=Math.exp(-dt/0.5);
+  stepV1(dt);
+  if(W.boot>=BOOT_T)sensorStep(dt);
+}
+function curFilt(){return P.filterType==='ema'?S.ema:S.ma;}
+function filtJ(j){return P.filterType==='ema'?H.he[j]:H.hm[j];}
+function sensorStep(dt){
+  const pTrue=pAt(W.h,W.p0Act);
+  const pIn=pTrue+W.ou+W.pulse+P.noisePa*gauss();
+  const adcT=invT(W.Tdie), tf=bmpT(adcT);
+  const adcP=invP(pIn,tf);
+  const pMeas=bmpP(adcP,P.tempComp?tf:TF25)+RESID*(W.Tdie-25);
+  const h=hBaro(pMeas,P.p0Set);
+  Object.assign(S,{pTrue,pIn,adcT,adcP,tf,Tm:tf/5120,pMeas,hRaw:h});
+  if(S.reinit){S.ema=h;S.maBuf.fill(h);S.maFill=200;S.fh=h;S.fv=W.v;S.floor=h;S.reinit=false;}
+  // 一阶低通
+  S.ema+=P.alpha*(h-S.ema);
+  // 滑动平均
+  S.maBuf[S.maI]=h;S.maI=(S.maI+1)%200;S.maFill=Math.min(200,S.maFill+1);
+  const n=Math.min(P.maN,S.maFill);let sum=0;for(let k=1;k<=n;k++)sum+=S.maBuf[(S.maI-k+200)%200];S.ma=sum/n;
+  // 三阶互补滤波：气压高度 + 竖直加速度（含偏置与噪声），同时估计偏置
+  S.aMeas=W.a+P.accBias+0.08*gauss();
+  const w=FUS_W, e=h-S.fh;
+  S.fb+=-w*w*w*e*dt;
+  S.fv+=(S.aMeas-S.fb+3*w*w*e)*dt;
+  S.fh+=(S.fv+3*w*e)*dt;
+  // 楼层检测用低通
+  S.floor+=(dt/(P.floorTau+dt))*(h-S.floor);
+  if(ZF.pend){ZF.acc+=h;ZF.cnt++;if(ZF.cnt>=50){ZF.hb=ZF.acc/ZF.cnt-ZF.idx*3;ZF.pend=false;}}
+  hpush({t:W.t,ht:W.h,hr:h,he:S.ema,hm:S.ma,hf:S.fh,hfl:S.floor});
+  S.ready=true;
+}
+function stepV1(dt){
+  if(V1.sweep){P.v1p+=V1.sdir*250*dt;if(P.v1p<=300){P.v1p=300;V1.sdir=1;}if(P.v1p>=1100){P.v1p=1100;V1.sdir=-1;}}
+  const sp=0.35*Math.sqrt((P.v1T+273.15)/298.15);
+  for(const m of V1.mol){
+    m.x+=m.vx*sp*dt;m.y+=m.vy*sp*dt;
+    if(m.x<0){m.x=-m.x;m.vx=-m.vx;} if(m.x>1){m.x=2-m.x;m.vx=-m.vx;}
+    if(m.y<0){m.y=-m.y;m.vy=-m.vy;} if(m.y>1){m.y=2-m.y;m.vy=-m.vy;m.hit=0.25;}
+    if(m.hit>0)m.hit-=dt;
+  }
+}
+function v1calc(){
+  const p=P.v1p*100, Tc=P.v1T;
+  const adcT=invT(Tc), tf=bmpT(adcT), adcP=invP(p,tf);
+  const Pc=bmpP(adcP,tf), Pu=bmpP(adcP,TF25);
+  const dr=KS*p*(1+TCS*(Tc-25));                // 压阻相对变化（示意）
+  const c=1+TCR*(Tc-25);                         // 4 个电阻共同的温度系数
+  const R1=R0*c*(1+dr), R3=R0*c*(1+dr)*(1+TCO*(Tc-25)), R2=R0*c*(1-dr), R4=R0*c*(1-dr);
+  const vout=VS*(R3/(R3+R4)-R2/(R1+R2));
+  return {p,Tc,adcT,tf,adcP,Pc,Pu,dr,R1,R2,R3,R4,vout};
+}
+
+/* ================= 画布 ================= */
+const cvs=[];
+function mkCv(id){const cv=document.getElementById(id);const o={cv,ctx:cv.getContext('2d'),w:0,h:0,dpr:0};cvs.push(o);return o;}
+const CL=mkCv('cvL'), CR=mkCv('cvR');
+function resizeAll(){
+  const dpr=window.devicePixelRatio||1;
+  for(const o of cvs){
+    const r=o.cv.parentElement.getBoundingClientRect();
+    const w=Math.max(60,Math.floor(r.width-2)), h=Math.max(60,Math.floor(r.height-2));
+    if(o.w!==w||o.h!==h||o.dpr!==dpr){o.w=w;o.h=h;o.dpr=dpr;o.cv.width=Math.round(w*dpr);o.cv.height=Math.round(h*dpr);o.cv.style.width=w+'px';o.cv.style.height=h+'px';}
+  }
+}
+window.addEventListener('resize',resizeAll);
+function begin(o){const c=o.ctx;c.setTransform(o.dpr,0,0,o.dpr,0,0);c.clearRect(0,0,o.w,o.h);c.lineCap='round';c.lineJoin='round';return c;}
+
+/* 通用滚动时间曲线 */
+function drawTC(ctx,id,x,y,w,h,o){
+  const L=x+52,R=x+w-12,Tp=y+52,B=y+h-22;
+  T(ctx,o.title,x+10,y+17,{f:fnt(13,true),mw:w-100});
+  let lx=x+10;const ly=y+35;ctx.font=fnt(12);
+  for(const s of o.series){if(s.off)continue;ctx.strokeStyle=s.c;ctx.lineWidth=2.5;ctx.setLineDash(s.dash||[]);line(ctx,lx,ly-4,lx+16,ly-4);ctx.setLineDash([]);T(ctx,s.lab,lx+20,ly,{c:COL.muted,f:fnt(12)});lx+=30+ctx.measureText(s.lab).width;}
+  if(H.n<2){T(ctx,W.boot<BOOT_T?'传感器初始化中（见上方运行逻辑）…':'等待数据…',(L+R)/2,(Tp+B)/2,{c:COL.muted,a:'center',f:fnt(13)});return null;}
+  const k0=visStart(o.win), tN=H.t[hidx(H.n-1)];
+  let lo=Infinity,hi=-Infinity;
+  for(const s of o.series){if(s.off)continue;for(let k=k0;k<H.n;k++){const v=s.f(hidx(k));if(v<lo)lo=v;if(v>hi)hi=v;}}
+  if(!isFinite(lo)){lo=0;hi=1;}
+  const mid=(lo+hi)/2, span=Math.max(hi-lo,o.minSpan||1)*1.15;let tlo=mid-span/2,thi=mid+span/2;
+  let st=chartRanges[id];
+  if(!st){st=chartRanges[id]={lo:tlo,hi:thi};}
+  else{if(tlo<st.lo)st.lo=tlo;else st.lo+=(tlo-st.lo)*0.05;if(thi>st.hi)st.hi=thi;else st.hi+=(thi-st.hi)*0.05;}
+  lo=st.lo;hi=st.hi;
+  const yOf=v=>B-(v-lo)/(hi-lo)*(B-Tp), xOf=t=>R-(tN-t)/o.win*(R-L);
+  ctx.fillStyle='#121a22';ctx.fillRect(L,Tp,R-L,B-Tp);
+  ctx.strokeStyle=COL.border;ctx.lineWidth=1;ctx.strokeRect(L+0.5,Tp+0.5,R-L,B-Tp);
+  const stp=niceStep(hi-lo,5);
+  for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp){const yy=Math.round(yOf(v))+0.5;ctx.strokeStyle='rgba(255,255,255,0.06)';line(ctx,L,yy,R,yy);T(ctx,fmtTick(v,stp),L-5,yy+4,{c:COL.muted,f:mfn(11),a:'right'});}
+  for(let s=0;s<=o.win;s+=5){const xx=Math.round(R-s/o.win*(R-L))+0.5;ctx.strokeStyle='rgba(255,255,255,0.05)';line(ctx,xx,Tp,xx,B);T(ctx,s?('−'+s+' s'):'现在',xx,B+15,{c:COL.muted,f:fnt(11),a:'center'});}
+  T(ctx,o.unit,L-5,Tp-4,{c:COL.muted,f:fnt(11),a:'right'});
+  ctx.save();ctx.beginPath();ctx.rect(L,Tp,R-L,B-Tp);ctx.clip();
+  if(o.bands)o.bands(ctx,yOf,lo,hi,L,R);
+  for(const s of o.series){
+    if(s.off)continue;ctx.strokeStyle=s.c;ctx.lineWidth=s.lw||1.5;ctx.setLineDash(s.dash||[]);ctx.beginPath();
+    const n=H.n-k0, stride=Math.max(1,Math.floor(n/((R-L)*1.5)));let first=true,py=0;
+    for(let k=k0;k<H.n;k+=stride){const j=hidx(k);const xx=xOf(H.t[j]),yy=yOf(s.f(j));
+      if(first){ctx.moveTo(xx,yy);first=false;}else if(s.step){ctx.lineTo(xx,py);ctx.lineTo(xx,yy);}else ctx.lineTo(xx,yy);py=yy;}
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);ctx.restore();
+  return {yOf,lo,hi,L,R,Tp,B};
+}
+let BOXF=11;
+function box(ctx,x,y,w,h,title,lines,col,dim){const fs=BOXF,lh=fs+5;
+  ctx.globalAlpha=dim?0.35:1;
+  ctx.fillStyle='#121a22';rr(ctx,x,y,w,h,6);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.stroke();
+  T(ctx,title,x+8,y+fs+5,{c:col,f:fnt(fs+1,true),mw:w-14});
+  let yy=y+2*fs+10;for(const l of lines){const isF=l.charAt(0)==='§';T(ctx,isF?l.slice(1):l,x+8,yy,{c:isF?COL.c4:COL.text,f:isF?mfn(fs):fnt(fs),mw:w-14});yy+=lh;}
+  ctx.globalAlpha=1;
+}
+
+/* ---------- 共用：载体图形 ---------- */
+function drawDrone(ctx,x,yb,spin,ph){
+  const y=yb-10;ctx.strokeStyle='#cfd8e3';ctx.lineWidth=2;
+  line(ctx,x-8,y+4,x-12,yb);line(ctx,x+8,y+4,x+12,yb);
+  line(ctx,x-14,y-1,x-30,y-5);line(ctx,x+14,y-1,x+30,y-5);
+  ctx.fillStyle='#cfd8e3';rr(ctx,x-14,y-6,28,10,3);ctx.fill();
+  ctx.fillStyle=COL.c4;ctx.fillRect(x-4,y-3,8,4);
+  for(const sx of [-30,30]){
+    ctx.fillStyle='#cfd8e3';ctx.fillRect(x+sx-1.5,y-10,3,6);
+    const rw=spin?(5+12*Math.abs(Math.cos(ph*25+sx))):15;
+    ctx.strokeStyle=spin?hexA(COL.c1,0.95):'#cfd8e3';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x+sx,y-11,rw,2.2,0,0,Math.PI*2);ctx.stroke();
+  }
+}
+function drawPerson(ctx,x,yb,s,walk,ph){
+  const hd=s*0.14, hip=yb-s*0.46, sh=yb-s*0.8, sw=walk?Math.sin(ph*7)*s*0.2:0;
+  ctx.strokeStyle=COL.c4;ctx.lineWidth=Math.max(2,s/12);
+  ctx.beginPath();ctx.moveTo(x,hip);ctx.lineTo(x+sw,yb);ctx.moveTo(x,hip);ctx.lineTo(x-sw,yb);
+  ctx.moveTo(x,hip);ctx.lineTo(x,sh);ctx.moveTo(x,sh+s*0.05);ctx.lineTo(x-sw*0.8,hip+s*0.04);ctx.moveTo(x,sh+s*0.05);ctx.lineTo(x+sw*0.8,hip+s*0.04);ctx.stroke();
+  ctx.fillStyle=COL.c4;circle(ctx,x,sh-hd,hd);
+}
+function drawBuilding(ctx,bx0,bx1,yOf,NF,labels){
+  const yTop=yOf(NF*3);
+  ctx.fillStyle='#1b2733';ctx.fillRect(bx0,yTop-3,bx1-bx0,yOf(0)-yTop+3);
+  ctx.strokeStyle='#33414f';ctx.lineWidth=1;ctx.strokeRect(bx0+0.5,yTop-2.5,bx1-bx0,yOf(0)-yTop+2);
+  const sx0=bx0+(bx1-bx0)*0.28, sx1=bx1-12;
+  ctx.strokeStyle='#5d6b7a';ctx.lineWidth=1.5;
+  for(let i=0;i<NF-1;i++){
+    const ya=yOf(i*3),yb=yOf(i*3+3);const xa=i%2===0?sx0:sx1, xb=i%2===0?sx1:sx0;
+    ctx.beginPath();ctx.moveTo(xa,ya);let py=ya;const n=10;
+    for(let s=1;s<=n;s++){const xx=xa+(xb-xa)*s/n, yy=ya+(yb-ya)*s/n;ctx.lineTo(xx,py);ctx.lineTo(xx,yy);py=yy;}
+    ctx.stroke();
+  }
+  for(let i=0;i<=NF;i++){const yy=yOf(i*3);ctx.fillStyle='#3d4b5b';ctx.fillRect(bx0,yy-1.5,bx1-bx0,3);
+    if(labels&&i<NF)T(ctx,(i+1)+'楼',bx0+6,yy-Math.min(12,(yOf(0)-yOf(3))*0.35),{c:COL.muted,f:fnt(11)});}
+  return {sx0,sx1};
+}
+function personX(h,sx0,sx1,NF){const f=clamp(h/3,0,NF-1);const i=Math.min(NF-2,Math.floor(f));const fr=f-i;return i%2===0?sx0+(sx1-sx0)*fr:sx1-(sx1-sx0)*fr;}
+
+/* ================= 视图 ① 传感原理 ================= */
+function drawV1L(o){
+  const ctx=begin(o), w=o.w, h=o.h, d=v1calc(); V1.last=d;
+  const pr=d.p/110000;
+  // ---- 剖面 ----
+  const sx=10, sy=6, sw=Math.round(w*0.6), sh=Math.round(h*0.56);
+  T(ctx,'剖面 A–A：MEMS 压阻式绝压传感器（形变已放大，实际仅亚微米级）',sx+6,sy+16,{c:COL.text,f:fnt(13,true),mw:sw-12});
+  const x0=sx+8, x1=sx+sw-8, baseB=sy+sh-4, glassT=baseB-24, dTop=sy+Math.round(sh*0.47), th=9;
+  const fw=Math.max(36,(x1-x0)*0.15), xa=x0+fw, xb=x1-fw;
+  const gy0=sy+26, gy1=dTop-6;
+  ctx.fillStyle=hexA(COL.c1,0.06);ctx.fillRect(x0,gy0,x1-x0,gy1-gy0);
+  const nM=Math.round(V1.mol.length*clamp(pr,0,1));
+  for(let i=0;i<nM;i++){const m=V1.mol[i];ctx.fillStyle=m.hit>0?COL.c4:'rgba(159,208,255,0.8)';circle(ctx,x0+4+m.x*(x1-x0-8),gy0+4+m.y*(gy1-gy0-8),2.2);}
+  T(ctx,'外界大气  p = '+P.v1p.toFixed(0)+' hPa',x0+8,gy0+17,{f:fnt(13,true)});
+  T(ctx,'分子越多、撞击越频繁 → 压力越大',x1-8,gy0+17,{c:COL.muted,f:fnt(11),a:'right'});
+  // 框架、底座、真空腔
+  ctx.fillStyle='#4a5563';ctx.fillRect(x0,dTop,fw,glassT-dTop);ctx.fillRect(xb,dTop,fw,glassT-dTop);
+  ctx.fillStyle='#2b4257';ctx.fillRect(x0,glassT,x1-x0,baseB-glassT);
+  ctx.fillStyle='#04070a';ctx.fillRect(xa,dTop,xb-xa,glassT-dTop);
+  // 膜片（两端固支板的挠度形状）
+  const depth=glassT-(dTop+th), dmax=depth*0.72*pr;
+  const yTop=u=>dTop+dmax*Math.pow(1-Math.pow(2*u-1,2),2);
+  ctx.beginPath();for(let i=0;i<=60;i++){const u=i/60,x=xa+u*(xb-xa);if(i)ctx.lineTo(x,yTop(u));else ctx.moveTo(x,yTop(u));}
+  for(let i=60;i>=0;i--){const u=i/60;ctx.lineTo(xa+u*(xb-xa),yTop(u)+th);}ctx.closePath();
+  const al=0.25+0.65*clamp(pr,0,1), gr=ctx.createLinearGradient(xa,0,xb,0);
+  gr.addColorStop(0,hexA(COL.c2,al));gr.addColorStop(0.2,'#6b7785');gr.addColorStop(0.5,hexA(COL.c1,al));gr.addColorStop(0.8,'#6b7785');gr.addColorStop(1,hexA(COL.c2,al));
+  ctx.fillStyle=gr;ctx.fill();
+  T(ctx,'硅框架',x0+fw/2,dTop+(glassT-dTop)/2+4,{c:'#d6dde5',f:fnt(11),a:'center',mw:fw-4});
+  T(ctx,'硅框架',xb+fw/2,dTop+(glassT-dTop)/2+4,{c:'#d6dde5',f:fnt(11),a:'center',mw:fw-4});
+  T(ctx,'玻璃/硅底座（键合密封）',(x0+x1)/2,baseB-7,{c:'#cfe3f5',f:fnt(11),a:'center'});
+  T(ctx,'真空参考腔 ≈ 0 Pa（密封）',(xa+xb)/2,glassT-8,{c:COL.muted,f:fnt(12),a:'center'});
+  // 压阻（剖面上可见 R1、R3：靠近边缘，受拉）
+  for(const [u,lab] of [[0.07,'R1 ↑'],[0.93,'R3 ↑']]){const x=xa+u*(xb-xa);ctx.fillStyle=hexA(COL.c2,0.5+0.5*pr);ctx.fillRect(x-10,yTop(u)-4,20,5);T(ctx,lab,x,yTop(u)-8,{c:COL.c2,f:fnt(11,true),a:'center'});}
+  // 压力箭头
+  ctx.strokeStyle=COL.c4;ctx.fillStyle=COL.c4;ctx.lineWidth=2;
+  const L=8+28*pr;for(let i=2;i<=8;i++){const u=i/10,x=xa+u*(xb-xa),ye=yTop(u)-6;arrow(ctx,x,ye-L,x,ye,6);}
+  {const ty=dTop-L-14, tw=Math.min(xb-xa,300);ctx.fillStyle='rgba(15,20,25,0.8)';rr(ctx,(xa+xb)/2-tw/2-6,ty-13,tw+12,18,4);ctx.fill();T(ctx,'膜片中心：上表面受压（蓝）  边缘：上表面受拉（红）',(xa+xb)/2,ty,{c:COL.text,f:fnt(11),a:'center',mw:tw});}
+  T(ctx,'挠度 w ∝ p·a⁴ / (E·t³)    ΔR/R = π·σ',(xa+xb)/2,Math.min(glassT-26,yTop(0.5)+th+20),{c:COL.c4,f:mfn(12),a:'center',mw:xb-xa-10});
+
+  // ---- 俯视 ----
+  const tx=sx+sw+10, tw=w-tx-8, ty=sy;
+  T(ctx,'俯视：方形膜片上 4 个压阻',tx+4,ty+16,{f:fnt(13,true),mw:tw});
+  const s=Math.max(60,Math.min(tw-30,sh-80)), cx=tx+tw/2, cy=ty+28+s/2, dd=s*0.7;
+  ctx.fillStyle='#4a5563';ctx.fillRect(cx-s/2,cy-s/2,s,s);
+  ctx.fillStyle='#6b7785';ctx.fillRect(cx-dd/2,cy-dd/2,dd,dd);
+  ctx.setLineDash([4,3]);ctx.strokeStyle='#9aa7b4';ctx.lineWidth=1;ctx.strokeRect(cx-dd/2,cy-dd/2,dd,dd);
+  ctx.strokeStyle=COL.c4;line(ctx,cx-s/2-8,cy,cx+s/2+8,cy);ctx.setLineDash([]);
+  T(ctx,'A',cx-s/2-12,cy-4,{c:COL.c4,f:fnt(11),a:'right'});T(ctx,'A',cx+s/2+12,cy-4,{c:COL.c4,f:fnt(11)});
+  const rl=Math.max(14,dd*0.17), rt=Math.max(4,dd*0.05);
+  const RS=[['R1',cx-dd/2+rl*0.5+4,cy,+1],['R3',cx+dd/2-rl*0.5-4,cy,+1],['R2',cx,cy-dd/2+rt+4,-1],['R4',cx,cy+dd/2-rt-4,-1]];
+  for(const [n,x,y,sg] of RS){
+    ctx.fillStyle=sg>0?hexA(COL.c2,0.45+0.55*pr):hexA(COL.c1,0.45+0.55*pr);ctx.fillRect(x-rl/2,y-rt/2,rl,rt);
+    const tt=n+' '+(sg>0?'+':'−')+(d.dr*100).toFixed(2)+'%';
+    const ly=(n==='R4')?y+rt/2+14:y-rt/2-6;T(ctx,tt,x,ly,{c:sg>0?COL.c2:COL.c1,f:mfn(11),a:'center'});
+  }
+  let yy=cy+s/2+18;
+  yy=wrap(ctx,'R1、R3 垂直于边缘：受拉 → 阻值增大',tx+4,yy,tw-8,15,{c:COL.c2,f:fnt(11)});
+  wrap(ctx,'R2、R4 平行于边缘：横向压阻系数为负 → 阻值减小',tx+4,yy,tw-8,15,{c:COL.c1,f:fnt(11)});
+
+  // ---- 惠斯通电桥 ----
+  const by=sy+sh+10, bh=h-by-6, bw=Math.round(w*0.5);
+  ctx.strokeStyle=COL.border;line(ctx,10,by-4,w-10,by-4);
+  T(ctx,'惠斯通全桥：两增两减',16,by+14,{f:fnt(13,true)});
+  const bcx=16+bw*0.48, bcy=by+20+(bh-34)/2, rx=Math.min(bw*0.36,(bh-40)*0.95), ry=(bh-44)/2;
+  const NT=[bcx,bcy-ry], NB=[bcx,bcy+ry], NA=[bcx-rx,bcy], NR=[bcx+rx,bcy];
+  const edges=[[NT,NA,'R1',d.R1,+1],[NA,NB,'R2',d.R2,-1],[NT,NR,'R4',d.R4,-1],[NR,NB,'R3',d.R3,+1]];
+  ctx.lineWidth=2;
+  for(const [a,b,n,R,sg] of edges){
+    ctx.strokeStyle='#8b98a5';line(ctx,a[0],a[1],b[0],b[1]);
+    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    ctx.save();ctx.translate(mx,my);ctx.rotate(ang);ctx.fillStyle='#121a22';ctx.fillRect(-17,-6,34,12);
+    ctx.strokeStyle=sg>0?COL.c2:COL.c1;ctx.lineWidth=2;ctx.strokeRect(-17,-6,34,12);ctx.restore();
+    const ox=(mx<bcx?-1:1)*12, oy=(my<bcy?-1:1)*12;
+    T(ctx,n+' '+(R/1000).toFixed(3)+' kΩ',mx+ox,my+oy+(oy>0?8:0),{c:sg>0?COL.c2:COL.c1,f:mfn(11),a:mx<bcx?'right':'left'});
+  }
+  ctx.fillStyle=COL.text;for(const n of [NT,NB,NA,NR])circle(ctx,n[0],n[1],3);
+  T(ctx,'Vs = '+VS+' V',NT[0],NT[1]-7,{f:mfn(12),a:'center'});
+  ctx.strokeStyle=COL.text;ctx.lineWidth=1.5;line(ctx,NB[0]-9,NB[1]+5,NB[0]+9,NB[1]+5);line(ctx,NB[0]-5,NB[1]+9,NB[0]+5,NB[1]+9);
+  ctx.strokeStyle=COL.c3;ctx.setLineDash([3,3]);line(ctx,NA[0],NA[1],bcx-15,bcy);line(ctx,bcx+15,bcy,NR[0],NR[1]);ctx.setLineDash([]);
+  ctx.strokeStyle=COL.c3;ctx.lineWidth=2;ctx.beginPath();ctx.arc(bcx,bcy,15,0,Math.PI*2);ctx.stroke();T(ctx,'V',bcx,bcy+5,{c:COL.c3,f:fnt(13,true),a:'center'});
+  T(ctx,'Vout = '+(d.vout*1000).toFixed(2)+' mV',bcx,bcy+32,{c:COL.c3,f:mfn(13,true),a:'center'});
+  // 右侧说明
+  const fx0=16+bw+6, fwid=w-fx0-12;let fy=by+16;
+  T(ctx,'Vout = Vs · ΔR / R',fx0,fy+4,{c:COL.c1,f:mfn(16,true),mw:fwid});fy+=24;
+  T(ctx,'ΔR/R = '+(d.dr*100).toFixed(3)+' %  →  Vout = '+(d.vout*1000).toFixed(2)+' mV',fx0,fy,{c:COL.text,f:mfn(12),mw:fwid});fy+=18;
+  fy=wrap(ctx,'• 全桥灵敏度是单个电阻（1/4 桥）的 4 倍',fx0,fy,fwid,16,{c:COL.muted,f:fnt(12)});
+  fy=wrap(ctx,'• 4 个电阻随温度同向漂移，在电桥中基本抵消；残余温漂靠数字补偿',fx0,fy,fwid,16,{c:COL.muted,f:fnt(12)});
+  fy=wrap(ctx,'• 电桥数值为示意（Vs = 3.3 V，R = 5 kΩ，满量程 ΔR/R ≈ 1%）',fx0,fy,fwid,16,{c:COL.muted,f:fnt(12)});
+  fy+=4;ctx.strokeStyle=COL.border;line(ctx,fx0,fy-8,fx0+fwid,fy-8);fy+=6;
+  fy=wrap(ctx,'另一类 · 电容式（如 DPS310）：膜片作电容的一个极板，p↑ → 间隙 d↓ → C = ε·A/d ↑',fx0,fy,fwid,16,{c:COL.c5,f:fnt(12)});
+}
+function drawV1R(o){
+  const ctx=begin(o), w=o.w, h=o.h, d=V1.last||v1calc();
+  T(ctx,'信号链：电桥 → 放大 → ADC → 温度补偿 → 帕斯卡',10,18,{f:fnt(13,true),mw:w-20});
+  const n=5, gap=14, bx=10, bw=(w-20-gap*(n-1))/n, by=30, bh=72;
+  const B=[
+    ['① 电桥',(d.vout*1000).toFixed(2)+' mV','压阻 → 电压',COL.c3],
+    ['② 放大',(d.vout*GAIN).toFixed(3)+' V','增益 ×'+GAIN+'（示意）',COL.c3],
+    ['③ ADC 20 bit','adc_P='+d.adcP,'adc_T='+d.adcT,COL.c4],
+    ['④ 温度补偿','t_fine='+d.tf.toFixed(0),'T='+(d.tf/5120).toFixed(2)+' °C',COL.c5],
+    ['⑤ 输出 P',d.Pc.toFixed(1)+' Pa','= '+(d.Pc/100).toFixed(2)+' hPa',COL.c1]
+  ];
+  for(let i=0;i<n;i++){
+    const x=bx+i*(bw+gap);ctx.fillStyle='#121a22';rr(ctx,x,by,bw,bh,6);ctx.fill();ctx.strokeStyle=B[i][3];ctx.lineWidth=1.4;ctx.stroke();
+    T(ctx,B[i][0],x+bw/2,by+17,{c:B[i][3],f:fnt(12,true),a:'center',mw:bw-6});
+    T(ctx,B[i][1],x+bw/2,by+40,{f:mfn(12,true),a:'center',mw:bw-6});
+    T(ctx,B[i][2],x+bw/2,by+60,{c:COL.muted,f:mfn(11),a:'center',mw:bw-6});
+    if(i<n-1){ctx.strokeStyle=COL.muted;ctx.fillStyle=COL.muted;ctx.lineWidth=1.5;arrow(ctx,x+bw+2,by+bh/2,x+bw+gap-2,by+bh/2,5);}
+  }
+  let yy=by+bh+16;
+  yy=wrap(ctx,'先由 adc_T 算出 t_fine（温度），再把 t_fine 代入气压公式补偿 adc_P。注意：BMP280 中 adc_P 随气压升高而减小（公式含 1048576 − adc_P）。电桥/放大为示意值；adc 与补偿按数据手册浮点公式和手册示例系数计算，以数据手册为准。',10,yy,w-20,15,{c:COL.muted,f:fnt(11)});
+  const errPa=d.Pu-d.p;
+  yy=wrap(ctx,'若不做温度补偿（始终用 25 °C 的 t_fine）：P = '+d.Pu.toFixed(1)+' Pa，误差 '+sgn(errPa,1)+' Pa ≈ '+sgn(-errPa/RHO_G,1)+' m 高度',10,yy+2,w-20,15,{c:Math.abs(errPa)>50?COL.c2:COL.c3,f:fnt(12)});
+  // 曲线 Vout(p)
+  const L=56,R=w-14,Tp=yy+14,Bt=h-26;if(Bt-Tp<50)return;
+  T(ctx,'电桥输出 Vout 与压力 p 成正比',L,Tp-2,{c:COL.text,f:fnt(12,true)});
+  const vmax=VS*KS*110000*1.25*1000;const xOf=p=>L+(p-300)/800*(R-L), yOf=v=>Bt-v/vmax*(Bt-Tp-8);
+  ctx.fillStyle='#121a22';ctx.fillRect(L,Tp+6,R-L,Bt-Tp-6);ctx.strokeStyle=COL.border;ctx.lineWidth=1;ctx.strokeRect(L+0.5,Tp+6.5,R-L,Bt-Tp-6);
+  for(let p=300;p<=1100;p+=100){const x=xOf(p);ctx.strokeStyle='rgba(255,255,255,0.05)';line(ctx,x,Tp+6,x,Bt);T(ctx,String(p),x,Bt+14,{c:COL.muted,f:mfn(10),a:'center'});}
+  for(let v=0;v<=vmax;v+=10){const y=yOf(v);ctx.strokeStyle='rgba(255,255,255,0.05)';line(ctx,L,y,R,y);T(ctx,String(v),L-5,y+4,{c:COL.muted,f:mfn(10),a:'right'});}
+  T(ctx,'mV',L-5,Tp+4,{c:COL.muted,f:fnt(10),a:'right'});T(ctx,'p / hPa',R,Bt+14,{c:COL.muted,f:fnt(10),a:'right'});
+  const vAt=(p,Tc)=>{const dr=KS*p*100*(1+TCS*(Tc-25));const c=1+TCR*(Tc-25);const R1=R0*c*(1+dr),R3=R0*c*(1+dr)*(1+TCO*(Tc-25)),R2=R0*c*(1-dr),R4=R2;return VS*(R3/(R3+R4)-R2/(R1+R2))*1000;};
+  ctx.setLineDash([5,4]);ctx.strokeStyle=COL.muted;ctx.lineWidth=1.5;ctx.beginPath();for(let p=300;p<=1100;p+=20){const x=xOf(p),y=yOf(vAt(p,25));p===300?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=COL.c3;ctx.lineWidth=2;ctx.beginPath();for(let p=300;p<=1100;p+=20){const x=xOf(p),y=yOf(vAt(p,d.Tc));p===300?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();
+  ctx.fillStyle=COL.c4;circle(ctx,xOf(P.v1p),yOf(d.vout*1000),5);
+  T(ctx,'实线：当前温度 '+d.Tc.toFixed(0)+' °C   虚线：25 °C',L+8,Tp+22,{c:COL.muted,f:fnt(11)});
+}
+
+/* ================= 视图 ② 气压与高度 ================= */
+const DOTS=[];for(let i=0;i<1300;i++)DOTS.push({u:Math.random(),v:Math.random(),r:Math.random(),ph:Math.random()*6.28});
+let V2map=null;
+function drawV2L(o){
+  const ctx=begin(o), w=o.w, h=o.h;
+  const colX0=58, colX1=Math.round(w*0.64), top=26, bot=h-40, vm=W.viewMax;
+  const yOf=m=>bot-(m/vm)*(bot-top);
+  V2map={top,bot,vm,colX0,colX1};
+  const g=ctx.createLinearGradient(0,top,0,bot);g.addColorStop(0,'#07101a');g.addColorStop(1,'#1d4166');
+  ctx.fillStyle=g;ctx.fillRect(colX0,top,colX1-colX0,bot-top);
+  // 空气分子（稀疏程度夸张显示）
+  const sc=vm*0.55;
+  for(const d of DOTS){const hh=(1-d.v)*vm;if(d.r>Math.exp(-hh/sc))continue;
+    const x=colX0+3+d.u*(colX1-colX0-6)+Math.sin(animT*2+d.ph)*1.5, y=top+3+d.v*(bot-top-6)+Math.cos(animT*1.7+d.ph)*1.5;
+    ctx.fillStyle='rgba(160,205,255,0.55)';ctx.fillRect(x-1,y-1,2.2,2.2);}
+  // 刻度
+  const st=niceStep(vm,7);
+  for(let m=0;m<=vm+1e-6;m+=st){const y=Math.round(yOf(m))+0.5;ctx.strokeStyle='rgba(255,255,255,0.07)';line(ctx,colX0,y,colX1,y);
+    T(ctx,(st<1?m.toFixed(1):m.toFixed(0))+' m',colX0-6,y+4,{c:COL.muted,f:mfn(11),a:'right'});
+    T(ctx,(pAt(m,W.p0Act)/100).toFixed(1)+' hPa',colX1-6,y-3,{c:'rgba(200,220,240,0.6)',f:mfn(10),a:'right'});}
+  T(ctx,'高度',colX0-6,top-8,{c:COL.muted,f:fnt(11),a:'right'});
+  T(ctx,'该高度的实际气压',colX1-6,top-8,{c:COL.muted,f:fnt(11),a:'right'});
+  ctx.fillStyle='#3b2f22';ctx.fillRect(colX0,bot,colX1-colX0,8);
+  const rho=Math.pow(1-vm/44330,4.255);
+  T(ctx,'地面 / 海平面 0 m（示意）　· 点的稀疏程度已夸张：0–'+vm.toFixed(0)+' m 实际密度只下降约 '+((1-rho)*100).toFixed(1)+'%',colX0+4,bot+24,{c:COL.muted,f:fnt(11),mw:colX1-colX0});
+  // 载体与结构
+  const cx=colX0+(colX1-colX0)*0.42, yv=yOf(W.h);
+  const vhw=W.vehicle==='person'?92:(W.vehicle==='elevator'?40:34);
+  if(W.vehicle==='elevator'){
+    const topH=96, tw=74;ctx.fillStyle='#1b2733';ctx.fillRect(cx-tw/2,yOf(topH),tw,bot-yOf(topH));
+    ctx.strokeStyle='#3d4b5b';ctx.lineWidth=1;ctx.strokeRect(cx-tw/2+0.5,yOf(topH)+0.5,tw,bot-yOf(topH));
+    const pf=yOf(0)-yOf(3);if(pf>3)for(let m=0;m<=topH;m+=3){ctx.strokeStyle='rgba(255,255,255,0.08)';line(ctx,cx-tw/2,yOf(m),cx+tw/2,yOf(m));}
+    ctx.strokeStyle='#5d6b7a';line(ctx,cx-17,yOf(topH),cx-17,bot);line(ctx,cx+17,yOf(topH),cx+17,bot);
+    ctx.strokeStyle='#8b98a5';line(ctx,cx,yOf(topH),cx,yv-34);
+    ctx.fillStyle='#24486e';ctx.fillRect(cx-15,yv-32,30,32);ctx.strokeStyle=COL.c1;ctx.lineWidth=2;ctx.strokeRect(cx-15,yv-32,30,32);
+    T(ctx,'电梯',cx,yv-12,{f:fnt(11),a:'center'});ctx.fillStyle=COL.c4;ctx.fillRect(cx-3,yv-30,6,3);
+    T(ctx,'超高层建筑（示意）',cx,yOf(topH)-6,{c:COL.muted,f:fnt(11),a:'center'});
+  }else if(W.vehicle==='person'){
+    const NF=W.scn==='floors'?10:6;const bx0=cx-90,bx1=cx+90;
+    const s=drawBuilding(ctx,bx0,bx1,yOf,NF,true);
+    drawPerson(ctx,personX(W.h,s.sx0,s.sx1,NF),yv,Math.min(34,Math.max(14,(yOf(0)-yOf(3))*0.75)),Math.abs(W.v)>0.03,animT);
+  }else{
+    ctx.fillStyle='#4a5563';ctx.fillRect(cx-40,bot-3,80,3);
+    drawDrone(ctx,cx,yv,W.h>0.02||(W.scn==='drone'&&W.si>0)||Math.abs(W.target-W.h)>0.02,animT);
+  }
+  // 上方空气柱
+  const acx=colX0+8;ctx.fillStyle=hexA(COL.c4,0.10);ctx.fillRect(acx,top,22,yv-top);ctx.strokeStyle=hexA(COL.c4,0.5);ctx.lineWidth=1;ctx.strokeRect(acx+0.5,top+0.5,22,Math.max(0,yv-top));
+  ctx.save();ctx.translate(acx+15,Math.max(top+60,(top+yv)/2));ctx.rotate(-Math.PI/2);T(ctx,'上方空气柱的重量 → 气压',0,0,{c:COL.c4,f:fnt(11),a:'center'});ctx.restore();
+  // 读数气泡
+  ctx.setLineDash([4,4]);ctx.strokeStyle=hexA(COL.c4,0.8);ctx.lineWidth=1;line(ctx,colX0,yv,colX1,yv);ctx.setLineDash([]);
+  if(S.ready){
+    const bxw=152, bxx=Math.max(acx+30,Math.min(cx+vhw+10,colX1-bxw-4)), byy=clamp(yv-52,top+2,bot-46);
+    ctx.fillStyle='rgba(15,20,25,0.85)';rr(ctx,bxx,byy,bxw,42,6);ctx.fill();ctx.strokeStyle=COL.c4;ctx.stroke();
+    T(ctx,'p = '+S.pMeas.toFixed(1)+' Pa',bxx+8,byy+17,{c:COL.c4,f:mfn(12,true)});
+    T(ctx,'h = '+S.hRaw.toFixed(2)+' m',bxx+8,byy+34,{c:COL.c1,f:mfn(12,true)});
+  }
+  // 公式区
+  const fx0=colX1+14, fw=w-fx0-10;let fy=top+8;
+  T(ctx,'标准大气测高公式',fx0,fy+6,{f:fnt(13,true),mw:fw});fy+=28;
+  T(ctx,'h = 44330·[1 − (p/p₀)^(1/5.255)]',fx0,fy,{c:COL.c1,f:mfn(13,true),mw:fw});fy+=20;
+  T(ctx,'p₀ = '+(P.p0Set/100).toFixed(2)+' hPa（设定的参考）',fx0,fy,{c:COL.muted,f:fnt(12),mw:fw});fy+=28;
+  T(ctx,'近地面的线性规律',fx0,fy,{f:fnt(13,true),mw:fw});fy+=22;
+  T(ctx,'Δp/Δh = −ρ·g ≈ −1.225 × 9.81',fx0,fy,{c:COL.c4,f:mfn(12),mw:fw});fy+=18;
+  T(ctx,'≈ −12 Pa/m = −0.12 hPa/m',fx0,fy,{c:COL.c4,f:mfn(13,true),mw:fw});fy+=18;
+  T(ctx,'1 hPa ≈ 8.3 m；1 Pa ≈ 8 cm',fx0,fy,{c:COL.c4,f:mfn(12),mw:fw});fy+=28;
+  ctx.strokeStyle=COL.border;line(ctx,fx0,fy-12,fx0+fw,fy-12);
+  T(ctx,'当前载体处',fx0,fy+4,{f:fnt(13,true)});fy+=28;
+  const rows=[['测得气压',S.ready?S.pMeas.toFixed(1)+' Pa':'--',COL.c4],['计算高度',S.ready?S.hRaw.toFixed(2)+' m':'--',COL.c1],['真实高度',W.h.toFixed(2)+' m',COL.c3],['误差',S.ready?sgn(S.hRaw-W.h,2)+' m':'--',COL.c2]];
+  for(const r of rows){T(ctx,r[0],fx0,fy,{c:COL.muted,f:fnt(12)});T(ctx,r[1],fx0+fw,fy,{c:r[2],f:mfn(14,true),a:'right'});fy+=21;}
+  fy+=8;
+  fy=wrap(ctx,'上下拖动左侧大气柱，即可移动载体（切换为手动模式）。',fx0,fy,fw,16,{c:COL.muted,f:fnt(11)});
+  if(Math.abs(P.p0Set-W.p0Act)>20)wrap(ctx,'注意：设定 p₀ 与实际海平面气压相差 '+((P.p0Set-W.p0Act)/100).toFixed(2)+' hPa → 绝对高度偏差约 '+(((P.p0Set-W.p0Act)/RHO_G)).toFixed(1)+' m',fx0,fy+4,fw,16,{c:COL.c2,f:fnt(11)});
+}
+function drawV2R(o){
+  const ctx=begin(o), w=o.w, h=o.h, p0=W.p0Act;
+  T(ctx,'国际标准大气 p(h)：左为对流层全貌，右为 0–500 m 放大',10,18,{f:fnt(13,true),mw:w-20});
+  const top=40, bot=h-28;
+  // 左：0–11 km
+  const aL=54, aR=Math.round(w*0.42);
+  const xA=p=>aL+(p-200)/(1060-200)*(aR-aL), yA=m=>bot-m/11000*(bot-top);
+  ctx.fillStyle='#121a22';ctx.fillRect(aL,top,aR-aL,bot-top);ctx.strokeStyle=COL.border;ctx.lineWidth=1;ctx.strokeRect(aL+0.5,top+0.5,aR-aL,bot-top);
+  for(let m=0;m<=11000;m+=2000){const y=yA(m);ctx.strokeStyle='rgba(255,255,255,0.05)';line(ctx,aL,y,aR,y);T(ctx,(m/1000)+' km',aL-5,y+4,{c:COL.muted,f:mfn(10),a:'right'});}
+  for(let p=200;p<=1000;p+=200){const x=xA(p);ctx.strokeStyle='rgba(255,255,255,0.05)';line(ctx,x,top,x,bot);T(ctx,String(p),x,bot+13,{c:COL.muted,f:mfn(10),a:'center'});}
+  T(ctx,'p / hPa',aR,bot+24,{c:COL.muted,f:fnt(10),a:'right'});
+  ctx.fillStyle=hexA(COL.c4,0.25);ctx.fillRect(aL,yA(520),aR-aL,yA(0)-yA(520));
+  ctx.strokeStyle=COL.c1;ctx.lineWidth=2;ctx.beginPath();for(let m=0;m<=11000;m+=100){const x=xA(pAt(m,p0)/100),y=yA(m);m?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+  T(ctx,'珠峰 ≈ '+(pAt(8849,p0)/100).toFixed(0)+' hPa',xA(pAt(8849,p0)/100)+8,yA(8849)+4,{c:COL.muted,f:fnt(10)});
+  T(ctx,'约 5.5 km 处气压减半',xA(pAt(5500,p0)/100)+8,yA(5500)+4,{c:COL.muted,f:fnt(10)});
+  T(ctx,'↓ 右图放大区（0–520 m）',aL+6,yA(520)-5,{c:COL.c4,f:fnt(10)});
+  if(S.ready){ctx.fillStyle=COL.c4;circle(ctx,xA(S.pMeas/100),yA(W.h),4.5);}
+  // 右：0–520 m
+  const bL=aR+58, bR=w-12, pmin=pAt(520,p0)/100-1.5, pmax=p0/100+1.5;
+  const xB=p=>bL+(p-pmin)/(pmax-pmin)*(bR-bL), yB=m=>bot-m/520*(bot-top);
+  ctx.fillStyle='#121a22';ctx.fillRect(bL,top,bR-bL,bot-top);ctx.strokeStyle=COL.border;ctx.strokeRect(bL+0.5,top+0.5,bR-bL,bot-top);
+  for(let m=0;m<=500;m+=100){const y=yB(m);ctx.strokeStyle='rgba(255,255,255,0.05)';line(ctx,bL,y,bR,y);T(ctx,m+' m',bL-5,y+4,{c:COL.muted,f:mfn(10),a:'right'});}
+  const pst=niceStep(pmax-pmin,4);for(let p=Math.ceil(pmin/pst)*pst;p<=pmax;p+=pst){const x=xB(p);ctx.strokeStyle='rgba(255,255,255,0.05)';line(ctx,x,top,x,bot);T(ctx,p.toFixed(0),x,bot+13,{c:COL.muted,f:mfn(10),a:'center'});}
+  T(ctx,'p / hPa',bR,bot+24,{c:COL.muted,f:fnt(10),a:'right'});
+  const slope=RHO_G*p0/P0STD;
+  ctx.save();ctx.beginPath();ctx.rect(bL,top,bR-bL,bot-top);ctx.clip();
+  ctx.setLineDash([6,4]);ctx.strokeStyle=COL.c4;ctx.lineWidth=1.5;line(ctx,xB(p0/100),yB(0),xB((p0-slope*520)/100),yB(520));ctx.setLineDash([]);
+  ctx.strokeStyle=COL.c1;ctx.lineWidth=2.5;ctx.beginPath();for(let m=0;m<=520;m+=5){const x=xB(pAt(m,p0)/100),y=yB(m);m?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+  if(S.ready){const x=xB(S.pMeas/100),y=yB(W.h);ctx.strokeStyle=hexA(COL.c4,0.6);ctx.lineWidth=1;line(ctx,bL,y,x,y);line(ctx,x,y,x,bot);ctx.fillStyle=COL.c4;circle(ctx,x,y,5);}
+  ctx.restore();
+  const dev=pAt(500,p0)-(p0-slope*500), devm=dev/(p0*5.255/44330*Math.pow(1-500/44330,4.255));
+  T(ctx,'蓝：标准大气曲线　黄虚线：线性近似 −'+slope.toFixed(2)+' Pa/m',bL+6,bot-24,{c:COL.muted,f:fnt(11),mw:bR-bL-12});
+  T(ctx,'500 m 处线性近似偏差 ≈ '+dev.toFixed(0)+' Pa（≈ '+devm.toFixed(1)+' m）',bL+6,bot-8,{c:COL.muted,f:fnt(11),mw:bR-bL-12});
+}
+
+/* ================= 视图 ③ 误差与滤波 ================= */
+const relB=v=>Z3.on?v-Z3.hb:v, relT=v=>Z3.on?v-Z3.ht:v;
+function drawV3L(o){
+  const ctx=begin(o), w=o.w, h=o.h;
+  const ch=Math.round(h*0.62);
+  const flt=P.filterType==='ema'?'一阶低通':'滑动平均';
+  drawTC(ctx,'v3main',0,0,w,ch,{
+    title:Z3.on?'相对高度 Δh（已归零：相对于归零时刻的位置）':'绝对高度 h（按 p₀ = '+(P.p0Set/100).toFixed(2)+' hPa 计算）',
+    win:30,unit:'m',minSpan:2,
+    series:[
+      {lab:'真实',c:COL.c3,lw:2.5,f:j=>relT(H.ht[j])},
+      {lab:'原始（气压直接换算）',c:hexA(COL.c2,0.85),lw:1,f:j=>relB(H.hr[j])},
+      {lab:flt+'滤波',c:COL.c1,lw:2.2,f:j=>relB(filtJ(j))},
+      {lab:'融合加速度计',c:COL.c5,lw:2.2,f:j=>relB(H.hf[j]),off:!P.fusion}
+    ]});
+  // 信号流程图
+  const y0=ch+6, hd=h-y0-6, cw=(w-20)/4, bh=hd*0.47, x0=10;BOXF=clamp(Math.min(Math.round(w/68),Math.round(hd/17)),10,15);
+  ctx.strokeStyle=COL.border;line(ctx,10,ch+1,w-10,ch+1);
+  const wp=P.weatherRate, dP0=(W.p0Act-P0STD)/100;
+  box(ctx,x0,y0+4,cw-22,hd-10,'误差来源',[
+    '噪声 σ = '+P.noisePa.toFixed(1)+' Pa ≈ '+(P.noisePa/RHO_G).toFixed(2)+' m',
+    '芯片温度 '+W.Tdie.toFixed(1)+' °C（补偿'+(P.tempComp?'开':'关！')+'）',
+    '天气 '+(wp>0?'+':'')+wp.toFixed(1)+' hPa/h（×'+P.weatherAccel+'）',
+    '海平面气压已变 '+sgn(dP0,2)+' hPa',
+    '风扰 σ ≈ '+P.gustPa.toFixed(0)+' Pa + 尖峰',
+    '§1 hPa/h ≈ 8.3 m/h 漂移'
+  ],P.tempComp?COL.c2:'#ff4d4d');
+  box(ctx,x0+cw,y0+4,cw-22,bh,'气压计 → 高度',[ '§P = '+(S.ready?S.pMeas.toFixed(1):'--')+' Pa','§h = 44330·[1−(P/p₀)^(1/5.255)]','§  = '+(S.ready?relB(S.hRaw).toFixed(2):'--')+' m'],COL.c2);
+  const lag=P.filterType==='ema'?DT*(1-P.alpha)/P.alpha:(P.maN-1)/2*DT;
+  box(ctx,x0+2*cw,y0+4,cw-22,bh,flt+'滤波',P.filterType==='ema'?['§y[n]=y[n−1]+α(x[n]−y[n−1])','§α = '+P.alpha.toFixed(3),'滞后 τ ≈ Δt(1−α)/α = '+lag.toFixed(2)+' s']:['§y[n] = (1/N)·Σ x[n−k]','§N = '+P.maN+'（'+(P.maN*DT).toFixed(2)+' s）','滞后 ≈ (N−1)/2·Δt = '+lag.toFixed(2)+' s'],COL.c1);
+  box(ctx,x0+3*cw,y0+4,cw-12,bh,'输出',['滤波：'+(S.ready?relB(curFilt()).toFixed(2):'--')+' m','融合：'+(P.fusion&&S.ready?relB(S.fh).toFixed(2)+' m':'（未开启）'),'真实：'+relT(W.h).toFixed(2)+' m'],COL.c3);
+  box(ctx,x0+cw,y0+bh+14,cw-22,hd-bh-20,'加速度计（竖直）',['§a = '+S.aMeas.toFixed(2)+' m/s²','偏置 '+sgn(P.accBias,2)+' m/s²，噪声 0.08','（已扣除重力）'],COL.c5,!P.fusion);
+  box(ctx,x0+2*cw,y0+bh+14,2*cw-34,hd-bh-20,'三阶互补滤波（ω = '+FUS_W+' rad/s）',['§e = h_baro − ĥ','§ĥ′ = v̂ + 3ω·e     v̂′ = a − b̂ + 3ω²·e     b̂′ = −ω³·e','低频信气压（不漂），高频信加速度（快、平滑）；b̂ = '+S.fb.toFixed(3)+' m/s²'],COL.c5,!P.fusion);
+  ctx.strokeStyle=COL.muted;ctx.fillStyle=COL.muted;ctx.lineWidth=1.5;
+  const ym=y0+4+bh/2;
+  arrow(ctx,x0+cw-20,ym,x0+cw-2,ym,5);arrow(ctx,x0+2*cw-20,ym,x0+2*cw-2,ym,5);arrow(ctx,x0+3*cw-20,ym,x0+3*cw-2,ym,5);
+  const yb=y0+bh+14+(hd-bh-20)/2;
+  ctx.globalAlpha=P.fusion?1:0.35;arrow(ctx,x0+2*cw-20,yb,x0+2*cw-2,yb,5);arrow(ctx,x0+1.5*cw,y0+4+bh,x0+2*cw+8,y0+bh+14,5);ctx.globalAlpha=1;
+}
+function drawV3R(o){
+  const ctx=begin(o), w=o.w, h=o.h;
+  const e1=rmsOf(j=>relB(H.hr[j])-relT(H.ht[j]),5), e2=rmsOf(j=>relB(filtJ(j))-relT(H.ht[j]),5), e3=rmsOf(j=>relB(H.hf[j])-relT(H.ht[j]),5);
+  drawTC(ctx,'v3err',0,0,w,h,{
+    title:'误差 = 测量 − 真实（近 5 s RMS：原始 '+fx(e1,2)+' / 滤波 '+fx(e2,2)+(P.fusion?' / 融合 '+fx(e3,2):'')+' m）',
+    win:30,unit:'m',minSpan:0.6,
+    series:[
+      {lab:'原始误差',c:hexA(COL.c2,0.8),lw:1,f:j=>relB(H.hr[j])-relT(H.ht[j])},
+      {lab:'滤波误差',c:COL.c1,lw:2,f:j=>relB(filtJ(j))-relT(H.ht[j])},
+      {lab:'融合误差',c:COL.c5,lw:2,f:j=>relB(H.hf[j])-relT(H.ht[j]),off:!P.fusion}
+    ],
+    bands:(ctx,yOf,lo,hi,L,R)=>{if(lo<0&&hi>0){ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=1;line(ctx,L,yOf(0),R,yOf(0));}}
+  });
+}
+
+/* ================= 视图 ④ 楼层检测 ================= */
+function detFloor(hf){return 1+Math.round((hf-ZF.hb)/3);}
+function drawV4L(o){
+  const ctx=begin(o), w=o.w, h=o.h, NF=10;
+  const top=34, bot=h-30, fh=(bot-top)/(NF+0.3), yOf=m=>bot-m/3*fh;
+  T(ctx,'楼层检测：楼层 = 1 + round(Δh / 3 m)',12,20,{f:fnt(14,true),mw:w*0.55});
+  const bx0=44, bx1=Math.round(w*0.47);
+  const s=drawBuilding(ctx,bx0,bx1,yOf,NF,true);
+  ctx.fillStyle='#3b2f22';ctx.fillRect(10,bot,bx1+20,6);
+  drawPerson(ctx,personX(W.h,s.sx0,s.sx1,NF),yOf(W.h),clamp(fh*0.62,14,36),Math.abs(W.v)>0.03,animT);
+  // 判决标尺
+  const rx=Math.round(w*0.55);
+  ctx.strokeStyle=COL.muted;ctx.lineWidth=1;line(ctx,rx,yOf(-1.5),rx,yOf(NF*3-1.5));
+  for(let i=0;i<NF;i++){const y=yOf(i*3);ctx.strokeStyle='rgba(255,255,255,0.35)';line(ctx,rx-6,y,rx+70,y);T(ctx,(i*3)+' m',rx-9,y+4,{c:COL.muted,f:mfn(10),a:'right'});
+    const yb=yOf(i*3+1.5);ctx.setLineDash([4,3]);ctx.strokeStyle=hexA(COL.c4,0.55);line(ctx,rx-4,yb,rx+70,yb);ctx.setLineDash([]);}
+  T(ctx,'Δh 标尺',rx,top-10,{c:COL.muted,f:fnt(11),a:'center'});
+  T(ctx,'虚线 = 判决边界（楼层线 ±1.5 m）',rx-6,bot+18,{c:hexA(COL.c4,0.9),f:fnt(11)});
+  const sr=rmsOf(j=>H.hr[j]-ZF.hb-H.ht[j],3), sf=rmsOf(j=>H.hfl[j]-ZF.hb-H.ht[j],3);
+  const ok=S.ready&&!ZF.pend;
+  if(ok){
+    const dr=S.hRaw-ZF.hb, df=S.floor-ZF.hb;
+    const bell=(c,mu,sg,amp,x0)=>{if(!isFinite(sg))return;sg=Math.max(sg,0.02);ctx.fillStyle=hexA(c,0.22);ctx.strokeStyle=c;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x0,yOf(mu-4*sg));for(let z=-4;z<=4.001;z+=0.1){ctx.lineTo(x0+amp*Math.exp(-z*z/2),yOf(mu+z*sg));}ctx.closePath();ctx.fill();ctx.stroke();};
+    bell(COL.c2,dr,sr,30,rx+8);bell(COL.c1,df,sf,46,rx+8);
+    ctx.fillStyle=COL.c2;circle(ctx,rx+8,yOf(dr),3.5);
+    ctx.fillStyle=COL.c1;ctx.fillRect(rx+2,yOf(df)-1.5,62,3);
+    ctx.fillStyle=COL.c3;ctx.beginPath();ctx.moveTo(rx-2,yOf(W.h));ctx.lineTo(rx-12,yOf(W.h)-6);ctx.lineTo(rx-12,yOf(W.h)+6);ctx.closePath();ctx.fill();
+  }
+  // 显示面板
+  const px=Math.round(w*0.69), pw=w-px-10;let py=top+4;
+  const tf=Math.round(W.h/3), between=Math.abs(W.h-tf*3)>0.15;
+  const trueTxt=between?(Math.floor(W.h/3)+1)+'→'+(Math.floor(W.h/3)+2):String(tf+1);
+  const det=ok?detFloor(S.floor):null;
+  const match=ok&&det===tf+1;
+  ctx.fillStyle='#121a22';rr(ctx,px,py,pw,86,8);ctx.fill();ctx.strokeStyle=COL.c3;ctx.lineWidth=1.5;ctx.stroke();
+  T(ctx,'实际楼层'+(between?'（楼梯间）':''),px+10,py+18,{c:COL.c3,f:fnt(12),mw:pw-20});
+  T(ctx,trueTxt+' 楼',px+pw/2,py+68,{c:COL.c3,f:mfn(Math.min(40,pw/4),true),a:'center',mw:pw-12});
+  py+=96;
+  ctx.fillStyle='#121a22';rr(ctx,px,py,pw,86,8);ctx.fill();ctx.strokeStyle=ok?(match||between?COL.c1:COL.c2):COL.muted;ctx.lineWidth=1.5;ctx.stroke();
+  T(ctx,'检测楼层（气压计）',px+10,py+18,{c:COL.c1,f:fnt(12),mw:pw-20});
+  T(ctx,ok?det+' 楼':(ZF.pend?'校准中…':'--'),px+pw/2,py+68,{c:ok?(match||between?COL.c1:COL.c2):COL.muted,f:ok?mfn(Math.min(40,pw/4),true):fnt(18),a:'center',mw:pw-12});
+  py+=104;
+  const dhf=ok?S.floor-ZF.hb:NaN, dp=ok?pAt(S.floor,P.p0Set)-pAt(ZF.hb,P.p0Set):NaN;
+  const lines=[
+    ['Δh（滤波后）',fx(dhf,2)+' m',COL.c1],['Δp',ok?sgn(dp,1)+' Pa':'--',COL.c4],
+    ['每层 3 m ≈',(3*RHO_G).toFixed(0)+' Pa',COL.muted],['原始误差 σ',fx(sr,2)+' m',COL.c2],
+    ['滤波后误差 σ',fx(sf,2)+' m',COL.c1],['判决余量',ok&&isFinite(sf)?(1.5/Math.max(sf,1e-3)).toFixed(0)+' σ':'--',COL.c3]
+  ];
+  for(const l of lines){if(py>h-14)break;T(ctx,l[0],px,py,{c:COL.muted,f:fnt(12)});T(ctx,l[1],px+pw,py,{c:l[2],f:mfn(13,true),a:'right'});py+=20;}
+  if(py<h-30)wrap(ctx,'σ：近 3 s 误差 RMS（走动时含滞后）',px,py+6,pw,15,{c:COL.muted,f:fnt(11)});
+}
+function drawV4R(o){
+  const ctx=begin(o), w=o.w, h=o.h;
+  if(ZF.pend){T(ctx,'正在 1 楼校准参考高度（采集 1 s）…',w/2,h/2,{c:COL.muted,f:fnt(13),a:'center'});return;}
+  drawTC(ctx,'v4',0,0,w,h,{
+    title:'相对 1 楼的高度 Δh 与检测楼层（虚线 = 判决边界）',win:30,unit:'m',minSpan:7,
+    series:[
+      {lab:'真实',c:COL.c3,lw:2.5,f:j=>H.ht[j]},
+      {lab:'原始',c:hexA(COL.c2,0.8),lw:1,f:j=>H.hr[j]-ZF.hb},
+      {lab:'滤波',c:COL.c1,lw:2,f:j=>H.hfl[j]-ZF.hb},
+      {lab:'检测楼层×3 m',c:COL.c4,lw:2,dash:[6,4],step:true,f:j=>Math.round((H.hfl[j]-ZF.hb)/3)*3}
+    ],
+    bands:(ctx,yOf,lo,hi,L,R)=>{
+      for(let k=Math.floor(lo/3)-1;k<=Math.ceil(hi/3)+1;k++){
+        const y=yOf(k*3);ctx.strokeStyle='rgba(255,255,255,0.18)';ctx.lineWidth=1;line(ctx,L,y,R,y);
+        T(ctx,(k+1)+'楼',R-4,y-3,{c:'rgba(230,237,243,0.5)',f:fnt(10),a:'right'});
+        const yb=yOf(k*3+1.5);ctx.setLineDash([5,4]);ctx.strokeStyle=hexA(COL.c4,0.4);line(ctx,L,yb,R,yb);ctx.setLineDash([]);
+      }
+    }
+  });
+}
+
+/* ================= 读数面板 ================= */
+const RO={
+  1:[['外界压力','hPa'],['ΔR/R','%'],['电桥 Vout','mV'],['adc_P 原始码',''],['adc_T 原始码',''],['t_fine',''],['温度 T','°C'],['补偿后 P','Pa'],['未补偿 P','Pa']],
+  2:[['原始气压','Pa'],['气压','hPa'],['芯片温度','°C'],['计算高度','m'],['真实高度','m'],['误差','m'],['设定 p₀','hPa'],['实际海平面气压','hPa']],
+  3:[['真实','m'],['原始','m'],['滤波','m'],['融合','m'],['原始误差RMS','m'],['滤波误差RMS','m'],['融合误差RMS','m'],['滤波滞后','s'],['芯片温度','°C'],['天气时间','']],
+  4:[['实际楼层','楼'],['检测楼层','楼'],['Δh（滤波）','m'],['Δp','Pa'],['原始误差 σ','m'],['滤波后误差 σ','m'],['判决余量','σ']]
+};
+let roEls=[];
+function buildRO(){
+  const box=$('#readouts');box.innerHTML='';roEls=[];
+  for(const [k,u] of RO[view]){const d=document.createElement('div');d.className='ro';d.innerHTML='<div class="k"></div><div class="v"><span>--</span><span class="u"></span></div>';d.querySelector('.k').textContent=k;d.querySelector('.u').textContent=u;box.appendChild(d);roEls.push({v:d.querySelector('.v span'),u:d.querySelector('.u')});}
+}
+function roVals(){
+  const r=S.ready;
+  if(view===1){const d=V1.last||v1calc();return [P.v1p.toFixed(0),(d.dr*100).toFixed(3),(d.vout*1000).toFixed(2),String(d.adcP),String(d.adcT),d.tf.toFixed(0),(d.tf/5120).toFixed(2),d.Pc.toFixed(1),d.Pu.toFixed(1)];}
+  if(view===2)return [r?S.pMeas.toFixed(1):'--',r?(S.pMeas/100).toFixed(2):'--',r?S.Tm.toFixed(2):'--',r?S.hRaw.toFixed(2):'--',W.h.toFixed(2),r?sgn(S.hRaw-W.h,2):'--',(P.p0Set/100).toFixed(2),(W.p0Act/100).toFixed(2)];
+  if(view===3){
+    const e1=rmsOf(j=>relB(H.hr[j])-relT(H.ht[j]),5), e2=rmsOf(j=>relB(filtJ(j))-relT(H.ht[j]),5), e3=rmsOf(j=>relB(H.hf[j])-relT(H.ht[j]),5);
+    const lag=P.filterType==='ema'?DT*(1-P.alpha)/P.alpha:(P.maN-1)/2*DT;
+    const wt=W.weatherT, wts='+'+Math.floor(wt/3600)+'h'+String(Math.floor(wt%3600/60)).padStart(2,'0')+'m';
+    return [relT(W.h).toFixed(2),r?relB(S.hRaw).toFixed(2):'--',r?relB(curFilt()).toFixed(2):'--',P.fusion&&r?relB(S.fh).toFixed(2):'关',fx(e1,2),fx(e2,2),P.fusion?fx(e3,2):'关',lag.toFixed(2),W.Tdie.toFixed(1),wts];
+  }
+  const ok=r&&!ZF.pend, tf=Math.round(W.h/3);
+  const sr=rmsOf(j=>H.hr[j]-ZF.hb-H.ht[j],3), sf=rmsOf(j=>H.hfl[j]-ZF.hb-H.ht[j],3);
+  return [Math.abs(W.h-tf*3)>0.15?'楼梯':String(tf+1),ok?String(detFloor(S.floor)):'--',ok?(S.floor-ZF.hb).toFixed(2):'--',ok?sgn(pAt(S.floor,P.p0Set)-pAt(ZF.hb,P.p0Set),1):'--',fx(sr,2),fx(sf,2),ok&&isFinite(sf)?(1.5/Math.max(sf,1e-3)).toFixed(0):'--'];
+}
+function updRO(){const v=roVals();for(let i=0;i<roEls.length;i++){if(roEls[i].v.textContent!==v[i])roEls[i].v.textContent=v[i];}}
+
+/* ================= 运行逻辑条 ================= */
+const STEPS=[
+  ['上电',()=>'VDD 上电 → 芯片上电复位（也可写寄存器 0xE0 = 0xB6 软复位），等待约 2 ms'],
+  ['I²C 读芯片 ID',()=>'I²C 地址 0x76（SDO 接 GND）或 0x77（SDO 接 VDDIO）；读寄存器 0xD0 → 返回 0x58 即为 BMP280 ✓'],
+  ['读出厂校准系数',()=>'从 0x88–0x9F 读 24 字节：dig_T1..T3、dig_P1..P9（每颗芯片唯一，开机读一次保存）'],
+  ['配置过采样/IIR/模式',()=>'写 0xF5 config：待机时间 t_sb、IIR 滤波系数；写 0xF4 ctrl_meas：osrs_t、osrs_p 过采样，mode = 11 正常模式'],
+  ['周期测量',()=>'正常模式：芯片自动“测量 → 待机 t_sb → 测量 …”循环；本仿真按 50 Hz 采样'],
+  ['读 20 bit 原始 P/T',()=>'从 0xF7 起连读 6 字节（press_msb/lsb/xlsb、temp_msb/lsb/xlsb）拼成 20 bit：adc_P = '+(S.ready?S.adcP:'--')+'，adc_T = '+(S.ready?S.adcT:'--')],
+  ['先算温度 t_fine',()=>'adc_T + dig_T1..T3 → t_fine = '+(S.ready?S.tf.toFixed(0):'--')+'，T = '+(S.ready?S.Tm.toFixed(2):'--')+' °C'],
+  ['再算补偿气压',()=>'adc_P + t_fine + dig_P1..P9 → P = '+(S.ready?S.pMeas.toFixed(2):'--')+' Pa'+(P.tempComp?'':'（注意：③ 中温度补偿已关闭！）')],
+  ['换算高度',()=>'h = 44330·[1 − (P/p₀)^(1/5.255)] = '+(S.ready?S.hRaw.toFixed(2):'--')+' m（p₀ = '+(P.p0Set/100).toFixed(2)+' hPa）'],
+  ['滤波 / 融合',()=>(P.filterType==='ema'?'一阶低通':'滑动平均')+' → '+(S.ready?curFilt().toFixed(2):'--')+' m'+(P.fusion?'；融合加速度计 → '+S.fh.toFixed(2)+' m':'')]
+];
+const chipEls=[];let pin=null;
+(function buildChips(){
+  const c=$('#chips');
+  STEPS.forEach((s,i)=>{
+    if(i){const a=document.createElement('span');a.className='arr';a.textContent=(i===4)?'⇒':'→';c.appendChild(a);}
+    const b=document.createElement('span');b.className='chip'+(i<4?' boot':'');b.textContent=s[0];b.title='点击查看说明';
+    b.addEventListener('click',()=>{pin={i,until:performance.now()+6000};});c.appendChild(b);chipEls.push(b);
+  });
+  const a=document.createElement('span');a.className='arr';a.textContent='↻ 循环';c.appendChild(a);
+})();
+function updStrip(){
+  let act;
+  if(W.boot<BOOT_T)act=Math.min(3,Math.floor(W.boot/(BOOT_T/4)));
+  else act=4+Math.floor(W.t/0.45)%6;
+  chipEls.forEach((el,i)=>{el.classList.toggle('act',i===act);el.classList.toggle('done',W.boot>=BOOT_T?i<4:i<act);});
+  const di=(pin&&performance.now()<pin.until)?pin.i:act;
+  const t=(di===pin?.i&&pin&&performance.now()<pin.until?'【'+STEPS[di][0]+'】':'')+STEPS[di][1]();
+  const el=$('#stripDetail');if(el.textContent!==t)el.textContent=t;
+}
+
+/* ================= 讲解要点 ================= */
+const NOTES={
+ 1:{t:'① 传感原理',pts:[
+  '绝压型 MEMS 传感器：硅膜片下方是<b>密封的真空参考腔</b>，所以测得的是绝对压力（相对真空）。',
+  '压力把膜片压弯（实际仅亚微米级，图中放大）：膜片<b>边缘上表面受拉、中心受压</b>；压阻效应 <span class="f">ΔR/R = π·σ</span> 让电阻随应力变化。',
+  '4 个压阻接成惠斯通全桥，<b>两增两减</b>：<span class="f">Vout = Vs·ΔR/R</span>，是单个电阻（1/4 桥）的 4 倍；四个电阻相同的温度漂移相互抵消。',
+  '输出只有几十 mV，经放大后由 ADC 变成 <b>20 bit 原始码</b>；原始码与温度强相关，不能直接当气压用。',
+  '每颗芯片出厂标定校准系数（BMP280：dig_T1..T3、dig_P1..P9），开机读一次；运行时<b>先用 adc_T 算 t_fine，再用 t_fine 补偿气压</b>。',
+  '另一类是电容式（如 DPS310）：膜片作电容极板，压力改变间隙从而改变电容。'],
+  sc:[
+  ['点「海平面 1013 hPa」，指着剖面图','上方分子较密，膜片向真空腔弯曲','膜片两侧压差 = 外界绝对压力'],
+  ['点「扫描量程」或把压力从 1100 拖到 300 hPa','膜片回弹、电阻颜色变淡、Vout 与 adc_P 随之变化，右下直线上的点移动','电桥输出与压力成正比（线性）'],
+  ['指着俯视图和电桥','R1/R3 增大、R2/R4 减小，Vout 为正','两增两减构成全桥，灵敏度最大'],
+  ['压力保持 1013 hPa，把「芯片温度」拖到 45 °C','adc_P 原始码明显变化，补偿后 P 仍 ≈ 101300 Pa，“未补偿”偏差约 3000 Pa','温度补偿必不可少：先算温度，再算气压'],
+  ['点「珠峰 8849 m」','约 314 hPa，仍在 300–1100 hPa 量程内','量程覆盖从珠峰顶到海平面以下']]},
+ 2:{t:'② 气压与高度',pts:[
+  '气压 = 头顶上方整根空气柱的重量 ÷ 面积。上升 Δh，头顶少了 ρ·g·Δh 的空气：<span class="f">dp/dh = −ρg ≈ −12 Pa/m（≈ −0.12 hPa/m）</span>。',
+  '空气可压缩，越高越稀，所以 p(h) 是近似指数下降的曲线；标准大气测高公式 <span class="f">h = 44330·[1 − (p/p₀)^(1/5.255)]</span>。',
+  '0–500 m 内曲线几乎是直线，“每米 12 Pa、每 hPa 8.3 m”的估算很实用；500 m 处线性近似约差 12 m。',
+  '公式里的 <b>p₀ 是海平面参考气压</b>，随天气变化（可差 ±20 hPa 以上）。p₀ 设错 1 hPa，绝对高度约差 8.3 m（航空上叫 QNH 设定）。',
+  'BMP280 分辨率约 0.16 Pa（≈ 1.3 cm），但真正限制精度的是噪声、温漂和天气漂移（见 ③）。'],
+  sc:[
+  ['在左图把无人机从 0 拖到 500 m','分子变稀、刻度气压变小、右图当前点沿曲线移动','越高气压越低'],
+  ['对比右图左右两半','全程是弯曲的，0–500 m 内几乎是直线','近地面可用 12 Pa/m 线性估算'],
+  ['点「电梯（0↔90 m）」','上升 90 m，气压下降约 1080 Pa（≈ 10.8 hPa）','用气压读数即可反推高度'],
+  ['把 p₀ 从 1013.25 拖到 1010 hPa','「误差」变为约 −27 m','绝对高度依赖正确的 p₀'],
+  ['点「p₀ ← 实际海平面气压」','误差回到噪声水平（约 ±0.2 m）','这就是“输入 QNH”'],
+  ['点「爬楼梯（每层 3 m）」','每上一层气压约降 36 Pa','为 ④ 楼层检测做铺垫']]},
+ 3:{t:'③ 误差与滤波',pts:[
+  '噪声：BMP280 高分辨率模式约 1–3 Pa RMS（≈ 0.1–0.25 m）。滤波降噪但带来滞后：低通 <span class="f">τ ≈ Δt(1−α)/α</span>，滑动平均滞后 <span class="f">≈ (N−1)/2·Δt</span>。BMP280 内部 IIR 滤波本质也是一阶低通。',
+  '温度：未补偿的原始码随温度变化极大（按手册示例系数推算约 150 Pa/°C ≈ 12 m/°C）；补偿后残余约 1 Pa/°C 量级。',
+  '天气：海平面气压一小时可变 1 hPa 以上 → 静止传感器的“高度”每小时漂约 8 m。<b>相对高度（短时间内的高度差）可靠；绝对高度必须知道当时当地的 p₀（QNH）</b>。',
+  '气流：开关门、空调、无人机桨下洗、风吹开孔会造成几 Pa 到几十 Pa 的尖峰 → 外壳开孔要防风，滤波要抗尖峰。',
+  '融合加速度计：加速度计反应快但积分会漂；气压计不漂但慢且噪声大。<b>互补滤波：低频信气压，高频信加速度</b>，同时估计加速度计偏置。'],
+  sc:[
+  ['点「电梯」，滤波保持 α = 0.1','红色原始曲线毛刺约 ±0.5 m，蓝色平滑地跟随绿色真实值','滤波能降噪'],
+  ['把 α 拉到 0.01（或改滑动平均，N = 150）','蓝线更平滑但明显落后于绿线，误差图出现大的滞后误差','平滑与滞后不可兼得'],
+  ['打开「融合加速度计」','紫线既平滑又几乎不滞后，融合误差 RMS 最小','多传感器融合取长补短'],
+  ['关闭温度补偿，把 ΔT 设为 +5 °C','十几秒内高度漂走几十米（随芯片温度慢慢上升）','必须先算温度再补偿气压（演示后恢复补偿）'],
+  ['点「静止」→「归零」，天气漂移 +2 hPa/h，时间加速 ×600','静止的传感器相对高度每秒漂约 2.8 m（相当于每 10 分钟 2.8 m）','相对高度只在短时间可靠，长时间要重新校准或用参考站'],
+  ['风扰设 20 Pa，再点「关门冲击」','原始高度出现数米尖峰，滤波后变小但仍可见','安装位置与防风同样重要']]},
+ 4:{t:'④ 楼层检测',pts:[
+  '层高约 3 m → 每层气压差约 36 Pa。检测公式 <span class="f">楼层 = 1 + round(Δh / 3 m)</span>，Δh 是相对 1 楼的高度。',
+  '判决边界在两层之间（楼层线 ±1.5 m）：只要滤波后误差远小于 1.5 m 就不会判错。',
+  '原始噪声 σ ≈ 6 Pa（≈ 0.5 m）看似不小，但 τ = 1 s 的低通把它降到约 0.05 m，余量 30σ 左右。',
+  '走楼梯途中 Δh 连续变化，检测楼层在两层中间跳变，属正常现象。',
+  '天气漂移 1 hPa/h ≈ 8 m/h ≈ 每小时近 3 层！需要在已知楼层（门禁、电梯口）重新校准，或用楼内参考气压计做差分。',
+  '实际楼宇还有空调正压、电梯井“烟囱效应”等几 Pa 的局部偏差。'],
+  sc:[
+  ['进入本页（自动在 1 楼校准），点三次「上一层」','人沿楼梯走，检测楼层跟着变化','Δh / 3 m 取整即楼层'],
+  ['点「噪声 6 Pa（≈ ±0.5 m）」','红色原始点抖动约 ±0.5 m，蓝色滤波值稳在楼层线附近、远离黄色虚线','滤波后足以区分楼层'],
+  ['把「楼层滤波 τ」调到 0','红/蓝重合，检测楼层偶尔跳错一层','需要滤波'],
+  ['τ 恢复 1 s，打开「随机走动」','检测楼层基本与实际一致，只在走楼梯过程中稍有滞后','实时楼层定位可行'],
+  ['天气漂移 +3 hPa/h，时间加速 ×600','十几秒后检测楼层整体偏离','长期使用需重新校准'],
+  ['点「已知楼层校准」','检测楼层恢复正确','“用已知参考点修正漂移”是导航的通用思路']]}
+};
+function buildNotes(){
+  const n=NOTES[view];
+  let s='<h2><span>讲解要点 · '+n.t+'</span><button id="btnNotesClose">关闭</button></h2><h3>要点</h3><ul>';
+  for(const p of n.pts)s+='<li>'+p+'</li>';
+  s+='</ul><h3>演示脚本（建议顺序）</h3><ol>';
+  n.sc.forEach((x,i)=>{s+='<li><b>第'+(i+1)+'步：</b>'+x[0]+'<br><span class="look">看：</span>'+x[1]+'<br><span class="mean">说明：</span>'+x[2]+'</li>';});
+  s+='</ol><h3>运行逻辑（BMP280 示例）</h3><div class="hint">上电 → I²C 读芯片 ID（0xD0 = 0x58）→ 读出厂校准系数 → 配置过采样/IIR/模式 → 周期测量 → 读 20 bit 原始 P/T → 先算温度（t_fine）再算补偿气压 → 换算高度 → 滤波/融合。寄存器细节以数据手册为准。</div>';
+  $('#notes').innerHTML=s;
+  $('#btnNotesClose').addEventListener('click',()=>$('#notes').classList.remove('open'));
+}
+
+/* ================= UI 绑定 ================= */
+function syncUI(){
+  $$('input[data-p]').forEach(el=>{const k=+(el.dataset.k||1);el.value=P[el.dataset.p]/k;});
+  $$('[data-pv]').forEach(el=>{el.textContent=FMT[el.dataset.pv](P[el.dataset.pv]);});
+  $$('[data-t]').forEach(el=>el.classList.toggle('on',!!P[el.dataset.t]));
+  $$('.seg[data-p]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(P[sg.dataset.p])===b.dataset.v)));
+  $$('.ctl[data-for]').forEach(el=>el.classList.toggle('dim',el.dataset.for!==P.filterType));
+  $('#btnSweep').classList.toggle('on',V1.sweep);
+}
+function markScn(){$$('[data-scn]').forEach(b=>b.classList.toggle('on',b.dataset.scn===W.scn));}
+$$('input[data-p]').forEach(el=>el.addEventListener('input',()=>{const k=+(el.dataset.k||1);P[el.dataset.p]=+el.value*k;if(el.dataset.p==='v1p')V1.sweep=false;syncUI();}));
+$$('[data-t]').forEach(b=>b.addEventListener('click',()=>{P[b.dataset.t]=!P[b.dataset.t];syncUI();}));
+$$('.seg[data-p]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;P[sg.dataset.p]=isNaN(+v)?v:+v;syncUI();})));
+$$('[data-scn]').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.scn;if(s==='manual')setManual(W.h);else startScn(s);}));
+$$('[data-v1]').forEach(b=>b.addEventListener('click',()=>{const m={sea:0,lhasa:3650,everest:8849}[b.dataset.v1];P.v1p=Math.round(pAt(m,P0STD)/100);V1.sweep=false;syncUI();}));
+$('#btnSweep').addEventListener('click',()=>{V1.sweep=!V1.sweep;syncUI();});
+let hDragging=false;const hs=$('#hSlider');
+hs.addEventListener('pointerdown',()=>{hDragging=true;});window.addEventListener('pointerup',()=>{hDragging=false;});
+hs.addEventListener('input',()=>{setManual(+hs.value);});
+$('#btnQNH').addEventListener('click',()=>{P.p0Set=W.p0Act;syncUI();});
+$('#btnStd').addEventListener('click',()=>{P.p0Set=P0STD;syncUI();});
+$('#btnDoor').addEventListener('click',()=>{W.pulse+=35;});
+$('#btnZero').addEventListener('click',()=>{if(H.n<5)return;const k0=Math.max(0,H.n-50);let sb=0,st=0,n=0;for(let k=k0;k<H.n;k++){const j=hidx(k);sb+=H.hr[j];st+=H.ht[j];n++;}Object.assign(Z3,{on:true,hb:sb/n,ht:st/n});delete chartRanges.v3main;delete chartRanges.v3err;});
+$('#btnUnzero').addEventListener('click',()=>{Z3.on=false;delete chartRanges.v3main;delete chartRanges.v3err;});
+$('#btnUp').addEventListener('click',()=>{enterFloors();goFloor(Math.round(W.target/3)+2);});
+$('#btnDown').addEventListener('click',()=>{enterFloors();goFloor(Math.round(W.target/3));});
+$('#btnGo').addEventListener('click',()=>goFloor(P.goFloor));
+$('#btnCal').addEventListener('click',()=>{enterFloors();calibFloor();});
+$('#btnN6').addEventListener('click',()=>{P.noisePa=6;syncUI();});
+$('#btnN25').addEventListener('click',()=>{P.noisePa=2.5;syncUI();});
+function setPause(p){paused=p;$('#btnPause').textContent=paused?'继续（空格）':'暂停（空格）';$('#btnPause').classList.toggle('on',paused);}
+$('#btnPause').addEventListener('click',()=>setPause(!paused));
+$('#btnReset').addEventListener('click',()=>{resetAll();});
+$('#btnNotes').addEventListener('click',()=>$('#notes').classList.toggle('open'));
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)b.blur();});
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)setPause(!paused);return;}
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.type!=='range')return;
+  if(e.key>='1'&&e.key<='4')setView(+e.key);
+  else if(e.key==='h'||e.key==='H')$('#notes').classList.toggle('open');
+  else if(e.key==='Escape')$('#notes').classList.remove('open');
+});
+window.addEventListener('keyup',e=>{if(e.code==='Space')e.preventDefault();});
+$$('.tab').forEach(b=>b.addEventListener('click',()=>setView(+b.dataset.tab)));
+function setView(v){
+  view=v;
+  $$('.tab').forEach(b=>b.classList.toggle('act',+b.dataset.tab===v));
+  $$('.ctlset').forEach(c=>c.classList.toggle('act',+c.dataset.view===v));
+  if(v===4)enterFloors();
+  buildRO();buildNotes();syncUI();markScn();
+  CL.cv.style.cursor=v===2?'ns-resize':'default';
+}
+// 视图 ② 拖动载体
+let dragging=false;
+function dragTo(e){if(!V2map)return;const r=CL.cv.getBoundingClientRect();const y=e.clientY-r.top;const m=(V2map.bot-y)/(V2map.bot-V2map.top)*V2map.vm;setManual(clamp(m,0,500));}
+CL.cv.addEventListener('pointerdown',e=>{if(view!==2||!V2map)return;const r=CL.cv.getBoundingClientRect();const x=e.clientX-r.left;if(x<V2map.colX0-40||x>V2map.colX1)return;if(W.scn!=='manual')setManual(W.h);dragging=true;CL.cv.setPointerCapture(e.pointerId);dragTo(e);});
+CL.cv.addEventListener('pointermove',e=>{if(dragging)dragTo(e);});
+CL.cv.addEventListener('pointerup',()=>{dragging=false;});
+CL.cv.addEventListener('pointercancel',()=>{dragging=false;});
+
+/* ================= 主循环（固定步长 + 累加器） ================= */
+let last=performance.now(), acc=0, uiT=0;
+function frame(now){
+  const dtR=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;
+  if(!paused){acc+=dtR;let n=0;while(acc>=DT&&n<20){step(DT);acc-=DT;n++;}if(n>=20)acc=0;animT+=dtR;}
+  W.viewMax+=(W.viewTarget-W.viewMax)*Math.min(1,dtR*4);
+  resizeAll();
+  try{
+    if(view===1){drawV1L(CL);drawV1R(CR);}
+    else if(view===2){drawV2L(CL);drawV2R(CR);}
+    else if(view===3){drawV3L(CL);drawV3R(CR);}
+    else {drawV4L(CL);drawV4R(CR);}
+  }catch(err){console.error(err);}
+  uiT+=dtR;
+  if(uiT>0.1){uiT=0;updRO();updStrip();
+    if(!hDragging){hs.value=String(Math.round(W.scn==='manual'?W.target:W.h));}
+    $('#hSliderV').textContent=(W.scn==='manual'?W.target:W.h).toFixed(0)+' m';
+    if(V1.sweep&&view===1)syncUI();
+  }
+  requestAnimationFrame(frame);
+}
+resetAll();
+setView(2);
+resizeAll();
+requestAnimationFrame(frame);
+})();
+</script>
+<!--DEVINFO-START-->
+<style id="devinfo-style">
+.di-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:1000}
+.di-mask.open{opacity:1;pointer-events:auto}
+.di-drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,94vw);background:var(--panel,#182029);color:var(--text,#e6edf3);border-left:1px solid var(--border,#2a3542);box-shadow:-12px 0 30px rgba(0,0,0,.55);transform:translateX(103%);transition:transform .25s;z-index:1001;display:flex;flex-direction:column;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:14px;line-height:1.7}
+.di-drawer.open{transform:none}
+.di-head{display:flex;align-items:flex-start;gap:12px;padding:14px 18px 8px;border-bottom:1px solid var(--border,#2a3542)}
+.di-head h2{margin:0;font-size:18px;line-height:1.4}
+.di-head .di-sub{color:var(--muted,#8b98a5);font-size:13px}
+.di-head .di-x{margin-left:auto;flex:none;background:transparent;color:var(--text,#e6edf3);border:1px solid var(--border,#2a3542);border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}
+.di-head .di-x:hover{border-color:var(--c1,#4ea1ff);color:var(--c1,#4ea1ff)}
+.di-tabs{display:flex;gap:6px;padding:10px 18px;border-bottom:1px solid var(--border,#2a3542)}
+.di-tabs button{flex:1;background:var(--bg,#0f1419);color:var(--muted,#8b98a5);border:1px solid var(--border,#2a3542);border-radius:6px;padding:6px 0;cursor:pointer;font:inherit;font-size:14px}
+.di-tabs button b{font-family:Consolas,monospace;font-weight:400;opacity:.7;margin-right:4px}
+.di-tabs button:hover{color:var(--text,#e6edf3)}
+.di-tabs button.on{background:var(--c1,#4ea1ff);border-color:var(--c1,#4ea1ff);color:#0f1419;font-weight:600}
+.di-body{flex:1;overflow-y:auto;padding:12px 18px 18px}
+.di-sec{display:none}.di-sec.on{display:block}
+.di-sec h4{margin:14px 0 6px;font-size:14.5px;color:var(--c1,#4ea1ff)}
+.di-sec h4:first-child{margin-top:2px}
+.di-sec ul,.di-sec ol{margin:6px 0;padding-left:22px}
+.di-sec li{margin:3px 0}
+.di-sec code{font-family:Consolas,monospace;background:var(--bg,#0f1419);border:1px solid var(--border,#2a3542);border-radius:4px;padding:0 4px;font-size:12.5px}
+.di-sec small{color:var(--muted,#8b98a5);font-size:11.5px}
+.di-kv,.di-t{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:13.5px}
+.di-kv th{width:96px;text-align:left;vertical-align:top;color:var(--muted,#8b98a5);font-weight:400;padding:6px 8px 6px 0;border-bottom:1px solid var(--border,#2a3542);white-space:nowrap}
+.di-kv td{padding:6px 0;border-bottom:1px solid var(--border,#2a3542)}
+.di-t th{text-align:left;color:var(--muted,#8b98a5);font-weight:400;padding:5px 8px;border-bottom:1px solid var(--border,#2a3542);white-space:nowrap}
+.di-t td{padding:5px 8px;border-bottom:1px solid var(--border,#2a3542);vertical-align:top}
+.di-t tbody tr:nth-child(odd) td{background:rgba(255,255,255,.025)}
+.di-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.di-b{display:inline-block;text-align:center;border:1px solid var(--border,#2a3542);background:var(--bg,#0f1419);border-radius:6px;padding:4px 10px;font-size:13px;line-height:1.35}
+.di-b.hl{border-color:var(--c1,#4ea1ff);background:rgba(78,161,255,.12)}
+.di-ar{color:var(--muted,#8b98a5);font-style:normal}
+.di-steps li::marker{color:var(--c1,#4ea1ff);font-weight:600}
+.di-f{font-family:Consolas,"Cambria Math",monospace;background:var(--bg,#0f1419);border-left:3px solid var(--c1,#4ea1ff);padding:6px 12px;margin:8px 0;border-radius:0 6px 6px 0}
+.di-note{color:var(--muted,#8b98a5);font-size:12.5px;margin:8px 0 0}
+.di-foot{padding:6px 18px;border-top:1px solid var(--border,#2a3542);color:var(--muted,#8b98a5);font-size:12px}
+</style>
+
+<script>
+(function(){
+  var D = {"chip": "BMP280", "sub": "数字绝对压力传感器（示例型号，本项目尚未选型）", "model": "<table class=\"di-kv\"><tr><th>型号<\/th><td><b>BMP280<\/b>（示例；项目尚未最终选型）<\/td><\/tr><tr><th>厂商<\/th><td>Bosch Sensortec<\/td><\/tr><tr><th>类型<\/th><td>压阻式 MEMS 数字绝对压力传感器 + 温度传感器，BMP180 的后继型号<\/td><\/tr><tr><th>封装<\/th><td>8 脚金属盖 LGA，2.0 × 2.5 × 0.95 mm，盖上有通气孔<\/td><\/tr><tr><th>接口<\/th><td>I²C（最高 3.4 MHz，地址 <code>0x76<\/code> / <code>0x77<\/code> 由 SDO 决定）或 SPI（3 / 4 线，最高 10 MHz）<\/td><\/tr><tr><th>芯片 ID<\/th><td>寄存器 0xD0 = <code>0x58<\/code><\/td><\/tr><tr><th>同类型号<\/th><td>BME280（加湿度，ID 0x60）、BMP388 / BMP390 / BMP581（噪声更低）、SPL06-001、MS5611、DPS310<\/td><\/tr><\/table><p class=\"di-note\">BMP280 和 BME280 外观几乎一样，到货先读芯片 ID 区分。<\/p><h4>资料来源（已核对）<\/h4><ul><li>Bosch Sensortec 数据手册 BST-BMP280-DS001-26（Rev 1.26，2021-10），bosch-sensortec.com 官网下载<\/li><\/ul>", "struct": "<h4>芯片内部<\/h4><div class=\"di-flow\"><span class=\"di-b\">硅膜片 + 真空腔<br><small>压敏电阻电桥<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">前端放大<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">20 位 ADC<br><small>过采样 ≤ ×16<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">IIR 滤波<br><small>系数 2–16<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b hl\">数据寄存器<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">I²C / SPI<\/span><\/div><div class=\"di-flow\"><span class=\"di-b\">温度传感器<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">20 位 ADC<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b hl\">数据寄存器<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">主机做温度 / 压力补偿<\/span><\/div><ul><li><b>压力敏感元件<\/b>：硅膜片下是密封真空腔，膜片边缘的压敏电阻接成惠斯通电桥。<\/li><li><b>温度传感器<\/b>：压阻随温度变化很大，温度用于补偿压力。<\/li><li><b>NVM<\/b>：出厂写入 12 个补偿系数 dig_T1–T3、dig_P1–P9，位于 0x88–0x9F（校准区 calib00–25 为 0x88–0xA1），用户不能改写。<\/li><li><b>数字层<\/b>：过采样、片内 IIR 滤波、正常 / 强制 / 睡眠三种模式；补偿计算在主机端完成。<\/li><li><b>金属盖通气孔<\/b>：外界空气由此进入，不能堵住；其位置也用来尽量减少光照对芯片的影响。<\/li><\/ul>", "principle": "<ul><li><b>压阻效应<\/b>：气压压弯膜片，两个电阻变大、两个变小，电桥输出 ∝ 压力；参考腔为真空，所以测的是绝对压力。<\/li><li><b>温度补偿<\/b>：先由原始温度算出 t_fine，再用 t_fine 和 9 个压力系数算出补偿后的气压（Pa）。<\/li><li><b>测高<\/b>：h = 44330·[1 − (p/p₀)^(1/5.255)]；近地面约 −12 Pa/m。<\/li><li><b>相对 vs 绝对<\/b>：相对高度（以开机为零）可靠；绝对海拔需要当天 QNH，否则受天气影响几十米。<\/li><\/ul><p class=\"di-note\">详见《Demo文档/04_气压计.pdf》。<\/p>", "params": "<table class=\"di-t\"><thead><tr><th>参数<\/th><th>手册值<\/th><th>说明<\/th><\/tr><\/thead><tbody><tr><td>压力范围<\/td><td>300–1100 hPa<\/td><td>约海拔 +9000 m 到 −500 m<\/td><\/tr><tr><td>相对精度<\/td><td>±0.12 hPa（约 ±1 m）<\/td><td>700–900 hPa、25–40 °C、VDD 3.3 V<\/td><\/tr><tr><td>绝对精度<\/td><td>±1.0 hPa（300–1100 hPa、0–65 °C）；−20–0 °C 时 ±1.7 hPa<\/td><td><\/td><\/tr><tr><td>温度系数 TCO<\/td><td>±1.5 Pa/K（约 12.6 cm/K）<\/td><td>900 hPa、25–40 °C<\/td><\/tr><tr><td>压力噪声<\/td><td>超高分辨率全带宽 1.3 Pa（11 cm）；最低带宽 0.2 Pa（1.7 cm）<\/td><td><\/td><\/tr><tr><td>输出分辨率<\/td><td>压力 0.16 Pa，温度 0.01 °C<\/td><td>超高分辨率模式<\/td><\/tr><tr><td>温度精度<\/td><td>±0.5 °C（25 °C）；±1.0 °C（0–65 °C）<\/td><td><\/td><\/tr><tr><td>测量速率<\/td><td>最高 157 Hz<\/td><td>过采样 ×1 时<\/td><\/tr><tr><td>电流<\/td><td>1 Hz 约 2.7 µA；睡眠 0.1 µA；测量峰值 720 µA<\/td><td><\/td><\/tr><tr><td>启动时间<\/td><td>2 ms<\/td><td>上电到可通信<\/td><\/tr><tr><td>供电<\/td><td>VDD 1.71–3.6 V，VDDIO 1.2–3.6 V<\/td><td><\/td><\/tr><tr><td>工作温度<\/td><td>−40 ~ +85 °C<\/td><td><\/td><\/tr><\/tbody><\/table><h4>主要寄存器<\/h4><table class=\"di-t\"><thead><tr><th>地址<\/th><th>内容<\/th><\/tr><\/thead><tbody><tr><td>0x88–0x9F<\/td><td>补偿系数 dig_T1–T3、dig_P1–P9（只读一次）<\/td><\/tr><tr><td>0xD0<\/td><td>芯片 ID，0x58<\/td><\/tr><tr><td>0xE0<\/td><td>软复位，写 0xB6（写其他值无效）<\/td><\/tr><tr><td>0xF3<\/td><td>状态：measuring、im_update<\/td><\/tr><tr><td>0xF4<\/td><td>ctrl_meas：osrs_t[7:5]、osrs_p[4:2]、mode[1:0]<\/td><\/tr><tr><td>0xF5<\/td><td>config：t_sb[7:5]、filter[4:2]、spi3w_en[0]<\/td><\/tr><tr><td>0xF7–0xFC<\/td><td>压力 msb / lsb / xlsb、温度 msb / lsb / xlsb<\/td><\/tr><\/tbody><\/table><p class=\"di-note\">已对照 BST-BMP280-DS001-26 核对。Demo 文档 PDF 中相对精度条件写作「950–1050 hPa、25 °C」，那是 2012 年初步资料的写法，以正式数据手册为准。<\/p>", "usage": "<h4>接线（I²C）<\/h4><table class=\"di-t\"><thead><tr><th>BMP280<\/th><th>MCU<\/th><th>备注<\/th><\/tr><\/thead><tbody><tr><td>SDA / SCL<\/td><td>I²C 数据 / 时钟<\/td><td>需上拉；可与磁力计共用总线<\/td><\/tr><tr><td>SDO<\/td><td>GND → 0x76；VDDIO → 0x77<\/td><td>决定 I²C 地址<\/td><\/tr><tr><td>CSB<\/td><td>VDDIO<\/td><td>接高电平选择 I²C 模式<\/td><\/tr><tr><td>VDD / VDDIO / GND<\/td><td>3.3 V / 3.3 V / GND<\/td><td><\/td><\/tr><\/tbody><\/table><h4>初始化与读数<\/h4><ol class=\"di-steps\"><li>上电等 2 ms；需要时写 0xE0 = <code>0xB6<\/code> 软复位。读 0xD0 确认为 <code>0x58<\/code>。<\/li><li>读 0x88–0x9F 共 24 字节，得到 dig_T1–T3、dig_P1–P9（每个 16 位，低字节在前，注意有符号 / 无符号）。<\/li><li>写 0xF5 = <code>0x10<\/code>（IIR 系数 16，待机 0.5 ms）。<\/li><li>写 0xF4 = <code>0x57<\/code>（温度 ×2、压力 ×16、正常模式）。这是手册推荐的「室内导航」配置，输出约 26.3 Hz。<\/li><li><b>一次性<\/b>连续读 0xF7–0xFC 共 6 字节，保证压力和温度来自同一次测量。<\/li><li>先算温度得 t_fine，再算补偿气压（Pa）；最后换算高度、滤波或与加速度计融合。工程上推荐用 Bosch 官方驱动（BMP2_SensorAPI）的整数版补偿。<\/li><\/ol><h4>注意事项<\/h4><ul><li>开机时把当前气压设为 p₀，做相对高度最可靠。<\/li><li>手册提醒：工作时芯片对光敏感（硅的光电流），避免强光照射；不要让液体直接接触器件。<\/li><li>避开气流（风扇、螺旋桨下洗）：可盖防风海绵，但不要堵死通气孔；远离发热元件，测量前等待热平衡。<\/li><\/ul>"};
+  var TABS = [["model", "型号"], ["struct", "结构"], ["principle", "原理"], ["params", "参数"], ["usage", "使用"]];
+  var mask = document.createElement('div'); mask.className = 'di-mask';
+  var dr = document.createElement('aside'); dr.className = 'di-drawer'; dr.setAttribute('aria-label','器件资料');
+  var tabsHtml = TABS.map(function(t,i){return '<button data-k="'+t[0]+'"><b>'+(i+1)+'</b>'+t[1]+'</button>';}).join('');
+  var secHtml = TABS.map(function(t){return '<section class="di-sec" data-k="'+t[0]+'">'+D[t[0]]+'</section>';}).join('');
+  dr.innerHTML = '<div class="di-head"><div><h2>器件资料 · '+D.chip+'</h2><div class="di-sub">'+D.sub+'</div></div><button class="di-x" title="Esc">收起 ✕</button></div>'
+    + '<div class="di-tabs">'+tabsHtml+'</div><div class="di-body">'+secHtml+'</div>'
+    + '<div class="di-foot">快捷键：I 打开 / 关闭 · 1–5 切换标签 · Esc 关闭　|　参数为典型值，以数据手册为准</div>';
+  document.body.appendChild(mask); document.body.appendChild(dr);
+  function show(k){
+    dr.querySelectorAll('.di-tabs button').forEach(function(b){b.classList.toggle('on', b.getAttribute('data-k')===k);});
+    dr.querySelectorAll('.di-sec').forEach(function(s){s.classList.toggle('on', s.getAttribute('data-k')===k);});
+    dr.querySelector('.di-body').scrollTop = 0;
+  }
+  function isOpen(){return dr.classList.contains('open');}
+  function toggle(v){ var o = (v===undefined) ? !isOpen() : v; dr.classList.toggle('open', o); mask.classList.toggle('open', o); }
+  show('model');
+  dr.querySelectorAll('.di-tabs button').forEach(function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-k')); }); });
+  dr.querySelector('.di-x').addEventListener('click', function(){ toggle(false); });
+  mask.addEventListener('click', function(){ toggle(false); });
+  // 页头按钮：复制「讲解要点」按钮的样式，放在它左边
+  var ref = Array.prototype.filter.call(document.querySelectorAll('header button, .hbtns button, button'), function(b){ return /讲解要点/.test(b.textContent) && !b.closest('.di-drawer'); })[0];
+  var btn;
+  if (ref) { btn = ref.cloneNode(false); btn.removeAttribute('id'); ref.parentNode.insertBefore(btn, ref); }
+  else { btn = document.createElement('button'); btn.style.cssText = 'position:fixed;top:8px;right:120px;z-index:999'; document.body.appendChild(btn); }
+  btn.textContent = '器件资料 ▸'; btn.title = '型号 / 结构 / 原理 / 参数 / 使用（快捷键 I）'; btn.classList.add('di-open');
+  btn.addEventListener('click', function(e){ e.stopPropagation(); toggle(); });
+  window.addEventListener('keydown', function(e){
+    var t = e.target && e.target.tagName;
+    if (t === 'INPUT' && e.target.type !== 'range' || t === 'TEXTAREA' || t === 'SELECT') return;
+    if ((e.key === 'i' || e.key === 'I') && !e.ctrlKey && !e.metaKey && !e.altKey) { toggle(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (!isOpen()) return;
+    if (e.key === 'Escape') { toggle(false); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (e.key >= '1' && e.key <= '5') { show(TABS[+e.key-1][0]); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+})();
+</script>
+<!--DEVINFO-END-->
+</body>
+</html>

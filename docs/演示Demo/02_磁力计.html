@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 磁力计 · 多传感器演示台教学 Demo</title>
+<style>
+:root{--bg:#0f1419;--panel:#182029;--border:#2a3542;--text:#e6edf3;--muted:#8b98a5;--c1:#4ea1ff;--c2:#ff7b72;--c3:#3fb950;--c4:#d29922;--c5:#bc8cff;--axX:#ff6b6b;--axY:#51cf66;--axZ:#4dabf7;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:13px;display:flex;flex-direction:column}
+.mono,b.mono{font-family:Consolas,monospace}
+a{color:var(--c1)}
+header{display:flex;align-items:center;gap:14px;padding:7px 14px;background:var(--panel);border-bottom:1px solid var(--border);flex:none}
+header h1{margin:0;font-size:18px;white-space:nowrap}
+header .pr{flex:1;min-width:0;color:var(--muted);font-size:13px;line-height:1.4}
+header .pr b{color:var(--text);font-weight:normal}
+button{font-family:inherit;font-size:13px;color:var(--text);background:#202b36;border:1px solid var(--border);border-radius:6px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--c1)}
+button.pri{background:#1d3a5c;border-color:#2f5f94}
+button.on{background:#1d3a5c;border-color:var(--c1);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+nav{display:flex;align-items:flex-end;gap:4px;padding:6px 14px 0;flex:none}
+nav .tab{border-radius:8px 8px 0 0;border-bottom:none;background:transparent;color:var(--muted);padding:6px 16px;font-size:14px}
+nav .tab.on{background:var(--panel);color:var(--text);border-color:var(--border)}
+nav .conv{margin-left:auto;color:var(--muted);font-size:12px;padding-bottom:6px}
+nav .conv span{color:var(--text)}
+main{flex:1;min-height:0;display:flex;padding:0 14px 6px}
+section.view{display:none;flex:1;min-height:0;min-width:0;gap:8px;grid-template-columns:minmax(0,1fr) clamp(340px,27vw,500px)}
+section.view.on{display:grid}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px}
+.left{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.stage{flex:1;min-height:180px;position:relative;overflow:hidden;border-top-left-radius:0}
+.stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.ptitle{position:absolute;left:10px;top:7px;z-index:2;font-size:13px;color:var(--muted);pointer-events:none}
+.ptitle b{color:var(--text);font-size:14px}
+.ctrl{padding:7px 10px;display:flex;flex-direction:column;gap:6px;flex:none}
+.sls{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:3px 14px}
+.sl .slh{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.sl .slh b{color:var(--text);font-weight:normal;font-family:Consolas,monospace}
+.sl input{width:100%;margin:1px 0;accent-color:var(--c1);height:16px}
+.btns{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.btns .lb{color:var(--muted);font-size:12px;margin-right:2px}
+.btns .sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+.right{overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.card{padding:7px 10px}
+.card h3{margin:0 0 5px;font-size:13px;color:var(--muted);font-weight:normal;display:flex;justify-content:space-between;gap:8px}
+.card h3 b{color:var(--text);font-weight:normal}
+canvas.chart{width:100%;height:118px;display:block}
+canvas.chart.tall{height:150px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:12.5px}
+.kv span{color:var(--muted)}
+.kv b{font-family:Consolas,monospace;font-weight:normal;text-align:right;color:var(--text)}
+table.t{width:100%;border-collapse:collapse;font-size:12px}
+table.t th{color:var(--muted);font-weight:normal;text-align:right;padding:1px 4px}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td{font-family:Consolas,monospace;text-align:right;padding:1px 4px;border-top:1px solid var(--border)}
+table.t td:first-child{font-family:inherit;color:var(--muted)}
+.fm{font-family:Consolas,"Microsoft YaHei",monospace;color:#a5d6ff;background:#0f1419;border:1px solid var(--border);border-radius:6px;padding:5px 8px;line-height:1.65;font-size:12.5px}
+.fm .cm{color:var(--muted);font-family:"Microsoft YaHei",sans-serif;font-size:12px}
+.note{color:var(--muted);font-size:12px;line-height:1.6}
+.note b{color:var(--text);font-weight:normal}
+.bar{height:8px;background:#0f1419;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c3);width:0}
+.lamp{display:flex;align-items:center;gap:10px;font-size:14px}
+.lamp i{width:22px;height:22px;border-radius:50%;background:var(--c3);box-shadow:0 0 10px var(--c3);flex:none}
+.lamp.bad i{background:var(--c2);box-shadow:0 0 14px var(--c2)}
+.warn{color:var(--c4)}
+#strip{flex:none;margin:0 14px 4px;padding:5px 8px;display:flex;flex-direction:column;gap:3px}
+#strip .row{display:flex;gap:4px;align-items:stretch}
+#strip .hd{color:var(--muted);font-size:12px;white-space:nowrap;align-self:center;margin-right:4px}
+#strip .st{flex:1 1 0;min-width:0;border:1px solid var(--border);border-radius:6px;padding:2px 5px;font-size:12px;color:var(--muted);background:#141b23;line-height:1.3;cursor:help;position:relative}
+#strip .st small{display:block;font-family:Consolas,monospace;font-size:11px;color:#6f7d8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#strip .st.on{border-color:var(--c4);color:var(--text);background:#2a2412}
+#strip .st.on small{color:var(--c4)}
+#strip .live{font-family:Consolas,"Microsoft YaHei",monospace;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#strip .live b{color:var(--text);font-weight:normal}
+footer{flex:none;text-align:center;color:var(--muted);font-size:12px;padding:2px 0 5px}
+#notes{position:fixed;top:46px;right:0;bottom:0;width:min(480px,92vw);background:var(--panel);border-left:1px solid var(--border);border-top:1px solid var(--border);border-radius:8px 0 0 0;z-index:30;overflow-y:auto;padding:12px 18px 20px;transform:translateX(102%);transition:transform .22s;box-shadow:-8px 0 24px rgba(0,0,0,.4)}
+#notes.open{transform:none}
+#notes h2{font-size:16px;margin:4px 0 8px}
+#notes h4{font-size:14px;margin:14px 0 6px;color:var(--c4)}
+#notes ol,#notes ul{margin:0;padding-left:20px;line-height:1.75}
+#notes li{margin-bottom:4px}
+#notes .x{float:right}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#22303d;border:1px solid var(--c1);color:var(--text);padding:8px 16px;border-radius:8px;z-index:40;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80vw;font-size:14px}
+#toast.show{opacity:1}
+@media (max-height:820px){
+  header h1{font-size:16px} header .pr{font-size:12px}
+  canvas.chart{height:96px} canvas.chart.tall{height:120px}
+  .card{padding:5px 8px} nav .tab{padding:4px 14px}
+}
+</style>
+<style id="sdnav-style">
+footer.sdnav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0;padding:3px 12px 4px;border-top:1px solid var(--border);background:var(--panel);font-size:12.5px;line-height:22px;text-align:left;color:var(--muted)}
+footer.sdnav nav{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+footer.sdnav a{color:var(--text);text-decoration:none;padding:0 8px;border-radius:6px;border:1px solid transparent}
+footer.sdnav a:hover{border-color:var(--c1);color:var(--c1)}
+footer.sdnav a.sd-home{color:var(--c1);font-weight:600}
+footer.sdnav a.sd-cur{background:var(--c1);color:#0f1419;font-weight:600}
+footer.sdnav .sd-sep{color:var(--border);padding:0 2px}
+footer.sdnav .sd-note{white-space:nowrap;font-size:11.5px}
+@media (max-width:1100px){footer.sdnav .sd-note{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>磁力计（电子罗盘）</h1>
+  <div class="pr"><b>原理：</b>磁力计测量所在点的磁感应强度矢量 <b>B</b>（单位 µT）；无干扰时它就是地磁场，其水平分量指向磁北，由此求航向。设备自身的铁磁材料会把读数扭曲，必须校准。</div>
+  <button id="btnPause" title="快捷键：空格">暂停 ␣</button>
+  <button id="btnReset" title="把当前页恢复默认">重置本页</button>
+  <button id="btnNotes" class="pri">讲解要点 ▸</button>
+</header>
+<nav>
+  <button class="tab" data-v="hall">① 传感原理</button>
+  <button class="tab" data-v="geo">② 地磁场</button>
+  <button class="tab" data-v="cal">③ 校准（主视图）</button>
+  <button class="tab" data-v="intf">④ 磁干扰</button>
+  <div class="conv">坐标约定：世界系 <span>ENU（东-北-天）</span> · 机体系 <span>X前 / Y左 / Z上</span></div>
+</nav>
+<main>
+<!-- ============ ① 传感原理 ============ -->
+<section class="view" id="v-hall">
+  <div class="left">
+    <div class="panel stage"><div class="ptitle"><b>原理演示 · 霍尔效应</b>　载流子在磁场中受洛伦兹力偏转，两侧积累电荷形成霍尔电压</div><canvas id="cvHall"></canvas></div>
+    <div class="panel ctrl"><div class="sls" id="slHall"></div>
+      <div class="btns" id="btHall"></div></div>
+  </div>
+  <div class="right">
+    <div class="panel card"><h3>实时数据 · 霍尔电压 V_H(t)<b id="hallVnow" class="mono"></b></h3><canvas class="chart" id="chHallT"></canvas></div>
+    <div class="panel card"><h3>V_H 与 B 的关系（当前 I、材料）</h3><canvas class="chart" id="chHallB"></canvas></div>
+    <div class="panel card"><h3>读数</h3><div class="kv" id="kvHall"></div></div>
+    <div class="panel card"><div class="fm">
+      稳态：qE<sub>H</sub> = q·v<sub>d</sub>·B　→　E<sub>H</sub> = v<sub>d</sub>B<br>
+      I = n·q·v<sub>d</sub>·(w·t)　→　<b>V<sub>H</sub> = E<sub>H</sub>·w = I·B / (n·q·t)</b><br>
+      <span class="cm">n 载流子浓度，q 载流子电荷（电子为 −e），t 厚度，w 宽度</span></div></div>
+    <div class="panel card"><h3>三类磁传感器对比</h3><div class="note">
+      <b>霍尔 Hall</b>：洛伦兹力 → 横向电压；线性好、量程大，但灵敏度低，测地磁需高增益放大。<br>
+      <b>AMR 各向异性磁阻</b>：坡莫合金薄膜电阻随磁化方向与电流夹角变化（ΔR/R 约 2–3%），惠斯通电桥输出；需 Set/Reset 脉冲重置磁畴。<b>QMC5883L 属于 AMR 磁阻型</b>，内部有 SET/RESET。<br>
+      <b>TMR 隧道磁阻</b>：磁隧道结电阻随两层磁化相对方向变化（可达 100% 以上），灵敏度最高、功耗低。</div></div>
+  </div>
+</section>
+<!-- ============ ② 地磁场 ============ -->
+<section class="view" id="v-geo">
+  <div class="left">
+    <div class="panel stage"><div class="ptitle"><b>原理演示 · 地磁场矢量（ENU 当地坐标）</b>　拖动旋转视角，滚轮缩放</div><canvas id="cvGeo"></canvas></div>
+    <div class="panel ctrl"><div class="sls" id="slGeo"></div>
+      <div class="btns" id="btGeo"></div></div>
+  </div>
+  <div class="right">
+    <div class="panel card"><h3>罗盘俯视（上 = 真北）<b class="mono" id="geoHd"></b></h3><canvas class="chart tall" id="chGeoC"></canvas></div>
+    <div class="panel card"><h3>实时数据 · 机体系读数 m<sub>x</sub> m<sub>y</sub> m<sub>z</sub>（µT）</h3><canvas class="chart" id="chGeoM"></canvas></div>
+    <div class="panel card"><h3>读数</h3><div class="kv" id="kvGeo"></div></div>
+    <div class="panel card"><div class="fm">
+      B<sub>ENU</sub> = [H·sinD, H·cosD, −F·sinI]，H = F·cosI<br>
+      水平放置：<b>ψ<sub>磁</sub> = atan2(m<sub>y</sub>, m<sub>x</sub>)</b>　<span class="cm">（X前 Y左）</span><br>
+      ψ<sub>真</sub> = ψ<sub>磁</sub> + D　<span class="cm">（D 东偏为正）</span><br>
+      倾斜时：m<sub>水平</sub> = R<sub>y</sub>(−θ)·R<sub>x</sub>(φ)·m　<span class="cm">再求 atan2</span></div>
+      <div class="note" style="margin-top:4px">D、I、F 的城市预设为近似值，<b>以 NOAA 地磁计算器查当地值为准</b>。</div></div>
+  </div>
+</section>
+<!-- ============ ③ 校准 ============ -->
+<section class="view" id="v-cal">
+  <div class="left">
+    <div class="panel stage"><div class="ptitle"><b>原理演示 · 三轴原始读数点云（机体系，µT）</b>　拖动旋转视角，滚轮缩放</div><canvas id="cvCal"></canvas></div>
+    <div class="panel ctrl"><div class="sls" id="slCal"></div>
+      <div class="btns" id="btCal"></div>
+      <div class="btns" id="btCal2"></div></div>
+  </div>
+  <div class="right">
+    <div class="panel card"><h3>采集<b class="mono" id="calN"></b></h3>
+      <div class="bar"><i id="calCovBar"></i></div>
+      <div class="note" id="calMsg" style="margin-top:3px"></div></div>
+    <div class="panel card"><h3>硬铁偏移 V：真值 vs 拟合（µT）</h3><table class="t" id="tbCalV"></table></div>
+    <div class="panel card"><h3>实时数据 · |m| 分布（理想 = 本地场强 F）</h3><canvas class="chart" id="chCalH"></canvas><table class="t" id="tbCalS" style="margin-top:3px"></table></div>
+    <div class="panel card"><h3>航向误差 vs 真实航向（水平转一圈）</h3><canvas class="chart tall" id="chCalE"></canvas></div>
+    <div class="panel card"><h3>软铁矩阵：真 W⁻¹ / 拟合 W⁻¹</h3><div class="mono note" id="calW" style="white-space:pre;font-size:11.5px"></div></div>
+    <div class="panel card"><div class="fm">
+      模型：m<sub>raw</sub> = W·m<sub>true</sub> + V + n<br>
+      简单硬铁：V<sub>i</sub> = (max<sub>i</sub> + min<sub>i</sub>) / 2<br>
+      椭球：ax²+by²+cz²+2fyz+2gxz+2hxy+2px+2qy+2rz = 1<br>
+      <span class="cm">9 参数线性最小二乘 (DᵀD)v = Dᵀ1，A = [[a,h,g],[h,b,f],[g,f,c]]</span><br>
+      V = −A⁻¹[p,q,r]ᵀ，k = 1 + VᵀAV<br>
+      W⁻¹ = F · sqrtm(A/k)　<span class="cm">（Jacobi 特征分解求矩阵平方根）</span><br>
+      <b>校准：m<sub>cal</sub> = W⁻¹(m<sub>raw</sub> − V)</b></div></div>
+  </div>
+</section>
+<!-- ============ ④ 磁干扰 ============ -->
+<section class="view" id="v-intf">
+  <div class="left">
+    <div class="panel stage"><div class="ptitle"><b>原理演示 · 俯视图（上 = 真北，网格 10 cm）</b>　拖动磁铁/铁块，滚轮旋转磁铁；箭头为该处水平磁场方向</div><canvas id="cvIntf"></canvas></div>
+    <div class="panel ctrl"><div class="sls" id="slIntf"></div>
+      <div class="btns" id="btIntf"></div></div>
+  </div>
+  <div class="right">
+    <div class="panel card"><div class="lamp" id="lamp"><i></i><div><div id="lampT" style="font-size:15px"></div><div class="note" id="lampS"></div></div></div></div>
+    <div class="panel card"><h3>实时数据 · |m|（绿带 = 参考 ±10%）</h3><canvas class="chart" id="chIntM"></canvas></div>
+    <div class="panel card"><h3>实时数据 · 磁倾角（绿带 = 参考 ±5°）</h3><canvas class="chart" id="chIntI"></canvas></div>
+    <div class="panel card"><h3>航向误差 vs 设备航向（原地转一圈）</h3><canvas class="chart" id="chIntE"></canvas></div>
+    <div class="panel card"><h3>读数</h3><div class="kv" id="kvIntf"></div></div>
+    <div class="panel card"><div class="fm">
+      偶极子：B = μ₀/4π · [3(m·r̂)r̂ − m] / r³　<span class="cm">∝ 1/r³</span><br>
+      铁块（高磁导率球）：m<sub>感应</sub> ≈ 3·Vol·B<sub>地</sub>/μ₀<br>
+      检测：| |m| − F | / F &gt; 10%　或　|I<sub>测</sub> − I| &gt; 5° → 报警</div></div>
+  </div>
+</section>
+</main>
+<div id="strip" class="panel">
+  <div class="row" id="stripRow"><span class="hd">运行逻辑<br><span style="font-size:11px">（固件每帧）</span></span></div>
+  <div class="live" id="stripLive"></div>
+</div>
+<footer class="sdnav"><nav aria-label="Demo 导航"><a class="sd-home" href="00_目录.html" title="返回 Demo 目录">☰ 目录</a><span class="sd-sep">|</span><a href="01_IMU.html" title="上一个：01 IMU">← 上一个</a><a href="01_IMU.html">01 IMU</a><a class="sd-cur" href="02_磁力计.html" aria-current="page">02 磁力计</a><a href="03_GPS罗盘.html">03 GPS 罗盘</a><a href="04_气压计.html">04 气压计</a><a href="05_3D-ToF相机.html">05 3D ToF</a><a href="03_GPS罗盘.html" title="下一个：03 GPS 罗盘">下一个 →</a></nav><span class="sd-note">多传感器演示台 · 教学 Demo · 纯仿真</span></footer>
+<aside id="notes"></aside>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/*MATH-BEGIN*/
+const D2R=Math.PI/180, R2D=180/Math.PI;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const wrap180=a=>{a=((a+180)%360+360)%360;return a-180;};
+const wrap360=a=>((a%360)+360)%360;
+/* 高斯噪声：Box–Muller */
+let _gs=null;
+function gauss(){ if(_gs!==null){const s=_gs;_gs=null;return s;} let u=0; while(u===0)u=Math.random(); const v=Math.random();
+  const r=Math.sqrt(-2*Math.log(u)); _gs=r*Math.sin(2*Math.PI*v); return r*Math.cos(2*Math.PI*v); }
+/* 向量 / 矩阵 / 四元数 */
+const V3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],sc:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm:a=>Math.hypot(a[0],a[1],a[2]),lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
+const M3={mul:(A,v)=>[A[0][0]*v[0]+A[0][1]*v[1]+A[0][2]*v[2],A[1][0]*v[0]+A[1][1]*v[1]+A[1][2]*v[2],A[2][0]*v[0]+A[2][1]*v[1]+A[2][2]*v[2]],
+  T:A=>[[A[0][0],A[1][0],A[2][0]],[A[0][1],A[1][1],A[2][1]],[A[0][2],A[1][2],A[2][2]]],
+  mm:(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j])),I:()=>[[1,0,0],[0,1,0],[0,0,1]],
+  rx:a=>{const c=Math.cos(a),s=Math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]];},
+  ry:a=>{const c=Math.cos(a),s=Math.sin(a);return [[c,0,s],[0,1,0],[-s,0,c]];},
+  rz:a=>{const c=Math.cos(a),s=Math.sin(a);return [[c,-s,0],[s,c,0],[0,0,1]];}};
+const Q={mul:(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]],
+  norm:q=>{const n=Math.hypot(q[0],q[1],q[2],q[3])||1;return [q[0]/n,q[1]/n,q[2]/n,q[3]/n];},
+  /* ZYX：R = Rz(yaw)·Ry(pitch)·Rx(roll) */
+  fromEuler:(r,p,y)=>{const cr=Math.cos(r/2),sr=Math.sin(r/2),cp=Math.cos(p/2),sp=Math.sin(p/2),cy=Math.cos(y/2),sy=Math.sin(y/2);
+    return [cr*cp*cy+sr*sp*sy,sr*cp*cy-cr*sp*sy,cr*sp*cy+sr*cp*sy,cr*cp*sy-sr*sp*cy];},
+  toM:q=>{const [w,x,y,z]=q;return [[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]];}};
+/* 对称矩阵 Jacobi 特征分解 */
+function jacobiEig(A){ const n=3; const a=A.map(r=>r.slice()); const v=M3.I();
+  for(let sweep=0;sweep<50;sweep++){ let off=0; for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)off+=a[i][j]*a[i][j]; if(off<1e-22)break;
+    for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){ if(Math.abs(a[p][q])<1e-20)continue;
+      const th=(a[q][q]-a[p][p])/(2*a[p][q]); const t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)); const c=1/Math.sqrt(t*t+1), s=t*c;
+      for(let k=0;k<n;k++){const akp=a[k][p],akq=a[k][q];a[k][p]=c*akp-s*akq;a[k][q]=s*akp+c*akq;}
+      for(let k=0;k<n;k++){const apk=a[p][k],aqk=a[q][k];a[p][k]=c*apk-s*aqk;a[q][k]=s*apk+c*aqk;}
+      for(let k=0;k<n;k++){const vkp=v[k][p],vkq=v[k][q];v[k][p]=c*vkp-s*vkq;v[k][q]=s*vkp+c*vkq;} } }
+  return {vals:[a[0][0],a[1][1],a[2][2]],vecs:v}; }
+/* 高斯消元（列主元） */
+function solve(A,b){ const n=b.length; const M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r; [M[c],M[p]]=[M[p],M[c]];
+    if(Math.abs(M[c][c])<1e-14) return null;
+    for(let r=0;r<n;r++){ if(r===c)continue; const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; } }
+  return M.map((r,i)=>r[n]/r[i]); }
+function inv3(A){ const out=[]; for(let j=0;j<3;j++){ const e=[0,0,0]; e[j]=1; const x=solve(A,e); if(!x) return null; out.push(x);} return [0,1,2].map(i=>out.map(c=>c[i])); }
+/* 简单硬铁校准：每轴 (max+min)/2 */
+function fitHard(pts){ const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(const q of pts)for(let i=0;i<3;i++){if(q[i]<mn[i])mn[i]=q[i];if(q[i]>mx[i])mx[i]=q[i];}
+  return {V:[0,1,2].map(i=>(mn[i]+mx[i])/2),Winv:M3.I()}; }
+/* 9 参数椭球最小二乘拟合 → V 与 W⁻¹（对称解），F 为本地场强 */
+function fitEllipsoid(pts,F){ if(pts.length<30) return {ok:false,msg:'点数不足（至少 30 点）'};
+  const mu=fitHard(pts).V;  // 先平移到近似中心，改善数值条件
+  const AtA=Array.from({length:9},()=>Array(9).fill(0)), Atb=Array(9).fill(0);
+  for(const q of pts){ const x=q[0]-mu[0],y=q[1]-mu[1],z=q[2]-mu[2];
+    const r=[x*x,y*y,z*z,2*y*z,2*x*z,2*x*y,2*x,2*y,2*z].map(v=>v/1000);
+    for(let i=0;i<9;i++){ Atb[i]+=r[i]; for(let j=0;j<9;j++) AtA[i][j]+=r[i]*r[j]; } }
+  const v=solve(AtA,Atb); if(!v) return {ok:false,msg:'方程病态：请增加姿态覆盖'};
+  const [a,b,c,f,g,h,p,qq,r]=v.map(x=>x/1000);
+  const A=[[a,h,g],[h,b,f],[g,f,c]]; const Ai=inv3(A); if(!Ai) return {ok:false,msg:'拟合失败'};
+  const Vl=V3.sc(M3.mul(Ai,[p,qq,r]),-1); const k=1+V3.dot(Vl,M3.mul(A,Vl));
+  const An=A.map(row=>row.map(x=>x/k)); const e=jacobiEig(An);
+  if(!(k>0) || e.vals.some(x=>!(x>0))) return {ok:false,msg:'拟合结果不是椭球：请增加姿态覆盖'};
+  const S=e.vecs, Dq=e.vals.map(Math.sqrt);
+  const sq=[0,1,2].map(i=>[0,1,2].map(j=>S[i][0]*Dq[0]*S[j][0]+S[i][1]*Dq[1]*S[j][1]+S[i][2]*Dq[2]*S[j][2]));
+  return {ok:true,V:V3.add(Vl,mu),Winv:sq.map(row=>row.map(x=>x*F))}; }
+/*MATH-END*/
+
+/* ================= 通用 UI / 绘图 ================= */
+const $=id=>document.getElementById(id);
+const CS=getComputedStyle(document.documentElement); const COL={};
+['bg','panel','border','text','muted','c1','c2','c3','c4','c5','axX','axY','axZ'].forEach(k=>COL[k]=CS.getPropertyValue('--'+k).trim());
+const FONT='"Microsoft YaHei","PingFang SC",sans-serif', MONO='Consolas,monospace';
+function rgba(hex,a){ const n=parseInt(hex.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+function fmtN(v,d){ if(!isFinite(v)) return '—'; const s=Math.abs(v).toFixed(d); return (v<0&&parseFloat(s)!==0?'−':'')+s; }
+function fmtS(v,d){ const s=Math.abs(v).toFixed(d); return (parseFloat(s)===0?' ':v<0?'−':'+')+s; }
+function fmtEng(v,u){ const a=Math.abs(v); if(a===0) return '0 '+u;
+  for(const [f,p] of [[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']]){ if(a>=f*0.9995||f===1e-12){ const x=a/f; return fmtN(v/f,x>=100?1:x>=10?2:3)+' '+p+u; } } }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._h); toast._h=setTimeout(()=>t.classList.remove('show'),3200); }
+
+class Cv{ constructor(el){ this.c=typeof el==='string'?$(el):el; this.x=this.c.getContext('2d'); this.w=1; this.h=1; this.d=1; }
+  begin(){ const r=this.c.getBoundingClientRect(); const d=window.devicePixelRatio||1;
+    const W=Math.max(1,Math.round(r.width*d)), H=Math.max(1,Math.round(r.height*d));
+    if(W!==this.c.width||H!==this.c.height){ this.c.width=W; this.c.height=H; }
+    this.w=Math.max(1,r.width); this.h=Math.max(1,r.height); this.d=d; const x=this.x; x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,this.w,this.h); return x; } }
+class Ring{ constructor(n){this.n=n;this.a=new Float64Array(n);this.i=0;this.c=0;} push(v){this.a[this.i]=v;this.i=(this.i+1)%this.n;if(this.c<this.n)this.c++;}
+  get(k){return this.a[(this.i-this.c+k+this.n)%this.n];} last(){return this.c?this.get(this.c-1):0;} clear(){this.i=0;this.c=0;} }
+
+function line(x,x0,y0,x1,y1,col,lw=1,dash){ x.beginPath(); x.moveTo(x0,y0); x.lineTo(x1,y1); x.strokeStyle=col; x.lineWidth=lw; if(dash)x.setLineDash(dash); x.stroke(); if(dash)x.setLineDash([]); }
+function arrow(x,x0,y0,x1,y1,col,lw=2,hd=9){ const a=Math.atan2(y1-y0,x1-x0), L=Math.hypot(x1-x0,y1-y0); if(L<1)return; hd=Math.min(hd,L*0.6);
+  line(x,x0,y0,x1-Math.cos(a)*hd*0.6,y1-Math.sin(a)*hd*0.6,col,lw); x.beginPath(); x.moveTo(x1,y1);
+  x.lineTo(x1-hd*Math.cos(a-0.4),y1-hd*Math.sin(a-0.4)); x.lineTo(x1-hd*Math.cos(a+0.4),y1-hd*Math.sin(a+0.4)); x.closePath(); x.fillStyle=col; x.fill(); }
+function text(x,s,px,py,col,size=13,align='left',base='middle',mono=false,weight=''){ x.font=`${weight} ${size}px ${mono?MONO:FONT}`; x.fillStyle=col; x.textAlign=align; x.textBaseline=base; x.fillText(s,px,py); }
+function circle(x,cx,cy,r,fill,stroke,lw=1){ x.beginPath(); x.arc(cx,cy,r,0,Math.PI*2); if(fill){x.fillStyle=fill;x.fill();} if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.stroke();} }
+function rrect(x,X,Y,W,H,r,fill,stroke){ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+W,Y,X+W,Y+H,r); x.arcTo(X+W,Y+H,X,Y+H,r); x.arcTo(X,Y+H,X,Y,r); x.arcTo(X,Y,X+W,Y,r); x.closePath(); if(fill){x.fillStyle=fill;x.fill();} if(stroke){x.strokeStyle=stroke;x.lineWidth=1;x.stroke();} }
+/* 公式标签（画在画布上、作用位置旁） */
+function fbox(x,lines,px,py,align='left'){ x.font=`13px ${MONO}`; let w=0; lines.forEach(s=>w=Math.max(w,x.measureText(s).width)); const W=w+16,H=lines.length*18+8;
+  const X=align==='right'?px-W:align==='center'?px-W/2:px; rrect(x,X,py,W,H,6,'rgba(15,20,25,0.85)',COL.border);
+  lines.forEach((s,i)=>text(x,s,X+8,py+13+i*18,'#a5d6ff',13,'left','middle',true)); return {X,Y:py,W,H}; }
+function tickFmt(v,span){ const d=span<0.5?3:span<5?2:span<50?1:0; return fmtN(v,d); }
+
+/* 滚动曲线 */
+function drawScroll(cv,o){ const x=cv.begin(),w=cv.w,h=cv.h; const L=44,R=6,T=16,B=13,pw=w-L-R,ph=h-T-B;
+  let mn=o.min,mx=o.max;
+  if(mn===undefined){ mn=Infinity;mx=-Infinity; o.series.forEach(s=>{for(let k=0;k<s.r.c;k++){const v=s.r.get(k);if(v<mn)mn=v;if(v>mx)mx=v;}});
+    (o.refs||[]).forEach(r=>{mn=Math.min(mn,r.v);mx=Math.max(mx,r.v);}); (o.bands||[]).forEach(b=>{mn=Math.min(mn,b.lo);mx=Math.max(mx,b.hi);});
+    if(!isFinite(mn)){mn=-1;mx=1;} const sp=Math.max(mx-mn,o.minSpan||1e-12); const c=(mx+mn)/2; mn=c-sp*0.6; mx=c+sp*0.6; }
+  const Y=v=>T+ph*(1-(v-mn)/(mx-mn));
+  (o.bands||[]).forEach(b=>{ x.fillStyle=b.col; const y0=clamp(Y(b.hi),T,T+ph),y1=clamp(Y(b.lo),T,T+ph); x.fillRect(L,y0,pw,y1-y0); });
+  for(let i=0;i<=4;i++){ const v=mn+(mx-mn)*i/4, yy=Y(v); line(x,L,yy,L+pw,yy,'rgba(255,255,255,0.06)'); text(x,tickFmt(v,mx-mn),L-4,yy,COL.muted,10.5,'right','middle',true); }
+  x.strokeStyle=COL.border; x.lineWidth=1; x.strokeRect(L+.5,T+.5,pw-1,ph-1);
+  (o.refs||[]).forEach(r=>{ const yy=Y(r.v); line(x,L,yy,L+pw,yy,r.col,1,[5,4]); if(r.label) text(x,r.label,L+pw-4,yy-7,r.col,10.5,'right'); });
+  x.save(); x.beginPath(); x.rect(L,T,pw,ph); x.clip();
+  o.series.forEach(s=>{ const n=s.r.n; x.beginPath(); for(let k=0;k<s.r.c;k++){ const px=L+pw*(1-(s.r.c-1-k)/(n-1)), py=Y(s.r.get(k)); k?x.lineTo(px,py):x.moveTo(px,py);} x.strokeStyle=s.col; x.lineWidth=1.6; x.stroke(); });
+  x.restore();
+  let lx=L; o.series.forEach(s=>{ text(x,'— '+s.name,lx,7,s.col,11); x.font='11px '+FONT; lx+=x.measureText('— '+s.name).width+12; });
+  if(o.unit) text(x,o.unit,w-R,7,COL.muted,11,'right');
+  text(x,o.tspan||'最近 12 s →',w-R,h-5,COL.muted,10,'right');
+}
+/* 静态 XY 图 */
+function drawXY(cv,o){ const x=cv.begin(),w=cv.w,h=cv.h; const L=44,R=8,T=16,B=26,pw=w-L-R,ph=h-T-B;
+  const X=v=>L+pw*(v-o.xmin)/(o.xmax-o.xmin), Y=v=>T+ph*(1-(v-o.ymin)/(o.ymax-o.ymin));
+  (o.bands||[]).forEach(b=>{ x.fillStyle=b.col; const y0=clamp(Y(b.hi),T,T+ph),y1=clamp(Y(b.lo),T,T+ph); x.fillRect(L,y0,pw,y1-y0); });
+  for(let i=0;i<=4;i++){ const v=o.ymin+(o.ymax-o.ymin)*i/4, yy=Y(v); line(x,L,yy,L+pw,yy,'rgba(255,255,255,0.06)'); text(x,tickFmt(v,o.ymax-o.ymin),L-4,yy,COL.muted,10.5,'right','middle',true); }
+  (o.xticks||[]).forEach(v=>{ const xx=X(v); line(x,xx,T,xx,T+ph,'rgba(255,255,255,0.06)'); text(x,String(v),xx,T+ph+8,COL.muted,10.5,'center','middle',true); });
+  if(o.ymin<0&&o.ymax>0) line(x,L,Y(0),L+pw,Y(0),'rgba(255,255,255,0.25)');
+  x.strokeStyle=COL.border; x.lineWidth=1; x.strokeRect(L+.5,T+.5,pw-1,ph-1);
+  x.save(); x.beginPath(); x.rect(L,T,pw,ph); x.clip();
+  o.series.forEach(s=>{ if(!s.ys)return; x.beginPath(); s.ys.forEach((v,i)=>{ const px=X(o.xs[i]),py=Y(v); i?x.lineTo(px,py):x.moveTo(px,py); }); x.strokeStyle=s.col; x.lineWidth=s.lw||1.8; if(s.dash)x.setLineDash(s.dash); x.stroke(); x.setLineDash([]); });
+  if(o.marker){ const px=X(o.marker[0]),py=Y(o.marker[1]); line(x,px,T,px,T+ph,rgba(COL.c4,0.5),1,[3,3]); circle(x,px,py,5,COL.c4,'#fff',1.5); }
+  x.restore();
+  let lx=L; o.series.forEach(s=>{ if(!s.name)return; text(x,'— '+s.name,lx,7,s.col,11); x.font='11px '+FONT; lx+=x.measureText('— '+s.name).width+12; });
+  if(o.ylabel) text(x,o.ylabel,w-R,7,COL.muted,11,'right');
+  if(o.xlabel) text(x,o.xlabel,L+pw,h-4,COL.muted,10.5,'right');
+}
+/* 3D 轨道相机（纯 Canvas 2D 投影） */
+function orbit(cv,cam){ const c=cv.c; let drag=null; c.style.touchAction='none'; c.style.cursor='grab';
+  c.addEventListener('pointerdown',e=>{ if(cam.hit&&cam.hit(e))return; drag={x:e.clientX,y:e.clientY}; c.setPointerCapture(e.pointerId); c.style.cursor='grabbing'; });
+  c.addEventListener('pointermove',e=>{ if(!drag)return; cam.az+=(e.clientX-drag.x)*0.008; cam.el=clamp(cam.el+(e.clientY-drag.y)*0.008,-1.45,1.45); drag={x:e.clientX,y:e.clientY}; });
+  const up=()=>{drag=null;c.style.cursor='grab';}; c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up);
+  c.addEventListener('wheel',e=>{ e.preventDefault(); cam.zoom=clamp(cam.zoom*Math.exp(-e.deltaY*0.0012),0.4,3.5); },{passive:false}); }
+function mkProj(cam,cx,cy,s,Rs){ const ca=Math.cos(cam.az),sa=Math.sin(cam.az),ce=Math.cos(cam.el),se=Math.sin(cam.el),f=Rs*5;
+  return p=>{ const x1=ca*p[0]+sa*p[1], y1=-sa*p[0]+ca*p[1], z1=p[2]; const dep=y1*ce-z1*se, k=f/(f+dep);
+    return [cx+x1*s*k, cy-(y1*se+z1*ce)*s*k, dep]; }; }
+function arrow3(x,P,a,b,col,lw=2,label,lcol){ const A=P(a),B=P(b); arrow(x,A[0],A[1],B[0],B[1],col,lw,10); if(label){ const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1; text(x,label,B[0]+dx/L*12,B[1]+dy/L*12,lcol||col,13,'center','middle'); } }
+function poly3(x,P,pts,stroke,lw=1,dash,fill){ x.beginPath(); pts.forEach((p,i)=>{const s=P(p); i?x.lineTo(s[0],s[1]):x.moveTo(s[0],s[1]);}); if(fill){x.closePath();x.fillStyle=fill;x.fill();} if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;if(dash)x.setLineDash(dash);x.stroke();x.setLineDash([]);} }
+
+/* 控件 */
+function slider(parent,o){ const d=document.createElement('div'); d.className='sl';
+  d.innerHTML=`<div class="slh"><span>${o.label}</span><b></b></div><input type="range" min="${o.min}" max="${o.max}" step="${o.step}">`;
+  const inp=d.querySelector('input'), b=d.querySelector('b');
+  const show=()=>{ b.textContent=(o.fmt?o.fmt(o.obj[o.key]):fmtN(o.obj[o.key],o.dec??0))+(o.unit?' '+o.unit:''); };
+  inp.value=o.obj[o.key]; show();
+  inp.addEventListener('input',()=>{ o.obj[o.key]=parseFloat(inp.value); show(); o.on&&o.on(); });
+  parent.appendChild(d); const api={sync(){ inp.value=o.obj[o.key]; show(); },el:d}; return api; }
+function btn(parent,label,fn,cls){ const b=document.createElement('button'); b.textContent=label; if(cls)b.className=cls; b.addEventListener('click',fn); parent.appendChild(b); return b; }
+function lbl(parent,s){ const e=document.createElement('span'); e.className='lb'; e.textContent=s; parent.appendChild(e); }
+function sep(parent){ const e=document.createElement('span'); e.className='sep'; parent.appendChild(e); }
+function seg(parent,label,opts,get,set){ lbl(parent,label); const bs=opts.map(([v,t])=>btn(parent,t,()=>{set(v);upd();})); const upd=()=>bs.forEach((b,i)=>b.classList.toggle('on',get()===opts[i][0])); upd(); return {upd}; }
+function kv(el,rows){ el.innerHTML=rows.map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join(''); }
+
+/* ================= 共享：当地地磁场 ================= */
+const GEO={D:-6,I:50,F:50};
+function Bworld(){ const D=GEO.D*D2R,I=GEO.I*D2R,H=GEO.F*Math.cos(I); return [H*Math.sin(D),H*Math.cos(D),-GEO.F*Math.sin(I)]; }
+/* 机体→世界：bearing ψ（真北起顺时针），俯仰 θ（抬头为正），横滚 φ（右侧下沉为正）；ENU 下 yaw = 90°−ψ */
+function Rbody(psi,pitch=0,roll=0){ return M3.mm(M3.rz((90-psi)*D2R),M3.mm(M3.ry(-pitch*D2R),M3.rx(roll*D2R))); }
+/* 由姿态矩阵做倾斜补偿后求磁航向（使用已知的横滚/俯仰） */
+function headingTiltComp(R,m){ const yaw=Math.atan2(R[1][0],R[0][0]); const Rt=M3.mm(M3.rz(-yaw),R); const ml=M3.mul(Rt,m); return wrap360(Math.atan2(ml[1],ml[0])*R2D); }
+
+/* ================= ① 霍尔效应 ================= */
+const QE=1.602e-19;
+const MATS={semi:{name:'半导体霍尔片',n:1e22,t:10e-6},cu:{name:'铜箔',n:8.5e28,t:100e-6}};
+const HALL_W=1e-3, IMAX=10, BMAX=100;
+const Hall={
+  def:{I:5,B:40,car:'e',mat:'semi'}, p:null, h:0, parts:[], ring:new Ring(400), k:0,
+  init(){ this.cv=new Cv('cvHall'); this.chT=new Cv('chHallT'); this.chB=new Cv('chHallB');
+    this.p={...this.def}; for(let i=0;i<110;i++) this.parts.push({u:Math.random(),v:0.05+0.9*Math.random()});
+    const S=$('slHall');
+    this.sl=[ slider(S,{obj:this.p,key:'I',label:'电流 I',min:0,max:IMAX,step:0.1,dec:1,unit:'mA'}),
+      slider(S,{obj:this.p,key:'B',label:'磁场 B（+ 向里⊗）',min:-BMAX,max:BMAX,step:0.05,fmt:v=>Math.abs(v)<1?fmtN(v*1000,0)+' µT ≈ '+fmtN(v,2):fmtN(v,1),unit:'mT'}) ];
+    const Bt=$('btHall');
+    this.sgC=seg(Bt,'载流子：',[['e','电子（N 型）'],['h','空穴（P 型）']],()=>this.p.car,v=>{this.p.car=v;});
+    sep(Bt); this.sgM=seg(Bt,'材料：',[['semi','半导体'],['cu','铜']],()=>this.p.mat,v=>{this.p.mat=v;});
+    sep(Bt); lbl(Bt,'场景：');
+    btn(Bt,'B = 0',()=>this.setB(0)); btn(Bt,'B 反向',()=>this.setB(-this.p.B||-40)); btn(Bt,'地磁场量级 50 µT',()=>this.setB(0.05));
+  },
+  setB(v){ this.p.B=v; this.sl[1].sync(); },
+  reset(){ Object.assign(this.p,this.def); this.sl.forEach(s=>s.sync()); this.sgC.upd(); this.sgM.upd(); this.h=0; this.ring.clear(); },
+  q(){ return this.p.car==='e'?-QE:QE; },
+  Vfull(){ const m=MATS[this.p.mat]; return (IMAX*1e-3)*(BMAX*1e-3)/(m.n*this.q()*m.t); },
+  target(){ return (this.p.I/IMAX)*(this.p.B/BMAX); },
+  VH(){ return this.h*this.Vfull(); },
+  step(dt){ const tg=this.target(); this.h+=(tg-this.h)*dt/0.45;
+    const dir=this.p.car==='e'?-1:1, sp=0.32*this.p.I/IMAX, j=0.012;
+    for(const P of this.parts){ P.u+=dir*sp*dt+gauss()*j*0.35; P.v+=-2.4*(tg-this.h)*dt+gauss()*j*0.35;
+      if(P.v<0.03)P.v=0.03; if(P.v>0.97)P.v=0.97;
+      if(P.u>1){P.u-=1;P.v=0.05+0.9*Math.random();} if(P.u<0){P.u+=1;P.v=0.05+0.9*Math.random();} }
+    if(++this.k%3===0) this.ring.push(this.VH()); },
+  live(){ return Geo.live(); },
+  draw(){ const cv=this.cv, x=cv.begin(), W=cv.w, H=cv.h, p=this.p;
+    const x0=W*0.12,x1=W*0.62,y0=H*0.30,y1=H*0.66,pw=x1-x0,ph=y1-y0,ym=(y0+y1)/2,xm=(x0+x1)/2;
+    // 背景 B 符号
+    const aB=Math.abs(p.B)/BMAX, alpha=p.B===0?0:0.10+0.45*Math.sqrt(aB);
+    if(alpha>0){ for(let gx=26;gx<W;gx+=46)for(let gy=46;gy<H;gy+=46){ circle(x,gx,gy,7,null,rgba(COL.c5,alpha),1.3);
+      if(p.B>0){ line(x,gx-4.5,gy-4.5,gx+4.5,gy+4.5,rgba(COL.c5,alpha),1.3); line(x,gx-4.5,gy+4.5,gx+4.5,gy-4.5,rgba(COL.c5,alpha),1.3);} else circle(x,gx,gy,2,rgba(COL.c5,alpha)); } }
+    text(x,p.B===0?'B = 0（无磁场）':p.B>0?'⊗ B 垂直纸面向里':'⊙ B 垂直纸面向外',W*0.02,H*0.13,COL.c5,14);
+    // 电流回路
+    const yb=H*0.90; line(x,W*0.04,ym,x0,ym,COL.c4,3); line(x,x1,ym,W*0.70,ym,COL.c4,3); line(x,W*0.04,ym,W*0.04,yb,COL.c4,3); line(x,W*0.70,ym,W*0.70,yb,COL.c4,3); line(x,W*0.04,yb,W*0.70,yb,COL.c4,3);
+    circle(x,W*0.37,yb,15,COL.panel,COL.c4,2); text(x,'I',W*0.37,yb,COL.c4,14,'center','middle',true,'bold'); text(x,'恒流源',W*0.37,yb+26,COL.muted,12,'center');
+    if(p.I>0){ arrow(x,W*0.055,ym-14,W*0.105,ym-14,COL.c4,2); text(x,'I（电流方向）',W*0.045,ym+16,COL.c4,12); arrow(x,W*0.44,yb-11,W*0.30,yb-11,COL.c4,2); }
+    // 霍尔片（含厚度示意）
+    x.beginPath(); x.moveTo(x0,y1); x.lineTo(x0+10,y1+10); x.lineTo(x1+10,y1+10); x.lineTo(x1+10,y0+10); x.lineTo(x1,y0); x.lineTo(x1,y1); x.closePath(); x.fillStyle='#16202a'; x.fill(); x.strokeStyle=COL.border; x.stroke();
+    rrect(x,x0,y0,pw,ph,3,'#22303d',COL.muted); text(x,'厚度 t（垂直纸面）',x1+14,y1+16,COL.muted,11);
+    text(x,'宽度 w',x0-8,ym,COL.muted,11,'right');
+    // 边缘积累电荷
+    const nC=Math.min(18,Math.round(Math.abs(this.h)*20)), cs=p.car==='e'?-1:1; const topS=this.h>0?cs:-cs;
+    for(let i=0;i<nC;i++){ const px=x0+pw*(i+0.5)/18; const s1=topS>0?'+':'−', s2=topS>0?'−':'+';
+      text(x,s1,px,y0-8,topS>0?COL.c2:COL.c1,16,'center','middle',true,'bold'); text(x,s2,px,y1+8,topS>0?COL.c1:COL.c2,16,'center','middle',true,'bold'); }
+    // 载流子
+    const cc=p.car==='e'?COL.c1:COL.c2, sym=p.car==='e'?'−':'+';
+    x.save(); x.beginPath(); x.rect(x0,y0,pw,ph); x.clip();
+    this.parts.forEach((P,i)=>{ const px=x0+P.u*pw, py=y0+P.v*ph; circle(x,px,py,i===0?7:4.5,rgba(cc,i===0?1:0.85)); if(i===0)circle(x,px,py,11,null,'#fff',1.5); });
+    x.restore();
+    this.parts.forEach((P,i)=>{ if(i>18)return; const px=x0+P.u*pw, py=y0+P.v*ph; if(i<18) text(x,sym,px,py+0.5,'#0f1419',9,'center','middle',true,'bold'); });
+    // 受力箭头（高亮粒子）
+    const P0=this.parts[0], qx=x0+P0.u*pw, qy=y0+P0.v*ph, tg=this.target(), dir=p.car==='e'?-1:1;
+    if(p.I>0) { arrow(x,qx,qy,qx+dir*38,qy,COL.c1,2); text(x,'v',qx+dir*46,qy,COL.c1,13,'center'); }
+    const LF=70; if(Math.abs(tg)>0.004){ arrow(x,qx,qy,qx,qy-Math.sign(tg)*Math.max(8,LF*Math.abs(tg)),COL.c2,2.5); text(x,'F_B = q v×B',qx+10,qy-Math.sign(tg)*Math.max(8,LF*Math.abs(tg)),COL.c2,12); }
+    if(Math.abs(this.h)>0.004){ arrow(x,qx+4,qy,qx+4,qy+Math.sign(this.h)*Math.max(8,LF*Math.abs(this.h)),COL.c3,2.5); text(x,'F_E = qE_H',qx+12,qy+Math.sign(this.h)*Math.max(8,LF*Math.abs(this.h)),COL.c3,12); }
+    // 电压表
+    const mx0=W*0.75,mx1=W*0.98,my0=H*0.33,my1=H*0.63;
+    line(x,xm,y0,xm,H*0.20,COL.text,1.5); line(x,xm,H*0.20,(mx0+mx1)/2,H*0.20,COL.text,1.5); line(x,(mx0+mx1)/2,H*0.20,(mx0+mx1)/2,my0,COL.text,1.5);
+    line(x,xm,y1,xm,H*0.78,COL.text,1.5); line(x,xm,H*0.78,(mx0+mx1)/2,H*0.78,COL.text,1.5); line(x,(mx0+mx1)/2,H*0.78,(mx0+mx1)/2,my1,COL.text,1.5);
+    circle(x,xm,y0,4,COL.text); circle(x,xm,y1,4,COL.text);
+    rrect(x,mx0,my0,mx1-mx0,my1-my0,8,'#0f1419',COL.c4);
+    text(x,'电压表 V_H = V上 − V下',(mx0+mx1)/2,my0+16,COL.muted,12,'center');
+    const V=this.VH(); text(x,fmtEng(V,'V'),(mx0+mx1)/2,(my0+my1)/2+4,V<0?COL.c1:V>0?COL.c2:COL.text,Math.min(30,W*0.022),'center','middle',true,'bold');
+    const m=MATS[p.mat];
+    fbox(x,['V_H = I·B / (n·q·t)',`= ${fmtN(p.I,1)}mA·${fmtN(p.B,2)}mT`,`  / (${m.n.toExponential(1)}·${p.car==='e'?'(−e)':'(+e)'}·${fmtN(m.t*1e6,0)}µm)`],(mx0+mx1)/2,my1+8,'center');
+    text(x,'动画已大幅放慢：真实的电荷积累在远小于 1 ns 内完成',W*0.02,H*0.97,COL.muted,11);
+    text(x,(p.car==='e'?'电子（−）向左漂移':'空穴（+）向右漂移')+'；两种载流子都偏向同一侧，但积累的电荷符号相反',x0,y1+34,COL.muted,12);
+    // 右侧
+    const vb=this.ring; let am=0; for(let k=0;k<vb.c;k++)am=Math.max(am,Math.abs(vb.get(k))); am=Math.max(am,Math.abs(this.Vfull())*1e-3);
+    const [f,u]=am>=1?[1,'V']:am>=1e-3?[1e-3,'mV']:am>=1e-6?[1e-6,'µV']:am>=1e-9?[1e-9,'nV']:[1e-12,'pV'];
+    const sc=new Ring(vb.n); for(let k=0;k<vb.c;k++)sc.push(vb.get(k)/f);
+    drawScroll(this.chT,{series:[{r:sc,col:COL.c4,name:'V_H'}],unit:u,minSpan:1e-6});
+    $('hallVnow').textContent=fmtEng(V,'V');
+    const Vf=Math.abs(this.Vfull())*(p.I/IMAX); const [f2,u2]=Vf>=1?[1,'V']:Vf>=1e-3?[1e-3,'mV']:Vf>=1e-6?[1e-6,'µV']:Vf>=1e-9?[1e-9,'nV']:[1e-12,'pV'];
+    const xs=[-100,100], ys=xs.map(b=>(p.I*1e-3)*(b*1e-3)/(m.n*this.q()*m.t)/f2); const ymax=Math.max(1e-9,Vf/f2)*1.1;
+    drawXY(this.chB,{xs,series:[{ys,col:COL.c4,name:p.car==='e'?'电子：斜率为负':'空穴：斜率为正'}],xmin:-100,xmax:100,ymin:-ymax,ymax:ymax,xticks:[-100,-50,0,50,100],xlabel:'B / mT',ylabel:u2,
+      marker:[p.B,(p.I*1e-3)*(p.B*1e-3)/(m.n*this.q()*m.t)/f2]});
+    const vd=(p.I*1e-3)/(m.n*QE*HALL_W*m.t);
+    kv($('kvHall'),[['材料 / 载流子',m.name+' / '+(p.car==='e'?'电子 q=−e':'空穴 q=+e')],['载流子浓度 n',m.n.toExponential(1)+' m⁻³'],['厚度 t / 宽度 w',fmtN(m.t*1e6,0)+' µm / '+fmtN(HALL_W*1e3,0)+' mm'],
+      ['漂移速度 v_d = I/(n|q|wt)',fmtEng(vd,'m/s')],['霍尔电场 E_H = v_d·B',fmtEng(vd*Math.abs(p.B)*1e-3,'V/m')],['灵敏度 1/(nqt)',fmtN(1/(m.n*this.q()*m.t),m.n>1e25?5:1)+' V/(A·T)'],['稳态 V_H',fmtEng((p.I*1e-3)*(p.B*1e-3)/(m.n*this.q()*m.t),'V')]]);
+  }
+};
+
+/* ================= ② 地磁场 ================= */
+const Geo={
+  def:{yaw:30,pitch:0,roll:0,auto:false}, gdef:{D:-6,I:50,F:50}, p:null, cam:{az:0.45,el:0.5,zoom:1},
+  rx:new Ring(400),ry:new Ring(400),rz:new Ring(400),k:0,m:[0,0,0],
+  init(){ this.cv=new Cv('cvGeo'); this.chC=new Cv('chGeoC'); this.chM=new Cv('chGeoM'); orbit(this.cv,this.cam);
+    this.p={...this.def}; const S=$('slGeo'); const on=()=>{ Cal.dirty=true; };
+    this.sl=[ slider(S,{obj:GEO,key:'D',label:'磁偏角 D（东偏为正）',min:-30,max:30,step:0.5,dec:1,unit:'°',on}),
+      slider(S,{obj:GEO,key:'I',label:'磁倾角 I（向下为正）',min:-90,max:90,step:0.5,dec:1,unit:'°',on}),
+      slider(S,{obj:GEO,key:'F',label:'总场强 F',min:20,max:70,step:0.5,dec:1,unit:'µT',on}),
+      slider(S,{obj:this.p,key:'yaw',label:'设备航向 ψ（真北起顺时针）',min:0,max:359,step:1,unit:'°'}),
+      slider(S,{obj:this.p,key:'pitch',label:'俯仰 θ（抬头为正）',min:-45,max:45,step:1,unit:'°'}),
+      slider(S,{obj:this.p,key:'roll',label:'横滚 φ（右侧下沉为正）',min:-45,max:45,step:1,unit:'°'}) ];
+    const B=$('btGeo'); this.bAuto=btn(B,'自动旋转航向',()=>{this.p.auto=!this.p.auto;this.bAuto.classList.toggle('on',this.p.auto);});
+    btn(B,'放平',()=>{this.p.pitch=0;this.p.roll=0;this.sl[4].sync();this.sl[5].sync();});
+    sep(B); lbl(B,'城市预设（近似）：');
+    [['北京',-7.5,59,55],['上海',-6,48,50],['广州',-3.3,32,45],['赤道附近',0,0,35],['悉尼',12.8,-64,57]].forEach(([n,D,I,F])=>btn(B,n,()=>{GEO.D=D;GEO.I=I;GEO.F=F;this.sl.slice(0,3).forEach(s=>s.sync());Cal.dirty=true;}));
+  },
+  reset(){ Object.assign(GEO,this.gdef); Object.assign(this.p,this.def); this.sl.forEach(s=>s.sync()); this.bAuto.classList.remove('on'); Cal.dirty=true; this.rx.clear();this.ry.clear();this.rz.clear(); this.cam.az=0.45;this.cam.el=0.5;this.cam.zoom=1; },
+  R(){ return Rbody(this.p.yaw,this.p.pitch,this.p.roll); },
+  step(dt){ if(this.p.auto){ this.p.yaw=wrap360(this.p.yaw+30*dt); }
+    const m=M3.mul(M3.T(this.R()),Bworld()); this.m=m.map(v=>v+0.15*gauss());
+    if(++this.k%3===0){ this.rx.push(this.m[0]); this.ry.push(this.m[1]); this.rz.push(this.m[2]); } },
+  live(){ const R=this.R(); return {raw:this.m,cal:this.m,hd:headingTiltComp(R,this.m)}; },
+  draw(){ if(this.p.auto) this.sl[3].sync();
+    const cv=this.cv,x=cv.begin(),W=cv.w,H=cv.h; const s=Math.min(W,H)/2/78*this.cam.zoom; const P=mkProj(this.cam,W*0.5,H*0.56,s,80);
+    const Bw=Bworld(), D=GEO.D*D2R, I=GEO.I*D2R, Hh=GEO.F*Math.cos(I);
+    // 地面网格
+    for(let r=20;r<=60;r+=20){ const pts=[]; for(let i=0;i<=72;i++){const a=i/72*2*Math.PI; pts.push([r*Math.cos(a),r*Math.sin(a),0]);} poly3(x,P,pts,'rgba(139,152,165,0.25)',1); }
+    for(let i=0;i<12;i++){ const a=i*Math.PI/6; poly3(x,P,[[0,0,0],[60*Math.cos(a),60*Math.sin(a),0]],'rgba(139,152,165,0.12)',1); }
+    [['N',0],['E',90],['S',180],['W',270]].forEach(([n,b])=>{ const q=P([66*Math.sin(b*D2R),66*Math.cos(b*D2R),0]); text(x,n,q[0],q[1],COL.muted,12,'center'); });
+    // 轴
+    arrow3(x,P,[0,0,0],[72,0,0],COL.axX,1.6,'东 E（x）'); arrow3(x,P,[0,0,0],[0,72,0],COL.axY,1.6,'北 N（y，真北）'); arrow3(x,P,[0,0,0],[0,0,48],COL.axZ,1.6,'天 U（z）');
+    // 磁北线 + D 弧
+    poly3(x,P,[[0,0,0],[64*Math.sin(D),64*Math.cos(D),0]],COL.c5,2,[6,4]); { const q=P([70*Math.sin(D),70*Math.cos(D),0]); text(x,'磁北',q[0]+(D<0?-14:14),q[1]-4,COL.c5,13,'center'); }
+    { const pts=[]; for(let i=0;i<=20;i++){const a=D*i/20; pts.push([34*Math.sin(a),34*Math.cos(a),0]);} poly3(x,P,pts,COL.c5,1.5); const q=P([38*Math.sin(D/2),38*Math.cos(D/2),0]); text(x,'D='+fmtN(GEO.D,1)+'°',q[0],q[1]-10,COL.c5,12,'center'); }
+    // 设备
+    const R=this.R(); const corner=[[16,10,0],[-16,10,0],[-16,-10,0],[16,-10,0]].map(c=>M3.mul(R,c));
+    poly3(x,P,corner,rgba(COL.c1,0.9),1.5,null,rgba(COL.c1,0.18));
+    arrow3(x,P,[0,0,0],M3.mul(R,[26,0,0]),COL.axX,2.5,'X前'); arrow3(x,P,[0,0,0],M3.mul(R,[0,18,0]),COL.axY,2,'Y左'); arrow3(x,P,[0,0,0],M3.mul(R,[0,0,14]),COL.axZ,2,'Z上');
+    // B 及分量
+    const Hv=[Bw[0],Bw[1],0];
+    arrow3(x,P,[0,0,0],Hv,COL.c1,2.5,'H='+fmtN(Hh,1)+' µT');
+    poly3(x,P,[Hv,Bw],COL.c3,1.6,[5,4]); { const q=P([Bw[0],Bw[1],Bw[2]/2]); text(x,'Z='+fmtN(-Bw[2],1)+' µT（向下为正）',q[0]+8,q[1],COL.c3,12,'left'); }
+    arrow3(x,P,[0,0,0],Bw,COL.c4,3.5); { const q=P(Bw); text(x,'B（F='+fmtN(GEO.F,1)+' µT）',q[0]+8,q[1]+12,COL.c4,14,'left','middle',false,'bold'); }
+    { const pts=[]; const hd=[Math.sin(D),Math.cos(D),0]; for(let i=0;i<=20;i++){const a=I*i/20; pts.push([22*Math.cos(a)*hd[0],22*Math.cos(a)*hd[1],-22*Math.sin(a)]);} poly3(x,P,pts,COL.c4,1.5);
+      const a=I/2, q=P([27*Math.cos(a)*hd[0],27*Math.cos(a)*hd[1],-27*Math.sin(a)]); text(x,'I='+fmtN(GEO.I,1)+'°',q[0]+6,q[1],COL.c4,12,'left'); }
+    const m=this.m, hRaw=wrap360(Math.atan2(m[1],m[0])*R2D), hComp=headingTiltComp(R,m), tilt=this.p.pitch!==0||this.p.roll!==0;
+    fbox(x,['m = Rᵀ·B_ENU（机体系读数）','ψ_磁 = atan2(m_y, m_x) = '+fmtN(hRaw,1)+'°','ψ_真 = ψ_磁 + D = '+fmtN(wrap360(hComp+GEO.D),1)+'°'],W-10,32,'right');
+    text(x,'注：地磁场有很大的竖直分量，北方 Z 往往大于 H。',12,H-14,COL.muted,12);
+    if(tilt){ text(x,'设备倾斜：未补偿 atan2 = '+fmtN(hRaw,1)+'°，补偿后 = '+fmtN(hComp,1)+'°（误差 '+fmtN(wrap180(hRaw-hComp),1)+'°）',12,H-34,COL.c2,13); }
+    // 罗盘
+    this.drawCompass(hRaw,hComp);
+    drawScroll(this.chM,{series:[{r:this.rx,col:COL.axX,name:'m_x'},{r:this.ry,col:COL.axY,name:'m_y'},{r:this.rz,col:COL.axZ,name:'m_z'}],unit:'µT',min:-GEO.F*1.1,max:GEO.F*1.1});
+    $('geoHd').textContent='ψ_磁 '+fmtN(hComp,1)+'°  ψ_真 '+fmtN(wrap360(hComp+GEO.D),1)+'°';
+    kv($('kvGeo'),[['机体读数 m_x / m_y / m_z',m.map(v=>fmtN(v,1)).join(' / ')+' µT'],['水平分量 H = F·cosI',fmtN(Hh,1)+' µT'],['竖直分量 Z = F·sinI',fmtN(GEO.F*Math.sin(I),1)+' µT'],
+      ['磁航向（未补偿）atan2(m_y,m_x)',fmtN(hRaw,1)+'°'],['磁航向（倾斜补偿后）',fmtN(hComp,1)+'°'],['真航向 = 磁航向 + D',fmtN(wrap360(hComp+GEO.D),1)+'°'],['设定真航向 ψ',fmtN(this.p.yaw,0)+'°']]);
+  },
+  drawCompass(hRaw,hComp){ const cv=this.chC,x=cv.begin(),W=cv.w,H=cv.h, cx=W*0.36, cy=H/2, r=Math.min(H/2-14,W*0.3);
+    circle(x,cx,cy,r,'#0f1419',COL.border,1.5);
+    for(let b=0;b<360;b+=10){ const a=b*D2R, l=b%30===0?9:4; line(x,cx+Math.sin(a)*(r-l),cy-Math.cos(a)*(r-l),cx+Math.sin(a)*r,cy-Math.cos(a)*r,COL.muted,1); }
+    [['N',0],['E',90],['S',180],['W',270]].forEach(([n,b])=>text(x,n,cx+Math.sin(b*D2R)*(r-18),cy-Math.cos(b*D2R)*(r-18),n==='N'?COL.text:COL.muted,12,'center'));
+    const dir=(b,L,col,lw,dash)=>{const a=b*D2R; if(dash) line(x,cx,cy,cx+Math.sin(a)*L,cy-Math.cos(a)*L,col,lw,dash); else arrow(x,cx,cy,cx+Math.sin(a)*L,cy-Math.cos(a)*L,col,lw,9);};
+    dir(GEO.D,r-4,COL.c5,1.5,[4,3]);
+    dir(this.p.yaw,r*0.85,COL.axX,3);
+    dir(wrap360(this.p.yaw-hRaw),r*0.6,COL.c2,2); if(Math.abs(wrap180(hRaw-hComp))>0.5) dir(wrap360(this.p.yaw-hComp),r*0.6,COL.c3,2);
+    const lx=cx+r+14; let ly=cy-r+8;
+    [[COL.axX,'设备前向 X（ψ）'],[COL.c5,'真实磁北（D）'],[COL.c2,'未补偿算出的“北”'],[COL.c3,'倾斜补偿后的“北”']].forEach(([c,t])=>{ line(x,lx,ly,lx+16,ly,c,2.5); text(x,t,lx+22,ly,COL.muted,11.5); ly+=19; });
+    text(x,'ψ_磁 = '+fmtN(hComp,1)+'°',lx,ly+8,COL.text,13,'left','middle',true); text(x,'ψ_真 = '+fmtN(wrap360(hComp+GEO.D),1)+'°',lx,ly+28,COL.text,13,'left','middle',true);
+  }
+};
+
+/* ================= ③ 校准 ================= */
+const NFIX=Array.from({length:120},()=>[gauss(),gauss(),gauss()]);
+const Cal={
+  def:{Vx:22,Vy:-14,Vz:9,sx:1.18,sy:0.88,sz:1.0,k:0.12,noise:0.4},
+  p:null, pts:[], raws:[], dirty:true, mode:'idle', t:0, k:0, q:[1,0,0,0], w:[0,0,0], live_:[0,0,0],
+  hard:null, ell:null, stale:false, disp:{from:'raw',to:'raw',t:1}, cam:{az:0.75,el:0.42,zoom:1}, cov:0, st:null, errs:null, fitF:50, lastT:0,
+  init(){ this.cv=new Cv('cvCal'); this.chH=new Cv('chCalH'); this.chE=new Cv('chCalE'); orbit(this.cv,this.cam);
+    this.p={...this.def}; const S=$('slCal'); const on=()=>{ this.dirty=true; if(this.hard||this.ell) this.stale=true; };
+    const f2=v=>fmtN(v,2);
+    this.sl=[ slider(S,{obj:this.p,key:'Vx',label:'硬铁偏移 V_x',min:-60,max:60,step:1,unit:'µT',on}),
+      slider(S,{obj:this.p,key:'Vy',label:'硬铁偏移 V_y',min:-60,max:60,step:1,unit:'µT',on}),
+      slider(S,{obj:this.p,key:'Vz',label:'硬铁偏移 V_z',min:-60,max:60,step:1,unit:'µT',on}),
+      slider(S,{obj:this.p,key:'noise',label:'噪声 σ',min:0,max:3,step:0.1,dec:1,unit:'µT',on}),
+      slider(S,{obj:this.p,key:'sx',label:'软铁 x 轴增益',min:0.6,max:1.4,step:0.01,fmt:f2,unit:'×',on}),
+      slider(S,{obj:this.p,key:'sy',label:'软铁 y 轴增益',min:0.6,max:1.4,step:0.01,fmt:f2,unit:'×',on}),
+      slider(S,{obj:this.p,key:'sz',label:'软铁 z 轴增益',min:0.6,max:1.4,step:0.01,fmt:f2,unit:'×',on}),
+      slider(S,{obj:this.p,key:'k',label:'软铁轴间耦合（剪切）',min:-0.3,max:0.3,step:0.01,fmt:f2,on}) ];
+    const B=$('btCal'); lbl(B,'采集：');
+    this.bRand=btn(B,'开始采集（随机翻滚）',()=>this.start('rand'),'pri'); this.bEight=btn(B,'8 字采集',()=>this.start('eight'));
+    this.bStop=btn(B,'停止',()=>{this.mode='idle';}); btn(B,'清空',()=>this.clear());
+    sep(B); lbl(B,'校准：'); btn(B,'简单硬铁校准 (max+min)/2',()=>this.doHard()); btn(B,'椭球拟合校准',()=>this.doEll(),'pri');
+    const B2=$('btCal2'); this.sgD=seg(B2,'点云显示：',[['raw','原始'],['hard','简单硬铁后'],['ell','椭球拟合后']],()=>this.disp.to,v=>this.setDisp(v));
+    sep(B2); lbl(B2,'场景：');
+    [['仅硬铁',{Vx:25,Vy:-18,Vz:12,sx:1,sy:1,sz:1,k:0}],['硬铁+软铁（默认）',this.def],['强软铁',{Vx:15,Vy:20,Vz:-10,sx:1.35,sy:0.7,sz:1.05,k:0.25}],['理想（无误差）',{Vx:0,Vy:0,Vz:0,sx:1,sy:1,sz:1,k:0}]]
+      .forEach(([n,o])=>btn(B2,n,()=>{ Object.assign(this.p,o); this.sl.forEach(s=>s.sync()); on(); }));
+  },
+  reset(){ Object.assign(this.p,this.def); this.sl.forEach(s=>s.sync()); this.clear(); this.q=[1,0,0,0]; this.cam.az=0.75; this.cam.el=0.42; this.cam.zoom=1; },
+  clear(){ this.pts=[]; this.hard=null; this.ell=null; this.stale=false; this.mode='idle'; this.disp={from:'raw',to:'raw',t:1}; this.sgD&&this.sgD.upd(); this.dirty=true; },
+  start(m){ this.clear(); this.mode=m; this.t=0; this.fitF=GEO.F; toast(m==='rand'?'开始采集：虚拟设备在空中随机翻滚，覆盖尽量多的方向':'开始 8 字采集：设备沿 8 字轨迹摆动并缓慢转向'); },
+  W(){ const p=this.p,k=p.k; return [[p.sx,k,0.5*k],[k,p.sy,-0.4*k],[0.5*k,-0.4*k,p.sz]]; },
+  V(){ return [this.p.Vx,this.p.Vy,this.p.Vz]; },
+  meas(R,n,W,V,Bw){ const b=M3.mul(M3.T(R),Bw); const m=M3.mul(W,b); return [m[0]+V[0]+this.p.noise*n[0],m[1]+V[1]+this.p.noise*n[1],m[2]+V[2]+this.p.noise*n[2]]; },
+  mapM(mode,m){ if(mode==='hard'&&this.hard) return V3.sub(m,this.hard.V); if(mode==='ell'&&this.ell) return M3.mul(this.ell.Winv,V3.sub(m,this.ell.V)); return m; },
+  setDisp(v){ if(v==='hard'&&!this.hard){toast('请先点「简单硬铁校准」');return;} if(v==='ell'&&!this.ell){toast('请先点「椭球拟合校准」');return;}
+    this.disp={from:this.disp.to,to:v,t:0}; this.sgD.upd(); },
+  doHard(){ if(this.dirty) this.recalc(); if(this.pts.length<20){toast('点数不足，请先采集');return;} this.hard=fitHard(this.raws); this.stale=false; this.dirty=true; this.setDisp('hard'); toast('简单硬铁校准：只平移了球心，形状仍是椭球'); },
+  doEll(){ if(this.dirty) this.recalc(); if(this.pts.length<20){toast('点数不足，请先采集');return;} const r=fitEllipsoid(this.raws,GEO.F); if(!r.ok){toast(r.msg);return;}
+    this.ell=r; this.fitF=GEO.F; this.stale=false; this.dirty=true; this.setDisp('ell'); toast('椭球拟合完成：点云被“拉回”以原点为中心、半径 F 的球'); },
+  step(dt){ this.t+=dt;
+    if(this.mode==='rand'){ const th=0.8, sg=2.6; for(let i=0;i<3;i++) this.w[i]+=-th*this.w[i]*dt+sg*Math.sqrt(dt)*gauss();
+      this.q=Q.norm(Q.mul(this.q,[1,this.w[0]*dt/2,this.w[1]*dt/2,this.w[2]*dt/2])); }
+    else if(this.mode==='eight'){ const t=this.t*0.9; this.q=Q.fromEuler(2.2*Math.sin(t),1.3*Math.sin(2*t),0.75*t); }
+    const R=Q.toM(this.q), Bw=Bworld(), W=this.W(), V=this.V();
+    this.live_=this.meas(R,[gauss(),gauss(),gauss()],W,V,Bw);
+    if(this.mode!=='idle' && ++this.k%2===0){ this.pts.push({q:this.q.slice(),n:[gauss(),gauss(),gauss()]}); this.dirty=true;
+      if(this.pts.length>=600){ this.mode='idle'; toast('采集完成（600 点）：现在可以点「校准」'); } } },
+  recalc(){ const Bw=Bworld(), W=this.W(), V=this.V();
+    this.raws=this.pts.map(pt=>this.meas(Q.toM(pt.q),pt.n,W,V,Bw));
+    // 覆盖率：以 (max+min)/2 为中心，统计 26 个方向格
+    if(this.raws.length>=10){ const c=fitHard(this.raws).V; const bins=new Set();
+      for(const m of this.raws){ const d=V3.sub(m,c), n=V3.norm(d)||1; const key=d.map(v=>v/n>0.38?1:v/n<-0.38?-1:0).join(); if(key!=='0,0,0')bins.add(key); }
+      this.cov=Math.min(1,bins.size/26); } else this.cov=0;
+    // |m| 统计
+    const st={}; ['raw','hard','ell'].forEach(md=>{ if(md!=='raw'&&!this[md])return; const a=this.raws.map(m=>V3.norm(this.mapM(md,m))); if(!a.length)return;
+      const mean=a.reduce((s,v)=>s+v,0)/a.length; const sd=Math.sqrt(a.reduce((s,v)=>s+(v-mean)*(v-mean),0)/a.length); st[md]={a,mean,sd}; });
+    this.st=st;
+    // 航向误差：水平放置转一圈（固定噪声样本，避免闪烁）
+    const xs=[],E={raw:[],hard:[],ell:[]};
+    for(let i=0;i<120;i++){ const psi=i*3; xs.push(psi); const raw=this.meas(Rbody(psi),NFIX[i],W,V,Bw);
+      ['raw','hard','ell'].forEach(md=>{ const m=this.mapM(md,raw); E[md].push(wrap180(Math.atan2(m[1],m[0])*R2D-(psi-GEO.D))); }); }
+    this.errs={xs,E}; this.dirty=false; },
+  live(){ const R=Q.toM(this.q), raw=this.live_; const cal=this.ell?this.mapM('ell',raw):this.hard?this.mapM('hard',raw):raw; return {raw,cal,hd:headingTiltComp(R,cal),calMode:this.ell?'椭球':this.hard?'硬铁':'未校准'}; },
+  dispMap(m){ const d=this.disp; const e=d.t>=1?1:(1-Math.cos(Math.PI*d.t))/2; if(e>=1||d.from===d.to) return this.mapM(d.to,m); return V3.lerp(this.mapM(d.from,m),this.mapM(d.to,m),e); },
+  draw(){ if(this.dirty) this.recalc();
+    const now=performance.now(); const fd=Math.min(0.1,(now-(this.lastT||now))/1000); this.lastT=now; if(this.disp.t<1) this.disp.t=Math.min(1,this.disp.t+fd/1.4);
+    const cv=this.cv,x=cv.begin(),W=cv.w,H=cv.h, F=GEO.F, Rs=115; const s=Math.min(W,H)/2/Rs*this.cam.zoom*1.05; const P=mkProj(this.cam,W*0.52,H*0.52,s,Rs);
+    const col={raw:COL.c2,hard:COL.c4,ell:COL.c3}[this.disp.to];
+    // 参考球（原点，半径 F）
+    const circ=(f)=>{ const pts=[]; for(let i=0;i<=64;i++){const a=i/64*2*Math.PI; pts.push(f(Math.cos(a),Math.sin(a)));} return pts; };
+    [(c,s_)=>[c,s_,0],(c,s_)=>[c,0,s_],(c,s_)=>[0,c,s_]].forEach(g=>poly3(x,P,circ((c,s_)=>V3.sc(g(c,s_),F)),rgba(COL.c3,0.28),1,[3,4]));
+    // 坐标轴
+    arrow3(x,P,[0,0,0],[90,0,0],COL.axX,1.6,'X'); arrow3(x,P,[0,0,0],[0,90,0],COL.axY,1.6,'Y'); arrow3(x,P,[0,0,0],[0,0,90],COL.axZ,1.6,'Z');
+    circle(x,...P([0,0,0]).slice(0,2),3,'#fff'); { const o=P([0,0,0]); text(x,'原点',o[0]+6,o[1]+12,COL.muted,11); }
+    // 拟合椭球线框（经当前显示映射）
+    if(this.ell){ const Wf=inv3(this.ell.Winv); if(Wf){ [(c,s_)=>[c,s_,0],(c,s_)=>[c,0,s_],(c,s_)=>[0,c,s_]].forEach(g=>poly3(x,P,circ((c,s_)=>this.dispMap(V3.add(this.ell.V,M3.mul(Wf,V3.sc(g(c,s_),this.fitF))))),rgba(COL.c3,0.75),1.2)); } }
+    // 点
+    x.fillStyle=rgba(col,0.85); for(const m of this.raws){ const q=P(this.dispMap(m)); x.fillRect(q[0]-1.6,q[1]-1.6,3.2,3.2); }
+    // 中心
+    const tv=P(this.dispMap(this.V())), o=P([0,0,0]); line(x,o[0],o[1],tv[0],tv[1],rgba(COL.c4,0.8),1.5,[4,3]); circle(x,tv[0],tv[1],7,null,COL.c4,2); text(x,'真实 V',tv[0]+10,tv[1]-10,COL.c4,12);
+    if(this.hard){ const h=P(this.dispMap(this.hard.V)); line(x,h[0]-6,h[1]-6,h[0]+6,h[1]+6,COL.c4,2); line(x,h[0]-6,h[1]+6,h[0]+6,h[1]-6,COL.c4,2); text(x,'(max+min)/2',h[0]+9,h[1]+12,COL.c4,11); }
+    if(this.ell){ const e=P(this.dispMap(this.ell.V)); line(x,e[0]-7,e[1],e[0]+7,e[1],COL.c3,2.2); line(x,e[0],e[1]-7,e[0],e[1]+7,COL.c3,2.2); text(x,'拟合 V',e[0]+9,e[1]+12,COL.c3,11); }
+    if(this.mode!=='idle'){ const lv=P(this.dispMap(this.live_)); circle(x,lv[0],lv[1],6,'#fff'); }
+    // 公式 + 状态
+    fbox(x,['m_raw = W·m_true + V + n','m_cal = W⁻¹(m_raw − V)'],W-10,30,'right');
+    const lab={raw:'原始读数：偏心（V）+ 倾斜椭球（W）',hard:'简单硬铁后：中心回到原点，但仍是椭球',ell:'椭球拟合后：以原点为中心、半径 F 的球'}[this.disp.to];
+    text(x,'显示：'+lab,12,40,col,14); text(x,'虚线球 = 理想球（原点，半径 F = '+fmtN(F,1)+' µT）',12,60,COL.muted,12);
+    if(this.stale) text(x,'⚠ 参数已变化：当前校准对应旧参数，请重新采集/校准',12,80,COL.c4,13);
+    this.drawInset(x,W,H);
+    // ---- 右侧 ----
+    $('calN').textContent=`${this.pts.length} 点 · 覆盖率 ${Math.round(this.cov*100)}%`+(this.mode!=='idle'?' · 采集中':'');
+    $('calCovBar').style.width=Math.round(this.cov*100)+'%'; $('calCovBar').style.background=this.cov>=0.8?COL.c3:this.cov>=0.5?COL.c4:COL.c2;
+    $('calMsg').innerHTML=this.pts.length===0?'点「开始采集」：设备随机翻滚，读数点逐渐铺满一个椭球面。':this.cov<0.8?'覆盖率 &lt; 80%：方向分布不全，拟合可能不准，继续转动。':'覆盖充分，可以校准。';
+    const Vt=this.V(), row=(n,v,c)=>`<tr><td>${n}</td>${v?v.map(a=>`<td>${fmtN(a,2)}</td>`).join('')+`<td style="color:${c}">${fmtN(V3.norm(V3.sub(v,Vt)),2)}</td>`:'<td colspan="4" style="color:#6f7d8a">—</td>'}</tr>`;
+    $('tbCalV').innerHTML=`<tr><th></th><th>X</th><th>Y</th><th>Z</th><th>|误差|</th></tr><tr><td>真值</td>${Vt.map(a=>`<td>${fmtN(a,2)}</td>`).join('')}<td></td></tr>`+row('简单 (max+min)/2',this.hard&&this.hard.V,COL.c4)+row('椭球拟合',this.ell&&this.ell.V,COL.c3);
+    this.drawHist();
+    const st=this.st, sr=(n,k,c)=>st[k]?`<tr><td style="color:${c}">${n}</td><td>${fmtN(st[k].mean,2)}</td><td>${fmtN(st[k].sd,2)}</td><td>${fmtN(100*st[k].sd/F,1)}%</td></tr>`:'';
+    $('tbCalS').innerHTML=`<tr><th>|m|（µT）</th><th>均值</th><th>标准差</th><th>标准差/F</th></tr>`+sr('原始','raw',COL.c2)+sr('简单硬铁','hard',COL.c4)+sr('椭球拟合','ell',COL.c3);
+    const E=this.errs, mxe=k=>E.E[k].reduce((a,v)=>Math.max(a,Math.abs(v)),0); let ym=5; ['raw','hard','ell'].forEach(k=>{ if(k==='raw'||this[k]) ym=Math.max(ym,mxe(k)); }); ym=Math.min(180,Math.ceil(ym*1.15));
+    drawXY(this.chE,{xs:E.xs,series:[{ys:E.E.raw,col:COL.c2,name:'原始 '+fmtN(mxe('raw'),1)+'°'},{ys:this.hard?E.E.hard:null,col:COL.c4,name:this.hard?'硬铁 '+fmtN(mxe('hard'),1)+'°':''},{ys:this.ell?E.E.ell:null,col:COL.c3,name:this.ell?'椭球 '+fmtN(mxe('ell'),1)+'°':''}],
+      xmin:0,xmax:360,ymin:-ym,ymax:ym,xticks:[0,90,180,270,360],xlabel:'真实航向 ψ / °',ylabel:'误差 / °（图例为最大值）'});
+    const Wi=inv3(this.W()), fm=M=>M.map(r=>r.map(v=>fmtS(v,3).padStart(7)).join(' ')).join('\n');
+    $('calW').textContent='真 W⁻¹:\n'+(Wi?fm(Wi):'—')+'\n拟合 W⁻¹ / F_拟合 × F:\n'+(this.ell?fm(this.ell.Winv.map(r=>r.map(v=>v/this.fitF*F))):'（未拟合）')+'\n注：椭球拟合只能得到对称解，W 的纯旋转部分不可观测';
+  },
+  drawHist(){ const cv=this.chH,x=cv.begin(),W=cv.w,H=cv.h, L=44,R=6,T=16,B=24,pw=W-L-R,ph=H-T-B, st=this.st||{}, F=GEO.F;
+    const sets=[['raw',COL.c2,'原始'],['hard',COL.c4,'简单硬铁'],['ell',COL.c3,'椭球拟合']].filter(s=>st[s[0]]);
+    let lo=F*0.6,hi=F*1.4; sets.forEach(([k])=>st[k].a.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v);})); lo=Math.floor(lo/5)*5; hi=Math.ceil(hi/5)*5;
+    const nb=48, bw=(hi-lo)/nb, X=v=>L+pw*(v-lo)/(hi-lo); let mx=1; const hs=sets.map(([k,c,n])=>{ const h=new Array(nb).fill(0); st[k].a.forEach(v=>{h[clamp(Math.floor((v-lo)/bw),0,nb-1)]++;}); h.forEach(v=>mx=Math.max(mx,v)); return {h,c,n}; });
+    x.strokeStyle=COL.border; x.strokeRect(L+.5,T+.5,pw-1,ph-1);
+    hs.forEach(({h,c})=>{ x.beginPath(); x.moveTo(L,T+ph); h.forEach((v,i)=>{ const y=T+ph*(1-v/mx); x.lineTo(X(lo+i*bw),y); x.lineTo(X(lo+(i+1)*bw),y); }); x.lineTo(L+pw,T+ph); x.closePath(); x.fillStyle=rgba(c,0.25); x.fill(); x.strokeStyle=c; x.lineWidth=1.3; x.stroke(); });
+    line(x,X(F),T,X(F),T+ph,'#fff',1,[4,3]); text(x,'F',X(F)+4,T+8,'#fff',11);
+    for(let i=0;i<=4;i++){ const v=lo+(hi-lo)*i/4; text(x,fmtN(v,0),X(v),T+ph+8,COL.muted,10.5,'center','middle',true); }
+    text(x,'|m| / µT',L+pw,H-4,COL.muted,10.5,'right'); text(x,'点数',L-4,T+6,COL.muted,10.5,'right');
+    let lx=L; hs.forEach(({c,n})=>{ text(x,'■ '+n,lx,7,c,11); x.font='11px '+FONT; lx+=x.measureText('■ '+n).width+12; });
+    if(!sets.length) text(x,'（无数据）',L+pw/2,T+ph/2,COL.muted,12,'center'); },
+  drawInset(x,W,H){ const sz=Math.min(170,Math.min(W,H)*0.3), X0=10, Y0=H-sz-10; rrect(x,X0,Y0,sz,sz,8,'rgba(15,20,25,0.85)',COL.border);
+    text(x,this.mode==='idle'?'虚拟设备姿态':'虚拟设备姿态（采集中）',X0+8,Y0+12,COL.muted,11.5);
+    const P=mkProj({az:0.6,el:0.45},X0+sz/2,Y0+sz*0.56,sz/2/32,30); const R=Q.toM(this.q);
+    const c=[[1,1],[-1,1],[-1,-1],[1,-1]], box=z=>c.map(([a,b])=>M3.mul(R,[a*14,b*9,z]));
+    poly3(x,P,box(-2),rgba(COL.c1,0.5),1,null,rgba(COL.c1,0.12)); poly3(x,P,box(2),COL.c1,1.3,null,rgba(COL.c1,0.2));
+    arrow3(x,P,[0,0,0],M3.mul(R,[22,0,0]),COL.axX,2,'X'); arrow3(x,P,[0,0,0],M3.mul(R,[0,18,0]),COL.axY,2,'Y'); arrow3(x,P,[0,0,0],M3.mul(R,[0,0,18]),COL.axZ,2,'Z');
+    const b=V3.sc(Bworld(),24/GEO.F); arrow3(x,P,[0,0,0],b,rgba(COL.c4,0.8),1.5,'B'); }
+};
+
+/* ================= ④ 磁干扰 ================= */
+const MU0=4e-7*Math.PI;
+const Intf={
+  envDef:{px:0.24,py:0.14,th:90,mom:0.2}, devDef:{px:0.05,py:0.035,th:30,mom:0.01},
+  def:{mode:'env',obj:'mag',h:0,dia:10,yaw:0,auto:false}, p:null, cal:[0,0,0], k:0, m:[0,0,0],
+  rM:new Ring(400), rI:new Ring(400),
+  init(){ this.cv=new Cv('cvIntf'); this.chM=new Cv('chIntM'); this.chI=new Cv('chIntI'); this.chE=new Cv('chIntE');
+    this.p={...this.def,...this.envDef}; const S=$('slIntf');
+    this.sl=[ slider(S,{obj:this.p,key:'mom',label:'磁铁磁矩 m',min:0.005,max:1,step:0.005,dec:3,unit:'A·m²'}),
+      slider(S,{obj:this.p,key:'th',label:'磁铁 N 极朝向 θ',min:0,max:359,step:1,unit:'°'}),
+      slider(S,{obj:this.p,key:'dia',label:'铁球直径',min:2,max:20,step:0.5,dec:1,unit:'cm'}),
+      slider(S,{obj:this.p,key:'h',label:'物体高出传感器平面',min:0,max:0.2,step:0.005,fmt:v=>fmtN(v*100,1),unit:'cm'}),
+      slider(S,{obj:this.p,key:'yaw',label:'设备航向 ψ',min:0,max:359,step:1,unit:'°'}) ];
+    const B=$('btIntf');
+    this.sgM=seg(B,'干扰位置：',[['env','环境中（不随设备转）'],['dev','固定在设备上（硬铁）']],()=>this.p.mode,v=>this.setMode(v));
+    sep(B); this.sgO=seg(B,'物体：',[['mag','永磁铁'],['iron','铁块（软磁）']],()=>this.p.obj,v=>{ if(v==='iron'&&this.p.mode==='dev'){toast('“设备上的铁块”属于软铁，请到「校准」页演示');return;} this.p.obj=v; });
+    sep(B); this.bAuto=btn(B,'自动旋转航向',()=>{this.p.auto=!this.p.auto;this.bAuto.classList.toggle('on',this.p.auto);});
+    btn(B,'原地转一圈做校准',()=>this.calib(),'pri'); btn(B,'清除校准',()=>{this.cal=[0,0,0];toast('已清除校准偏移');});
+    btn(B,'移走物体',()=>{ if(this.p.mode==='env'){this.p.px=0.36;this.p.py=0.33;} else {this.p.mom=0.005; this.sl[0].sync();} });
+    // 拖动
+    const c=this.cv.c; let drag=false; c.style.touchAction='none';
+    const toW=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left-this.cx)/this.sc,-(e.clientY-r.top-this.cy)/this.sc]; };
+    c.addEventListener('pointerdown',e=>{ const w=toW(e), mp=this.magnet().pos; if(Math.hypot(w[0]-mp[0],w[1]-mp[1])<0.045){ drag=true; c.setPointerCapture(e.pointerId); c.style.cursor='grabbing'; } });
+    c.addEventListener('pointermove',e=>{ const w=toW(e); if(!drag){ const mp=this.magnet().pos; c.style.cursor=Math.hypot(w[0]-mp[0],w[1]-mp[1])<0.045?'grab':'default'; return; }
+      let v=[clamp(w[0],-0.45,0.45),clamp(w[1],-0.45,0.45),0]; const r=Math.hypot(v[0],v[1]); if(r<0.035){ v=r>1e-6?[v[0]/r*0.035,v[1]/r*0.035,0]:[0.035,0,0]; }
+      if(this.p.mode==='dev'){ v=M3.mul(M3.T(this.Rdev()),v); } this.p.px=v[0]; this.p.py=v[1]; });
+    const up=()=>{drag=false;c.style.cursor='default';}; c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up);
+    c.addEventListener('wheel',e=>{ e.preventDefault(); this.p.th=wrap360(this.p.th+(e.deltaY>0?10:-10)); this.sl[1].sync(); },{passive:false});
+    this.cx=0; this.cy=0; this.sc=1;
+  },
+  setMode(v){ this.p.mode=v; Object.assign(this.p,v==='env'?this.envDef:this.devDef); if(v==='dev') this.p.obj='mag'; this.cal=[0,0,0]; this.sl.forEach(s=>s.sync()); this.sgO.upd(); },
+  reset(){ Object.assign(this.p,this.def,this.envDef); this.cal=[0,0,0]; this.sl.forEach(s=>s.sync()); this.sgM.upd(); this.sgO.upd(); this.bAuto.classList.remove('on'); this.rM.clear(); this.rI.clear(); },
+  Rdev(psi){ return Rbody(psi===undefined?this.p.yaw:psi); },
+  /* 物体在世界系中的位置与磁矩（A·m²） */
+  magnet(psi){ const p=this.p, R=this.Rdev(psi);
+    if(p.mode==='dev'){ const pos=M3.mul(R,[p.px,p.py,p.h]); const mom=M3.mul(R,[p.mom*Math.cos(p.th*D2R),p.mom*Math.sin(p.th*D2R),0]); return {pos,mom}; }
+    const pos=[p.px,p.py,p.h];
+    if(p.obj==='iron'){ const r=p.dia/200, vol=4/3*Math.PI*r*r*r; return {pos,mom:V3.sc(Bworld(),3*vol/MU0*1e-6)}; }
+    return {pos,mom:[p.mom*Math.sin(p.th*D2R),p.mom*Math.cos(p.th*D2R),0]}; },
+  /* 偶极子场（µT）：B = μ0/4π (3(m·r̂)r̂ − m)/r³ */
+  dip(mg,pt){ const r=V3.sub(pt,mg.pos); const d=Math.max(0.02,V3.norm(r)); const u=V3.sc(r,1/d); const md=V3.dot(mg.mom,u);
+    return V3.sc(V3.sub(V3.sc(u,3*md),mg.mom),1e-7/(d*d*d)*1e6); },
+  fieldAt(pt,psi){ return V3.add(Bworld(),this.dip(this.magnet(psi),pt)); },
+  read(psi){ const R=this.Rdev(psi); return V3.sub(M3.mul(M3.T(R),this.fieldAt([0,0,0],psi)),this.cal); },
+  calib(){ if(this.p.mode==='dev'){ const R=this.Rdev(); this.cal=M3.mul(M3.T(R),this.dip(this.magnet(),[0,0,0])); toast('硬铁随设备转动 → 原地转一圈得到偏心球，拟合出 V = ['+this.cal.map(v=>fmtN(v,1)).join(', ')+'] µT，已扣除'); }
+    else { this.cal=[0,0,0]; toast('环境干扰不随设备转动 → 原地转一圈仍是以原点为中心的球，拟合出 V ≈ 0：无法校掉，只能检测'); } },
+  step(dt){ if(this.p.auto) this.p.yaw=wrap360(this.p.yaw+30*dt);
+    this.m=this.read().map(v=>v+0.2*gauss());
+    if(++this.k%3===0){ const m=this.m; this.rM.push(V3.norm(m)); this.rI.push(Math.atan2(-m[2],Math.hypot(m[0],m[1]))*R2D); } },
+  live(){ const hd=wrap360(Math.atan2(this.m[1],this.m[0])*R2D); return {raw:V3.add(this.m,this.cal),cal:this.m,hd,calMode:this.cal.some(v=>v!==0)?'硬铁':'未校准'}; },
+  draw(){ if(this.p.auto) this.sl[4].sync();
+    const p=this.p, cv=this.cv,x=cv.begin(),W=cv.w,H=cv.h; const sc=Math.min(W,H)/2/0.42; const cx=W*0.5, cy=H*0.53; this.cx=cx; this.cy=cy; this.sc=sc;
+    const S=(e,n)=>[cx+e*sc,cy-n*sc];
+    // 网格
+    for(let g=-0.4;g<=0.401;g+=0.1){ const a=S(g,-0.42),b=S(g,0.42),c=S(-0.6,g),d=S(0.6,g); line(x,a[0],a[1],b[0],b[1],'rgba(139,152,165,0.10)'); line(x,c[0],c[1],d[0],d[1],'rgba(139,152,165,0.10)'); }
+    // 场箭头
+    const mg=this.magnet(), F=GEO.F;
+    for(let gx=-0.6;gx<=0.6;gx+=0.05)for(let gy=-0.4;gy<=0.4;gy+=0.05){ const pt=[gx,gy,0]; const q=S(gx,gy); if(q[0]<6||q[0]>W-6||q[1]<6||q[1]>H-6)continue;
+      if(Math.hypot(gx-mg.pos[0],gy-mg.pos[1])<0.04||Math.hypot(gx,gy)<0.05)continue;
+      const B=this.fieldAt(pt); const hb=Math.hypot(B[0],B[1])||1, dev=Math.abs(V3.norm(B)/F-1); const c=dev<0.1?COL.c3:dev<0.3?COL.c4:COL.c2; const L=9;
+      arrow(x,q[0]-B[0]/hb*L,q[1]+B[1]/hb*L,q[0]+B[0]/hb*L,q[1]-B[1]/hb*L,rgba(c,0.55),1.2,5); }
+    // 真北 / 磁北参考
+    const nb=[40,105]; arrow(x,nb[0],nb[1]+30,nb[0],nb[1]-20,COL.text,2); text(x,'真北',nb[0],nb[1]-30,COL.text,12,'center');
+    const D=GEO.D*D2R; arrow(x,nb[0]+50,nb[1]+5,nb[0]+50+Math.sin(D)*50,nb[1]+5-Math.cos(D)*50,COL.c5,2); text(x,'磁北(D)',nb[0]+50+Math.sin(D)*50,nb[1]-55,COL.c5,12,'center');
+    // 设备
+    const R=this.Rdev(), dc=S(0,0), ang=p.yaw*D2R; x.save(); x.translate(dc[0],dc[1]); x.rotate(ang);
+    rrect(x,-0.022*sc,-0.032*sc,0.044*sc,0.064*sc,4,rgba(COL.c1,0.2),COL.c1); arrow(x,0,0,0,-0.055*sc,COL.axX,2.5,9); text(x,'X',6,-0.05*sc,COL.axX,12); arrow(x,0,0,-0.04*sc,0,COL.axY,2,8); text(x,'Y',-0.045*sc,-8,COL.axY,12);
+    x.restore(); text(x,'传感器',dc[0]+0.035*sc,dc[1]+0.04*sc,COL.muted,11);
+    // 罗盘指针：设备认为的磁北方位 = ψ − ψ_测
+    const hm=Math.atan2(this.m[1],this.m[0])*R2D, nbear=wrap360(p.yaw-hm)*D2R, NL=0.075*sc;
+    line(x,dc[0]-Math.sin(nbear)*NL*0.6,dc[1]+Math.cos(nbear)*NL*0.6,dc[0],dc[1],'#c8d1da',4); arrow(x,dc[0],dc[1],dc[0]+Math.sin(nbear)*NL,dc[1]-Math.cos(nbear)*NL,COL.c2,4,12);
+    line(x,dc[0],dc[1],dc[0]+Math.sin(D)*NL*1.4,dc[1]-Math.cos(D)*NL*1.4,COL.c5,1.5,[4,3]);
+    // 物体
+    const mp=S(mg.pos[0],mg.pos[1]); const r=Math.hypot(mg.pos[0],mg.pos[1],mg.pos[2]);
+    line(x,dc[0],dc[1],mp[0],mp[1],'rgba(230,237,243,0.4)',1,[5,4]); text(x,'r = '+fmtN(r*100,1)+' cm',(dc[0]+mp[0])/2+8,(dc[1]+mp[1])/2-8,COL.text,12,'left','middle',true);
+    if(p.mode==='env'&&p.obj==='iron'){ const rr=Math.max(6,p.dia/200*sc); circle(x,mp[0],mp[1],rr,'#6b7580','#aab4be',1.5); text(x,'铁球（被地磁场磁化）',mp[0],mp[1]-rr-10,COL.muted,11,'center'); }
+    else { const a=Math.atan2(mg.mom[0],mg.mom[1]); x.save(); x.translate(mp[0],mp[1]); x.rotate(a); const L=0.026*sc, w=0.009*sc;
+      x.fillStyle=COL.c2; x.fillRect(-w,-L,2*w,L); x.fillStyle=COL.c1; x.fillRect(-w,0,2*w,L); x.strokeStyle='#fff'; x.lineWidth=1; x.strokeRect(-w,-L,2*w,2*L);
+      text(x,'N',0,-L*0.5,'#fff',11,'center','middle',false,'bold'); text(x,'S',0,L*0.5,'#fff',11,'center','middle',false,'bold'); x.restore();
+      text(x,p.mode==='dev'?'设备上的磁性元件（随设备转）':'磁铁（拖动 / 滚轮旋转）',mp[0],mp[1]+0.04*sc,COL.muted,11,'center'); }
+    fbox(x,['B_dip ∝ m / r³','距离 ×2 → 干扰 ÷8'],W-10,30,'right');
+    // 计算指标
+    const m=this.m, mag=V3.norm(m), inc=Math.atan2(-m[2],Math.hypot(m[0],m[1]))*R2D, dM=(mag/F-1)*100, dI=inc-GEO.I;
+    const err=wrap180(hm-(p.yaw-GEO.D)), bad=Math.abs(dM)>10||Math.abs(dI)>5;
+    // 画布上的警示灯
+    circle(x,W-30,H-30,13,bad?COL.c2:COL.c3); if(bad){ x.save(); x.shadowColor=COL.c2; x.shadowBlur=18; circle(x,W-30,H-30,13,COL.c2); x.restore(); }
+    text(x,bad?'磁干扰！':'正常',W-50,H-30,bad?COL.c2:COL.c3,14,'right');
+    text(x,'航向误差 '+fmtS(err,1)+'°',12,H-16,Math.abs(err)>3?COL.c2:COL.text,14,'left','middle',true);
+    // 右侧
+    $('lamp').classList.toggle('bad',bad); $('lampT').textContent=bad?'检测到磁干扰：暂停信任磁航向':'磁场正常：可用于航向';
+    $('lampS').textContent=`|m| 偏差 ${fmtS(dM,1)}%（阈值 ±10%） · 倾角偏差 ${fmtS(dI,1)}°（阈值 ±5°）`;
+    drawScroll(this.chM,{series:[{r:this.rM,col:COL.c1,name:'|m|'}],unit:'µT',bands:[{lo:F*0.9,hi:F*1.1,col:rgba(COL.c3,0.15)}],refs:[{v:F,col:COL.c3,label:'参考 F'}],minSpan:F*0.3});
+    drawScroll(this.chI,{series:[{r:this.rI,col:COL.c5,name:'磁倾角'}],unit:'°',bands:[{lo:GEO.I-5,hi:GEO.I+5,col:rgba(COL.c3,0.15)}],refs:[{v:GEO.I,col:COL.c3,label:'参考 I'}],minSpan:15});
+    const xs=[],ys=[]; let me=0; for(let s=0;s<=360;s+=5){ const mm=this.read(s); const e=wrap180(Math.atan2(mm[1],mm[0])*R2D-(s-GEO.D)); xs.push(s); ys.push(e); me=Math.max(me,Math.abs(e)); }
+    const ym=Math.min(180,Math.max(5,Math.ceil(me*1.2)));
+    drawXY(this.chE,{xs,series:[{ys,col:COL.c2,name:(p.mode==='env'?'环境干扰：近似常值偏差':'设备硬铁：随航向正弦变化')+(this.cal.some(v=>v!==0)?'（已校准）':'')}],xmin:0,xmax:360,ymin:-ym,ymax:ym,xticks:[0,90,180,270,360],xlabel:'设备航向 ψ / °',ylabel:'°',marker:[p.yaw,err]});
+    kv($('kvIntf'),[['|m| / 参考 F',fmtN(mag,1)+' / '+fmtN(F,1)+' µT'],['磁倾角 测 / 参考',fmtN(inc,1)+' / '+fmtN(GEO.I,1)+'°'],['磁航向 测 / 真',fmtN(wrap360(hm),1)+' / '+fmtN(wrap360(p.yaw-GEO.D),1)+'°'],
+      ['航向误差',fmtS(err,1)+'°'],['物体距离 r',fmtN(r*100,1)+' cm'],['物体在传感器处的场',fmtN(V3.norm(this.dip(mg,[0,0,0])),2)+' µT'],['当前校准偏移 V',this.cal.map(v=>fmtN(v,1)).join(', ')+' µT']]);
+  }
+};
+
+/* ================= 运行逻辑条 ================= */
+const STEPS=[
+  ['上电','ESP32-S3','ESP32-S3 上电，初始化 I²C（GY-271 模块，SDA/SCL，最高 400 kHz）'],
+  ['I²C 读芯片 ID','0x0D: 读 0x0D→0xFF','QMC5883L 的 I²C 地址 0x0D；读寄存器 0x0D（Chip ID），应返回 0xFF（以数据手册为准）'],
+  ['设连续模式/ODR/量程','0x0B←01 0x09←0D','0x0B←0x01（SET/RESET 周期）；0x09←0x0D = OSR 512 · 量程 ±2 G · ODR 200 Hz · 连续模式（以数据手册为准）'],
+  ['等 DRDY','0x06 bit0','轮询状态寄存器 0x06：bit0 DRDY 数据就绪，bit1 OVL 溢出，bit2 DOR 跳读'],
+  ['读 6 字节 int16','0x00..0x05','从 0x00 连续读 6 字节：X_L X_H Y_L Y_H Z_L Z_H，小端拼成 3 个 int16'],
+  ['按量程换算 µT','LSB/120','±2 G 量程：12000 LSB/G，1 G = 100 µT → µT = LSB / 120（±8 G 为 3000 LSB/G）；以数据手册为准'],
+  ['轴向映射到机体系','m_b = P·m_chip','按 PCB 上芯片的安装方向，用置换/符号矩阵 P 把芯片轴映射到机体系 X前 Y左 Z上（仿真中 P = I）'],
+  ['校准','W⁻¹(m − V)','m_cal = W⁻¹ (m_raw − V)，V、W⁻¹ 来自「校准」页的椭球拟合，存入 NVS'],
+  ['航向','atan2 + D','倾斜补偿到水平面后 ψ_磁 = atan2(m_y, m_x)，ψ_真 = ψ_磁 + D'],
+];
+const Strip={ idx:0, t:0, el:[],
+  init(){ const row=$('stripRow'); STEPS.forEach(([n,sub,tip],i)=>{ const d=document.createElement('div'); d.className='st'; d.title=tip; d.innerHTML=`${i+1}. ${n}<small>${sub}</small>`; row.appendChild(d); this.el.push(d); }); },
+  step(dt){ this.t+=dt; if(this.t>=0.45){ this.t=0; this.idx++; if(this.idx>=STEPS.length) this.idx=3; } },
+  draw(){ this.el.forEach((d,i)=>d.classList.toggle('on',i===this.idx));
+    const L=active.live(); const lsb=L.raw.map(v=>clamp(Math.round(v*120),-32768,32767));
+    $('stripLive').innerHTML=`当前样本（${active.name}）：int16 = [<b>${lsb.map(v=>String(v).padStart(6)).join(', ')}</b>] → ÷120 → m_raw = [<b>${L.raw.map(v=>fmtN(v,1)).join(', ')}</b>] µT → m_cal${L.calMode?'（'+L.calMode+'）':''} = [<b>${L.cal.map(v=>fmtN(v,1)).join(', ')}</b>] µT → ψ_磁 = <b>${fmtN(L.hd,1)}°</b>，ψ_真 = <b>${fmtN(wrap360(L.hd+GEO.D),1)}°</b>`; } };
+
+/* ================= 讲解要点 ================= */
+const NOTES={
+ hall:{t:'① 传感原理：霍尔效应',pts:[
+  '运动电荷在磁场中受洛伦兹力 F = q·v×B 横向偏转，在导体两侧积累电荷，形成霍尔电场 E_H。',
+  '稳态时电场力与洛伦兹力平衡：qE_H = q·v_d·B，得 V_H = I·B/(n·q·t)，与 B 成正比 → 可以测磁场。',
+  'n 越小、t 越薄，V_H 越大 → 霍尔元件用半导体薄膜；铜的 n 太大，V_H 只有 nV 级。',
+  '电子和空穴偏向同一侧，但积累电荷符号相反 → V_H 的正负能判断载流子类型。',
+  '地磁场仅约 50 µT，霍尔电压只有 µV 级 → 电子罗盘多用 AMR/TMR 磁阻芯片；本项目 QMC5883L 为 AMR 型。'],
+  steps:[
+  '第1步：点「B = 0」→ 看载流子直线漂移、电压表为 0 → 没有磁场就没有横向力。',
+  '第2步：把 B 拉到 +40 mT → 看载流子向上偏、上下边缘出现 −/+ 电荷、V_H 曲线上升后变平 → 积累电荷产生的电场最终与洛伦兹力平衡（看红绿两个力箭头）。',
+  '第3步：点「B 反向」→ 偏转方向和 V_H 符号一起反转 → 霍尔电压能分辨磁场方向。',
+  '第4步：载流子切到「空穴」→ 偏转方向不变但 V_H 变号（右侧 V_H–B 直线斜率变号）→ 霍尔效应可判断半导体类型。',
+  '第5步：材料切到「铜」→ V_H 降到 nV 级 → 解释为什么霍尔片用半导体。',
+  '第6步：点「地磁场量级 50 µT」→ 几乎看不到偏转、V_H 只有几十 µV → 引出 AMR/TMR 与 QMC5883L。']},
+ geo:{t:'② 地磁场与航向',pts:[
+  '地磁场是三维矢量：水平分量 H 指向磁北，北半球竖直分量 Z 向下；总强度约 25–65 µT。',
+  '磁偏角 D：磁北相对真北的夹角（东偏为正）。中国东部多为西偏，约 −3°~−8°。',
+  '磁倾角 I：磁场与水平面的夹角（向下为正）。中国北方约 50°–60°，所以竖直分量常常比水平分量还大。',
+  '水平放置时 ψ_磁 = atan2(m_y, m_x)（本项目机体系 X前 Y左 Z上）；真航向 ψ_真 = ψ_磁 + D。',
+  '设备一倾斜，很大的竖直分量会混进 m_x、m_y → 必须先用加速度计求横滚/俯仰做倾斜补偿。',
+  '各地 D、I、F 不同且随年份缓慢变化，以 NOAA 地磁计算器查当地值为准。'],
+  steps:[
+  '第1步：拖动 3D 视图 → 指出东、北、天三轴、真北、磁北和斜向下的 B 矢量 → 地磁场并不是水平的。',
+  '第2步：把 I 从 0° 拉到 60° → H 变短、Z 变长 → 纬度越高磁场越“往下扎”，水平可用信号越小。',
+  '第3步：点「自动旋转航向」→ 右侧 m_x、m_y 呈正弦、m_z 不变 → 航向信息全在水平分量里。',
+  '第4步：调 D → 磁北线偏离真北，罗盘上 ψ_真 与 ψ_磁 相差 D → 导航时必须加偏角修正。',
+  '第5步：把俯仰拉到 20° → 红色“未补偿”指针偏离、绿色补偿后指针正确 → 说明倾斜补偿的必要。',
+  '第6步：点「悉尼」→ I 变为负（磁场向上）→ 南半球。']},
+ cal:{t:'③ 磁力计校准（主视图）',pts:[
+  '硬铁：设备上的永磁体、磁化的螺丝等产生固定偏移 V（随设备一起转），使读数球心偏离原点。',
+  '软铁：附近铁磁材料使磁场按方向被放大/缩小/耦合（矩阵 W），球被拉成倾斜椭球。',
+  '模型 m_raw = W·m_true + V + n；校准 m_cal = W⁻¹(m_raw − V)，校准后点云应是以原点为中心、半径 = 当地场强 F 的球。',
+  '简单硬铁法 (max+min)/2 只求 V，计算简单但修不了椭球形状；椭球拟合（9 参数最小二乘）同时求 V 和 W⁻¹。',
+  '姿态覆盖要充分（覆盖率 > 80%），否则拟合病态；评价校准用 |m| 的标准差和“转一圈”的航向误差曲线。',
+  '椭球拟合只能确定 W 的对称部分，纯旋转（安装角误差）不可观测，需与加速度计/机械基准对齐。'],
+  steps:[
+  '第1步：点「开始采集（随机翻滚）」→ 左下角设备翻滚，点云逐渐铺成偏心、倾斜的椭球，覆盖率上升 → 这就是未校准的原始数据。',
+  '第2步：拖动视角，指出原点与“真实 V”圆圈不重合，|m| 直方图很宽，航向误差曲线红线可达几十度 → 未校准的罗盘不能用。',
+  '第3步：点「简单硬铁校准」→ 点云平移到原点但仍是椭球；直方图变窄但不够窄；航向误差（黄线）减小但仍有几度 → 只解决了硬铁。',
+  '第4步：点「椭球拟合校准」→ 点云变成贴合虚线参考球的球；V 拟合值与真值误差 < 0.5 µT；航向误差（绿线）接近 0 → 硬铁+软铁都校好了。',
+  '第5步：点场景「强软铁」并重新采集、校准 → 简单法误差明显变大，椭球拟合依然准确。',
+  '第6步：改用「8 字采集」→ 覆盖率约 75%，简单硬铁法的 V 偏差可达十几 µT，而椭球拟合仍 < 0.5 µT → (max+min)/2 依赖各轴极值，覆盖不全就偏；实际操作仍应尽量转满各个方向。']},
+ intf:{t:'④ 磁干扰：能校准的与不能校准的',pts:[
+  '磁铁（偶极子）的磁场随距离按 1/r³ 衰减：距离加倍，干扰降为 1/8。',
+  '环境干扰（桌腿、电机、手机、钢筋）改变的是“当地磁场本身”，原地转动采到的仍是以原点为中心的球 → 校准拟合不出来。',
+  '硬铁随设备一起转 → 在机体系里是常量 → 可被校准扣除。',
+  '环境干扰只能“检测”：|m| 偏离参考 > 10% 或磁倾角偏离 > 5° 时报警，此时降低磁力计权重或暂停航向融合。',
+  '误差特征：硬铁造成的航向误差随航向呈单周期正弦；环境干扰在固定位置近似为常值偏差，换个位置就变。'],
+  steps:[
+  '第1步：把磁铁拖到 40 cm 外（或点「移走物体」）→ 绿灯、指针指向磁北、航向误差≈0。',
+  '第2步：慢慢把磁铁拖近到 15 cm → |m| 曲线越出绿带、红灯亮、指针偏转、周围箭头被扭曲 → 1/r³，越近越严重。',
+  '第3步：点「原地转一圈做校准」→ 提示拟合出 V≈0，误差不消失 → 环境干扰不能靠校准消除，只能检测。',
+  '第4步：切到「固定在设备上」，点「自动旋转航向」→ 航向误差随航向正弦变化；点「原地转一圈做校准」→ 误差归零 → 硬铁可以校准。',
+  '第5步：回到「环境中」，物体切到「铁块」→ 干扰小得多且方向跟随地磁场 → 软磁材料被地磁场磁化（感应磁矩）。']},
+};
+function renderNotes(){ const n=NOTES[activeKey]; $('notes').innerHTML=`<button class="x" id="notesX">收起 ✕</button><h2>讲解要点 · ${n.t}</h2><h4>要点</h4><ol>${n.pts.map(s=>`<li>${s}</li>`).join('')}</ol><h4>建议演示脚本</h4><ul style="list-style:none;padding-left:0">${n.steps.map(s=>`<li>${s}</li>`).join('')}</ul>
+  <h4>硬件对应</h4><div class="note">本项目使用 QMC5883L（GY-271 模块，AMR 磁阻型，内置 SET/RESET）经 I²C（地址 0x0D）接 ESP32-S3。页面底部“运行逻辑”条按固件每帧的处理顺序高亮，鼠标悬停可看寄存器细节（以数据手册为准）。<br>本页所有数据均为仿真。</div>`;
+  $('notesX').onclick=()=>toggleNotes(false); }
+function toggleNotes(v){ const el=$('notes'); const o=v===undefined?!el.classList.contains('open'):v; el.classList.toggle('open',o); $('btnNotes').textContent=o?'讲解要点 ◂':'讲解要点 ▸'; }
+
+/* ================= 主循环 ================= */
+const MODS={hall:Hall,geo:Geo,cal:Cal,intf:Intf}; Hall.name='传感原理页·取地磁场页样本'; Geo.name='地磁场页'; Cal.name='校准页'; Intf.name='磁干扰页';
+let activeKey='cal', active=Cal, paused=false;
+function setTab(k){ activeKey=k; active=MODS[k]; document.querySelectorAll('nav .tab').forEach(b=>b.classList.toggle('on',b.dataset.v===k)); document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+k)); renderNotes(); }
+function setPause(v){ paused=v; $('btnPause').textContent=paused?'继续 ␣':'暂停 ␣'; $('btnPause').classList.toggle('on',paused); }
+Object.values(MODS).forEach(m=>m.init()); Strip.init();
+document.querySelectorAll('nav .tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.v)));
+$('btnPause').onclick=()=>setPause(!paused); $('btnReset').onclick=()=>{ active.reset(); toast('已重置：'+active.name.replace(/·.*/,'')); }; $('btnNotes').onclick=()=>toggleNotes();
+document.addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') e.target.blur(); });
+document.addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); setPause(!paused); } else if(e.key==='Escape') toggleNotes(false); });
+setTab('cal');
+const DT=0.01; let acc=0, last=performance.now();
+function frame(now){ const el=Math.min(0.1,(now-last)/1000); last=now;
+  if(!paused){ acc+=el; while(acc>=DT){ acc-=DT; active.step(DT); if(active!==Geo&&activeKey==='hall') Geo.step(DT); Strip.step(DT); } }
+  try{ active.draw(); Strip.draw(); }catch(err){ console.error(err); }
+  requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script>
+<!--DEVINFO-START-->
+<style id="devinfo-style">
+.di-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:1000}
+.di-mask.open{opacity:1;pointer-events:auto}
+.di-drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,94vw);background:var(--panel,#182029);color:var(--text,#e6edf3);border-left:1px solid var(--border,#2a3542);box-shadow:-12px 0 30px rgba(0,0,0,.55);transform:translateX(103%);transition:transform .25s;z-index:1001;display:flex;flex-direction:column;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:14px;line-height:1.7}
+.di-drawer.open{transform:none}
+.di-head{display:flex;align-items:flex-start;gap:12px;padding:14px 18px 8px;border-bottom:1px solid var(--border,#2a3542)}
+.di-head h2{margin:0;font-size:18px;line-height:1.4}
+.di-head .di-sub{color:var(--muted,#8b98a5);font-size:13px}
+.di-head .di-x{margin-left:auto;flex:none;background:transparent;color:var(--text,#e6edf3);border:1px solid var(--border,#2a3542);border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}
+.di-head .di-x:hover{border-color:var(--c1,#4ea1ff);color:var(--c1,#4ea1ff)}
+.di-tabs{display:flex;gap:6px;padding:10px 18px;border-bottom:1px solid var(--border,#2a3542)}
+.di-tabs button{flex:1;background:var(--bg,#0f1419);color:var(--muted,#8b98a5);border:1px solid var(--border,#2a3542);border-radius:6px;padding:6px 0;cursor:pointer;font:inherit;font-size:14px}
+.di-tabs button b{font-family:Consolas,monospace;font-weight:400;opacity:.7;margin-right:4px}
+.di-tabs button:hover{color:var(--text,#e6edf3)}
+.di-tabs button.on{background:var(--c1,#4ea1ff);border-color:var(--c1,#4ea1ff);color:#0f1419;font-weight:600}
+.di-body{flex:1;overflow-y:auto;padding:12px 18px 18px}
+.di-sec{display:none}.di-sec.on{display:block}
+.di-sec h4{margin:14px 0 6px;font-size:14.5px;color:var(--c1,#4ea1ff)}
+.di-sec h4:first-child{margin-top:2px}
+.di-sec ul,.di-sec ol{margin:6px 0;padding-left:22px}
+.di-sec li{margin:3px 0}
+.di-sec code{font-family:Consolas,monospace;background:var(--bg,#0f1419);border:1px solid var(--border,#2a3542);border-radius:4px;padding:0 4px;font-size:12.5px}
+.di-sec small{color:var(--muted,#8b98a5);font-size:11.5px}
+.di-kv,.di-t{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:13.5px}
+.di-kv th{width:96px;text-align:left;vertical-align:top;color:var(--muted,#8b98a5);font-weight:400;padding:6px 8px 6px 0;border-bottom:1px solid var(--border,#2a3542);white-space:nowrap}
+.di-kv td{padding:6px 0;border-bottom:1px solid var(--border,#2a3542)}
+.di-t th{text-align:left;color:var(--muted,#8b98a5);font-weight:400;padding:5px 8px;border-bottom:1px solid var(--border,#2a3542);white-space:nowrap}
+.di-t td{padding:5px 8px;border-bottom:1px solid var(--border,#2a3542);vertical-align:top}
+.di-t tbody tr:nth-child(odd) td{background:rgba(255,255,255,.025)}
+.di-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.di-b{display:inline-block;text-align:center;border:1px solid var(--border,#2a3542);background:var(--bg,#0f1419);border-radius:6px;padding:4px 10px;font-size:13px;line-height:1.35}
+.di-b.hl{border-color:var(--c1,#4ea1ff);background:rgba(78,161,255,.12)}
+.di-ar{color:var(--muted,#8b98a5);font-style:normal}
+.di-steps li::marker{color:var(--c1,#4ea1ff);font-weight:600}
+.di-f{font-family:Consolas,"Cambria Math",monospace;background:var(--bg,#0f1419);border-left:3px solid var(--c1,#4ea1ff);padding:6px 12px;margin:8px 0;border-radius:0 6px 6px 0}
+.di-note{color:var(--muted,#8b98a5);font-size:12.5px;margin:8px 0 0}
+.di-foot{padding:6px 18px;border-top:1px solid var(--border,#2a3542);color:var(--muted,#8b98a5);font-size:12px}
+</style>
+
+<script>
+(function(){
+  var D = {"chip": "QMC5883L", "sub": "3 轴 AMR 磁传感器（GY-271 模块）", "model": "<table class=\"di-kv\"><tr><th>型号<\/th><td><b>QMC5883L<\/b><\/td><\/tr><tr><th>厂商<\/th><td>QST 上海矽睿科技<\/td><\/tr><tr><th>类型<\/th><td>3 轴磁阻式磁传感器，磁阻技术授权自 Honeywell AMR；内置 16 位 ADC、温度补偿<\/td><\/tr><tr><th>封装<\/th><td>LGA-16，3 × 3 × 0.9 mm<\/td><\/tr><tr><th>接口<\/th><td>I²C 标准 / 快速模式（100 / 400 kHz），7 位地址 <code>0x0D<\/code>，需外接上拉<\/td><\/tr><tr><th>芯片 ID<\/th><td>寄存器 0x0D = <code>0xFF<\/code><\/td><\/tr><tr><th>航向精度<\/th><td>1°–2°（经校准）<\/td><\/tr><tr><th>常见模块<\/th><td>GY-271（标「HMC5883L」的模块多数实际是 QMC5883L：HMC5883L 地址 0x1E，QMC5883L 0x0D，寄存器完全不同）<\/td><\/tr><tr><th>同类型号<\/th><td>QMC5883P（寄存器不同）、IST8310、LIS3MDL、MMC5983MA；HMC5883L 已停产<\/td><\/tr><\/table><h4>资料来源（已核对）<\/h4><ul><li>QST 数据手册《3-Axis Magnetic Sensor QMC5883L》v1.0（2016-02），立创商城 C976032 器件页附件<\/li><\/ul>", "struct": "<h4>芯片内部<\/h4><div class=\"di-flow\"><span class=\"di-b\">3 轴 AMR<br>惠斯通电桥<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">MUX<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">PGA<br><small>可编程增益<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">16 位 ADC<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">信号调理<br><small>校准 / 补偿<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b hl\">数据寄存器<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">I²C<\/span><\/div><div class=\"di-flow\"><span class=\"di-b\">SET/RST 驱动<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">每次测量前<br>恢复磁化状态<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">偏置抵消<\/span><\/div><ul><li><b>传感层<\/b>：三个互相正交的坡莫合金薄膜电桥，分别感受 X、Y、Z 方向的磁场。<\/li><li><b>SET/RST 驱动<\/b>：每次测量前施加自对准磁场恢复磁化状态，配合偏置抵消功能，大多数场合不必每次都重新校准。<\/li><li><b>辅助模块<\/b>：NVM（出厂校准参数）、基准、内部时钟、上电复位 POR、温度传感器（用于灵敏度补偿和温度输出）、DRDY 数据就绪引脚。<\/li><li><b>外围电容<\/b>：C1 储能电容标称 4.7 µF，陶瓷、低 ESR（建议 &lt; 200 mΩ）；C2 为置位 / 复位电容，接在 SETP 与 SETC 之间（容值按手册参考电路）。<\/li><\/ul>", "principle": "<ul><li><b>AMR 磁阻效应<\/b>：坡莫合金电阻随「磁化方向与电流方向的夹角」变化，四个电阻接成电桥，输出电压 ∝ 该轴磁场。<\/li><li><b>地磁场<\/b>：总强度约 25–65 µT，水平分量指磁北，中国东部磁倾角约 45°–60°。<\/li><li><b>航向<\/b>：水平放置时 ψ = atan2(m<sub>y<\/sub>, m<sub>x<\/sub>)（X 前 Y 左）；倾斜时要先用加速度计做倾角补偿。<\/li><li><b>校准<\/b>：硬铁使球心偏移，软铁使球变椭球；m<sub>cal<\/sub> = W⁻¹(m<sub>raw<\/sub> − V)。<\/li><\/ul><p class=\"di-note\">本页 ① 传感原理 用霍尔效应演示「磁场 → 电压」的基本思路，② ③ ④ 分别对应地磁场、校准与干扰；详见《Demo文档/02_磁力计.pdf》。<\/p>", "params": "<table class=\"di-t\"><thead><tr><th>参数<\/th><th>典型值 / 可选值<\/th><th>说明<\/th><\/tr><\/thead><tbody><tr><td>量程<\/td><td>±2 G / ±8 G<\/td><td>1 G = 100 µT；地磁约 0.5 G<\/td><\/tr><tr><td>灵敏度<\/td><td>±2 G：12000 LSB/G；±8 G：3000 LSB/G<\/td><td>本项目用 ±2 G<\/td><\/tr><tr><td>场分辨率<\/td><td>2 mG（±2 G，100 点标准差）<\/td><td>数字分辨率 0.1–1 mG<\/td><\/tr><tr><td>线性度 / 迟滞<\/td><td>0.1 %FS（±2 G）/ 0.3 %FS<\/td><td><\/td><\/tr><tr><td>零点偏置<\/td><td>±10 mG<\/td><td><\/td><\/tr><tr><td>灵敏度温漂<\/td><td>±0.05 %/°C（−40–85 °C）<\/td><td>片内已温度补偿<\/td><\/tr><tr><td>输出数据率<\/td><td>10 / 50 / 100 / 200 Hz<\/td><td>罗盘推荐 10 Hz 省电<\/td><\/tr><tr><td>过采样 OSR<\/td><td>512 / 256 / 128 / 64<\/td><td>越大噪声越小、功耗越高<\/td><\/tr><tr><td>电流<\/td><td>连续模式 10 Hz：75 / 100 µA（OSR 64 / 512）；200 Hz：450 / 850 µA；待机 3 µA<\/td><td>测量峰值 2.6 mA<\/td><\/tr><tr><td>供电<\/td><td>VDD 2.16–3.6 V，VDDIO 1.65–3.6 V<\/td><td><\/td><\/tr><tr><td>上电复位时间<\/td><td>350 µs<\/td><td>POR 后进入待机模式<\/td><\/tr><tr><td>温度输出<\/td><td>约 100 LSB/°C<\/td><td>增益已校准、偏置未补偿，只有相对温度可信<\/td><\/tr><tr><td>工作温度<\/td><td>−40 ~ +85 °C<\/td><td><\/td><\/tr><\/tbody><\/table><h4>寄存器<\/h4><table class=\"di-t\"><thead><tr><th>地址<\/th><th>内容<\/th><\/tr><\/thead><tbody><tr><td>0x00–0x05<\/td><td>X / Y / Z 数据，int16 补码，低字节在前<\/td><\/tr><tr><td>0x06<\/td><td>状态：bit0 DRDY（新数据），bit1 OVL（溢出），bit2 DOR（有数据漏读）<\/td><\/tr><tr><td>0x07–0x08<\/td><td>温度（相对值）<\/td><\/tr><tr><td>0x09<\/td><td>控制 1：OSR[7:6]、RNG[5:4]、ODR[3:2]、MODE[1:0]<\/td><\/tr><tr><td>0x0A<\/td><td>控制 2：bit7 SOFT_RST（软复位）、bit6 ROL_PNT（读指针在 00H–06H 自动回滚）、bit0 INT_ENB（0 = 开启 DRDY 中断引脚，1 = 关闭）<\/td><\/tr><tr><td>0x0B<\/td><td>SET/RESET 周期，手册推荐写 0x01<\/td><\/tr><tr><td>0x0D<\/td><td>芯片 ID，0xFF<\/td><\/tr><\/tbody><\/table><table class=\"di-t\"><thead><tr><th>0x09 位段编码<\/th><th>00<\/th><th>01<\/th><th>10<\/th><th>11<\/th><\/tr><\/thead><tbody><tr><td>MODE<\/td><td>待机<\/td><td>连续<\/td><td>保留<\/td><td>保留<\/td><\/tr><tr><td>ODR<\/td><td>10 Hz<\/td><td>50 Hz<\/td><td>100 Hz<\/td><td>200 Hz<\/td><\/tr><tr><td>RNG<\/td><td>±2 G<\/td><td>±8 G<\/td><td>保留<\/td><td>保留<\/td><\/tr><tr><td>OSR<\/td><td>512<\/td><td>256<\/td><td>128<\/td><td>64<\/td><\/tr><\/tbody><\/table><p class=\"di-note\">已对照 QST 数据手册 v1.0 核对。<\/p>", "usage": "<h4>接线（ESP32-S3，本项目分配）<\/h4><table class=\"di-t\"><thead><tr><th>QMC5883L / GY-271<\/th><th>ESP32-S3<\/th><th>备注<\/th><\/tr><\/thead><tbody><tr><td>SDA<\/td><td>GPIO8<\/td><td>I²C 数据，需上拉（芯片本身要求外接上拉；GY-271 模块一般已带）<\/td><\/tr><tr><td>SCL<\/td><td>GPIO9<\/td><td>I²C 时钟，最高 400 kHz<\/td><\/tr><tr><td>DRDY<\/td><td>GPIO7<\/td><td>数据就绪，高电平保持到数据被读走，可选<\/td><\/tr><tr><td>VCC / GND<\/td><td>3.3 V / GND<\/td><td>模块是否支持 5 V 以模块说明为准<\/td><\/tr><\/tbody><\/table><h4>初始化与读数<\/h4><ol class=\"di-steps\"><li>上电后等待 POR 完成（350 µs）；读 0x0D，确认返回 <code>0xFF<\/code>（不是的话可能是 HMC5883L 或 QMC5883P）。<\/li><li>写 0x0B = <code>0x01<\/code>（SET/RESET 周期，手册推荐值）。<\/li><li>写 0x09 选择工作模式。本项目用 <code>0x0D<\/code>：OSR 512、±2 G、200 Hz、连续模式；手册示例是 <code>0x1D<\/code>（同上但 ±8 G）。磁环境干净选 ±2 G 分辨率更高。<\/li><li>轮询 0x06 的 bit0（或等 DRDY 引脚），数据就绪后从 0x00 连续读 6 字节；一旦开始读数据就进入数据保护，读到 0x05 才会解锁更新。<\/li><li>拼成三个 int16（低字节在前），÷ 12000 × 100 → µT；检查 OVL，溢出时改用 ±8 G 或远离干扰源。<\/li><li>轴向映射到机体系，代入校准参数 V、W⁻¹，再求航向。待机写 0x09 = 0x00；软复位写 0x0A = 0x80。<\/li><\/ol><h4>校准与安装<\/h4><ul><li>在<b>最终装配状态<\/b>下做全姿态翻转校准（螺丝、外壳、电池装好之后）；手册指出换新系统或换电池后需要重新校准一次。<\/li><li>手册布局要求：传感器两面都远离含铁磁材料（镍等）的元件，传感器下方及附近各层都不要走铜线。<\/li><li>本项目要求离 MCU 模组、LDO、USB 座、磁珠、电感、电机 ≥ 30 mm。<\/li><li>校准后检查：|m| 接近当地总场强（NOAA 计算器查询），转台每转 90° 航向也变 90°。<\/li><\/ul>"};
+  var TABS = [["model", "型号"], ["struct", "结构"], ["principle", "原理"], ["params", "参数"], ["usage", "使用"]];
+  var mask = document.createElement('div'); mask.className = 'di-mask';
+  var dr = document.createElement('aside'); dr.className = 'di-drawer'; dr.setAttribute('aria-label','器件资料');
+  var tabsHtml = TABS.map(function(t,i){return '<button data-k="'+t[0]+'"><b>'+(i+1)+'</b>'+t[1]+'</button>';}).join('');
+  var secHtml = TABS.map(function(t){return '<section class="di-sec" data-k="'+t[0]+'">'+D[t[0]]+'</section>';}).join('');
+  dr.innerHTML = '<div class="di-head"><div><h2>器件资料 · '+D.chip+'</h2><div class="di-sub">'+D.sub+'</div></div><button class="di-x" title="Esc">收起 ✕</button></div>'
+    + '<div class="di-tabs">'+tabsHtml+'</div><div class="di-body">'+secHtml+'</div>'
+    + '<div class="di-foot">快捷键：I 打开 / 关闭 · 1–5 切换标签 · Esc 关闭　|　参数为典型值，以数据手册为准</div>';
+  document.body.appendChild(mask); document.body.appendChild(dr);
+  function show(k){
+    dr.querySelectorAll('.di-tabs button').forEach(function(b){b.classList.toggle('on', b.getAttribute('data-k')===k);});
+    dr.querySelectorAll('.di-sec').forEach(function(s){s.classList.toggle('on', s.getAttribute('data-k')===k);});
+    dr.querySelector('.di-body').scrollTop = 0;
+  }
+  function isOpen(){return dr.classList.contains('open');}
+  function toggle(v){ var o = (v===undefined) ? !isOpen() : v; dr.classList.toggle('open', o); mask.classList.toggle('open', o); }
+  show('model');
+  dr.querySelectorAll('.di-tabs button').forEach(function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-k')); }); });
+  dr.querySelector('.di-x').addEventListener('click', function(){ toggle(false); });
+  mask.addEventListener('click', function(){ toggle(false); });
+  // 页头按钮：复制「讲解要点」按钮的样式，放在它左边
+  var ref = Array.prototype.filter.call(document.querySelectorAll('header button, .hbtns button, button'), function(b){ return /讲解要点/.test(b.textContent) && !b.closest('.di-drawer'); })[0];
+  var btn;
+  if (ref) { btn = ref.cloneNode(false); btn.removeAttribute('id'); ref.parentNode.insertBefore(btn, ref); }
+  else { btn = document.createElement('button'); btn.style.cssText = 'position:fixed;top:8px;right:120px;z-index:999'; document.body.appendChild(btn); }
+  btn.textContent = '器件资料 ▸'; btn.title = '型号 / 结构 / 原理 / 参数 / 使用（快捷键 I）'; btn.classList.add('di-open');
+  btn.addEventListener('click', function(e){ e.stopPropagation(); toggle(); });
+  window.addEventListener('keydown', function(e){
+    var t = e.target && e.target.tagName;
+    if (t === 'INPUT' && e.target.type !== 'range' || t === 'TEXTAREA' || t === 'SELECT') return;
+    if ((e.key === 'i' || e.key === 'I') && !e.ctrlKey && !e.metaKey && !e.altKey) { toggle(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (!isOpen()) return;
+    if (e.key === 'Escape') { toggle(false); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (e.key >= '1' && e.key <= '5') { show(TABS[+e.key-1][0]); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+})();
+</script>
+<!--DEVINFO-END-->
+</body>
+</html>

@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 GPS 罗盘 · GNSS 定位 + 电子罗盘 · 教学 Demo</title>
+<style>
+:root{--bg:#0f1419; --panel:#182029; --border:#2a3542; --text:#e6edf3; --muted:#8b98a5; --c1:#4ea1ff; --c2:#ff7b72; --c3:#3fb950; --c4:#d29922; --c5:#bc8cff; --axX:#ff6b6b; --axY:#51cf66; --axZ:#4dabf7;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:clamp(12px,0.78vw,15px);overflow:hidden}
+body{display:flex;flex-direction:column;height:100vh;padding:6px 10px 3px;gap:5px}
+.mono,.num{font-family:Consolas,"Courier New",monospace}
+header{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:5px 12px;flex:none}
+header h1{font-size:1.3em;margin:0;white-space:nowrap}
+header h1 small{font-size:.62em;color:var(--muted);font-weight:normal;margin-left:6px}
+header .principle{flex:1;color:var(--muted);font-size:.92em;line-height:1.35}
+header .principle b{color:var(--c4);font-weight:normal}
+.hbtns{display:flex;gap:6px;flex:none}
+button{background:#223040;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:3px 10px;font:inherit;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--c1)}
+button.on{background:#1f3a5c;border-color:var(--c1)}
+button.primary{background:#1c4426;border-color:var(--c3)}
+button.scn{border-color:#3b4a5c}
+select{background:#223040;color:var(--text);border:1px solid var(--border);border-radius:6px;font:inherit;padding:1px 4px;flex:1;min-width:0}
+nav.tabs{display:flex;align-items:flex-end;gap:4px;flex:none;border-bottom:1px solid var(--border)}
+nav.tabs button{border-radius:8px 8px 0 0;border-bottom:none;padding:4px 16px;background:var(--panel);color:var(--muted)}
+nav.tabs button.active{color:var(--text);background:#1f3a5c;border-color:var(--c1)}
+nav.tabs .conv{margin-left:auto;color:var(--muted);font-size:.85em;padding-bottom:4px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:6px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.ph{padding:4px 10px;border-bottom:1px solid var(--border);font-weight:bold;display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}
+.ph button{font-weight:normal;font-size:.85em;padding:1px 8px}
+.ph span.sub{font-weight:normal;color:var(--muted);font-size:.88em}
+.stage{position:relative;flex:1;min-height:0}
+.stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.formula{position:absolute;background:rgba(15,20,25,.86);border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-size:.86em;line-height:1.5;max-width:48%;pointer-events:none}
+.formula .t{color:var(--c4);font-weight:bold}
+.formula .f{font-family:Consolas,"Courier New",monospace;color:var(--text)}
+.formula .m{color:var(--muted)}
+.hint{position:absolute;left:8px;bottom:6px;color:var(--muted);font-size:.85em;pointer-events:none;max-width:60%}
+#controls{border-top:1px solid var(--border);padding:5px 10px;max-height:40%;overflow:auto;flex:none}
+.ctlbox{display:none;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:3px 16px}
+.ctlbox.active{display:grid}
+.ctl{display:flex;align-items:center;gap:6px;min-width:0}
+.ctl .cl{white-space:nowrap;color:var(--muted)}
+.ctl input[type=range]{flex:1;min-width:50px;accent-color:var(--c1)}
+.ctl .cv{font-family:Consolas,"Courier New",monospace;white-space:nowrap;text-align:right;min-width:5.5em}
+.btnrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.btnrow .lab{color:var(--muted);margin-right:2px}
+.rbody{flex:1;overflow:auto;padding:6px 10px;min-height:0}
+.rview{display:none;flex-direction:column;gap:7px}
+.rview.active{display:flex}
+.ctitle{color:var(--muted);font-size:.88em;margin-bottom:-4px}
+.chart{width:100%;display:block;border:1px solid var(--border);border-radius:8px;background:#121920}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.kpi{border:1px solid var(--border);border-radius:8px;padding:3px 8px;background:#121920}
+.kpi .k{color:var(--muted);font-size:.82em}
+.kpi .v{font-family:Consolas,"Courier New",monospace;font-size:1.35em;font-weight:bold}
+.ro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 14px;font-size:.92em}
+.ro div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed #243241;padding:1px 0;min-width:0}
+.ro span:first-child{color:var(--muted);white-space:nowrap}
+.ro span:last-child{font-family:Consolas,"Courier New",monospace;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note{border:1px solid var(--border);border-left:3px solid var(--c5);border-radius:8px;padding:5px 9px;font-size:.88em;color:var(--muted);line-height:1.5}
+.note b{color:var(--text)}
+.badge{padding:4px 8px;border-radius:6px;font-weight:bold;border:1px solid}
+.badge.ok{color:var(--c3);border-color:var(--c3);background:rgba(63,185,80,.1)}
+.badge.warn{color:var(--c4);border-color:var(--c4);background:rgba(210,153,34,.1)}
+.badge.bad{color:var(--c2);border-color:var(--c2);background:rgba(255,123,114,.1)}
+pre#nmea{margin:0;height:13.5em;overflow:auto;background:#0b1015;border:1px solid var(--border);border-radius:8px;padding:5px 7px;font-family:Consolas,"Courier New",monospace;font-size:.82em;line-height:1.35;white-space:pre}
+pre#nmea .tk{color:var(--c1)} pre#nmea .tb{color:var(--c4)} pre#nmea .cs{color:var(--c3)} pre#nmea .sep{color:#4a5a6c} pre#nmea .ep{color:#4a5a6c}
+table.pt{border-collapse:collapse;width:100%;font-size:.88em}
+table.pt td,table.pt th{border:1px solid var(--border);padding:2px 6px;text-align:left}
+table.pt th{color:var(--muted);font-weight:normal;background:#121920}
+table.pt td.num{font-family:Consolas,"Courier New",monospace}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.strip{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:3px 10px;display:flex;flex-direction:column;gap:2px;font-size:.85em;flex:none}
+.srow{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.srow .lab{color:var(--muted);min-width:4.8em;font-weight:bold}
+.chip{border:1px solid var(--border);border-radius:5px;padding:0 6px;white-space:nowrap;color:var(--muted);transition:all .2s}
+.chip.hl{border-color:var(--c4);color:var(--c4);background:rgba(210,153,34,.14)}
+.arr{color:#4a5a6c}
+footer{text-align:center;color:var(--muted);font-size:.78em;flex:none}
+.drawer{position:fixed;top:56px;right:10px;bottom:30px;width:min(500px,46vw);background:var(--panel);border:1px solid var(--c5);border-radius:8px;padding:10px 16px;overflow:auto;transform:translateX(112%);transition:transform .25s;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.6);line-height:1.6}
+.drawer.open{transform:none}
+.drawer h3{margin:6px 0 4px;color:var(--c5);font-size:1.05em}
+.drawer ul,.drawer ol{margin:0;padding-left:1.4em}
+.drawer li{margin:3px 0}
+.drawer .x{float:right}
+</style>
+<style id="sdnav-style">
+footer.sdnav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0;padding:3px 12px 4px;border-top:1px solid var(--border);background:var(--panel);font-size:12.5px;line-height:22px;text-align:left;color:var(--muted)}
+footer.sdnav nav{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+footer.sdnav a{color:var(--text);text-decoration:none;padding:0 8px;border-radius:6px;border:1px solid transparent}
+footer.sdnav a:hover{border-color:var(--c1);color:var(--c1)}
+footer.sdnav a.sd-home{color:var(--c1);font-weight:600}
+footer.sdnav a.sd-cur{background:var(--c1);color:#0f1419;font-weight:600}
+footer.sdnav .sd-sep{color:var(--border);padding:0 2px}
+footer.sdnav .sd-note{white-space:nowrap;font-size:11.5px}
+@media (max-width:1100px){footer.sdnav .sd-note{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>03 · GPS 罗盘<small>GNSS 定位 + 电子罗盘</small></h1>
+  <div class="principle">GNSS 用<b>伪距 ρ = 距离 + c·钟差</b>解出位置与钟差，速度方向给出<b>航迹向 COG</b>（但静止时没有意义）；磁力计测<b>地磁场水平分量</b>给出机头朝向（但怕倾斜与磁干扰）——所以无人机把两者做在一块板上、装在桅杆上互相校验。</div>
+  <div class="hbtns"><button id="btnPause">暂停（空格）</button><button id="btnReset">重置本页</button><button id="btnNotes">讲解要点 ▸</button></div>
+</header>
+<nav class="tabs">
+  <button data-tab="0" class="active">① 伪距定位</button>
+  <button data-tab="1">② 星空图与 NMEA</button>
+  <button data-tab="2">③ 罗盘航向</button>
+  <button data-tab="3">④ GPS + 罗盘协作</button>
+  <span class="conv">约定：世界坐标 ENU（东-北-天）；航向/方位角 = 自北<b>顺时针</b> 0–360°；机体系 x前 y右 z下</span>
+</nav>
+<main>
+  <section class="panel">
+    <div class="ph"><span>原理演示 · <span id="leftTitle"></span><span class="sub" id="leftSub"></span></span><button id="btnFormula" class="on" title="显示/隐藏公式框">公式框</button></div>
+    <div class="stage" id="stage"><canvas id="cvMain"></canvas><div class="formula" id="formula"></div><div class="hint" id="hint"></div></div>
+    <div id="controls"></div>
+  </section>
+  <section class="panel">
+    <div class="ph">实时数据 <span class="sub" id="rightSub"></span></div>
+    <div class="rbody">
+      <!-- 视图 1 -->
+      <div class="rview" data-v="0">
+        <div class="kpis">
+          <div class="kpi"><div class="k">HDOP（几何因子）</div><div class="v" id="k1_hdop">—</div></div>
+          <div class="kpi"><div class="k">解算位置误差</div><div class="v" id="k1_err">—</div></div>
+          <div class="kpi"><div class="k">估计钟差 c·δt̂</div><div class="v" id="k1_b">—</div></div>
+        </div>
+        <div class="ctitle">定位散点（放大视图，250 次带噪声测量各自解算；椭圆：1σ≈39%，2σ≈86%）</div>
+        <canvas class="chart" id="cvScatter" style="height:230px"></canvas>
+        <div class="ctitle">高斯-牛顿收敛：‖p<sub>k</sub> − p̂‖（m，对数坐标）</div>
+        <canvas class="chart" id="cvConv" style="height:110px"></canvas>
+        <div class="ro">
+          <div><span>真实位置 (E,N)</span><span id="r1_true"></span></div>
+          <div><span>解算位置 (E,N)</span><span id="r1_sol"></span></div>
+          <div><span>真实 c·δt</span><span id="r1_bt"></span></div>
+          <div><span>估计 c·δt̂</span><span id="r1_be"></span></div>
+          <div><span>卫星 / 未知数</span><span id="r1_n"></span></div>
+          <div><span>迭代次数</span><span id="r1_it"></span></div>
+          <div><span>残差 RMS</span><span id="r1_res"></span></div>
+          <div><span>TDOP / GDOP</span><span id="r1_tg"></span></div>
+          <div><span>理论 σ·HDOP</span><span id="r1_sig"></span></div>
+          <div><span>散点实测 RMS</span><span id="r1_mc"></span></div>
+        </div>
+        <div class="note">要点：钟差对所有伪距加上<b>同一个</b>偏移，所以能和位置一起解出来；最终精度 ≈ <b>测距误差 × DOP</b>，DOP 只取决于卫星几何分布。</div>
+      </div>
+      <!-- 视图 2 -->
+      <div class="rview" data-v="1">
+        <div class="ctitle">载噪比 C/N₀（dB-Hz）：实心 = 参与解算，空心 = 跟踪但未用（低于截止角/星历未就绪），无柱 = 未跟踪/被遮挡</div>
+        <canvas class="chart" id="cvSnr" style="height:150px"></canvas>
+        <div class="ctitle">UART 输出（9600 bps，1 Hz，模拟 NMEA 0183）<span id="p_baud" class="mono"></span></div>
+        <pre id="nmea"></pre>
+        <div class="two">
+          <table class="pt">
+            <tr><th colspan="2">从上面文本解析（GGA / RMC）</th></tr>
+            <tr><th>UTC 时间</th><td class="num" id="p_utc"></td></tr>
+            <tr><th>纬度</th><td class="num" id="p_lat"></td></tr>
+            <tr><th>经度</th><td class="num" id="p_lon"></td></tr>
+            <tr><th>定位质量</th><td class="num" id="p_q"></td></tr>
+            <tr><th>使用卫星数</th><td class="num" id="p_ns"></td></tr>
+            <tr><th>HDOP</th><td class="num" id="p_hdop"></td></tr>
+            <tr><th>海拔（MSL）</th><td class="num" id="p_alt"></td></tr>
+            <tr><th>RMC 状态</th><td class="num" id="p_st"></td></tr>
+            <tr><th>地速</th><td class="num" id="p_sog"></td></tr>
+            <tr><th>航迹向 COG</th><td class="num" id="p_cog"></td></tr>
+            <tr><th>校验和</th><td class="num" id="p_cs"></td></tr>
+          </table>
+          <table class="pt">
+            <tr><th colspan="2">GGA 定位质量代码</th></tr>
+            <tr><td class="num">0</td><td>无效 / 未定位</td></tr>
+            <tr><td class="num">1</td><td>单点定位（米级）</td></tr>
+            <tr><td class="num">2</td><td>差分 DGPS/SBAS（亚米~米）</td></tr>
+            <tr><td class="num">4</td><td>RTK 固定解（厘米级）</td></tr>
+            <tr><td class="num">5</td><td>RTK 浮点解（分米级）</td></tr>
+            <tr><td colspan="2" style="color:var(--muted)">ATGM336H 为单点接收机，实际只会给 0/1（开 SBAS 时可能为 2）；4/5 需 RTK 接收机 + 基准站改正数，这里仅作对照。RMC 状态 A=有效 V=无效。</td></tr>
+          </table>
+        </div>
+      </div>
+      <!-- 视图 3 -->
+      <div class="rview" data-v="2">
+        <div class="kpis">
+          <div class="kpi"><div class="k">未补偿航向</div><div class="v" id="k3_raw" style="color:var(--c2)">—</div></div>
+          <div class="kpi"><div class="k">倾斜补偿航向</div><div class="v" id="k3_comp" style="color:var(--c1)">—</div></div>
+          <div class="kpi"><div class="k">真值</div><div class="v" id="k3_true">—</div></div>
+        </div>
+        <div class="ctitle">未补偿误差 vs 倾角（当前航向、倾角 I 下扫描；红 = 俯仰扫描，黄 = 横滚扫描）</div>
+        <canvas class="chart" id="cvTilt" style="height:170px"></canvas>
+        <div class="ctitle">航向误差随时间（红 = 未补偿，蓝 = 倾斜补偿）</div>
+        <canvas class="chart" id="cvTilt2" style="height:120px"></canvas>
+        <div class="ro">
+          <div><span>m<sub>x</sub> / m<sub>y</sub> / m<sub>z</sub></span><span id="r3_m"></span></div>
+          <div><span>|B|</span><span id="r3_B"></span></div>
+          <div><span>加计→横滚 φ̂</span><span id="r3_ph"></span></div>
+          <div><span>加计→俯仰 θ̂</span><span id="r3_th"></span></div>
+          <div><span>X<sub>h</sub> / Y<sub>h</sub></span><span id="r3_h"></span></div>
+          <div><span>B<sub>水平</sub> / B<sub>垂直</sub></span><span id="r3_hv"></span></div>
+          <div><span>未补偿误差</span><span id="r3_eraw"></span></div>
+          <div><span>补偿后误差</span><span id="r3_ecomp"></span></div>
+        </div>
+        <div class="note">QMC5883L 输出三轴磁场（量程 ±2/±8 G，1 G = 100 µT），经 I²C 读出。地磁场约 0.5 G；中纬度<b>垂直分量比水平分量还大</b>（tan 50° ≈ 1.19），所以倾斜一点误差就很大。</div>
+      </div>
+      <!-- 视图 4 -->
+      <div class="rview" data-v="3">
+        <div id="s4" class="badge ok">—</div>
+        <div class="ctitle">与真实航向之差（°）：绿点 = GPS COG − ψ，蓝线 = 罗盘 − ψ（最近 30 s）</div>
+        <canvas class="chart" id="cvHd" style="height:140px"></canvas>
+        <div class="ctitle">COG 误差 vs 速度：曲线 = 理论 σ，点 = 最近 20 个历元实测 RMS</div>
+        <canvas class="chart" id="cvCog" style="height:150px"></canvas>
+        <div class="ro">
+          <div><span>对地速度</span><span id="r4_v"></span></div>
+          <div><span>真实航向 ψ</span><span id="r4_psi"></span></div>
+          <div><span>真实航迹向</span><span id="r4_crs"></span></div>
+          <div><span>GPS COG</span><span id="r4_cog"></span></div>
+          <div><span>罗盘航向</span><span id="r4_mag"></span></div>
+          <div><span>COG − 罗盘</span><span id="r4_d"></span></div>
+          <div><span>真实偏流角</span><span id="r4_crab"></span></div>
+          <div><span>理论 σ<sub>COG</sub></span><span id="r4_sc"></span></div>
+          <div><span>导线干扰场</span><span id="r4_bw"></span></div>
+          <div><span>钢结构干扰场</span><span id="r4_bs"></span></div>
+        </div>
+        <div class="note"><b>替代方案（仅文字）：双天线 GNSS 测向</b>——两根天线相距基线 ≥ 约 0.5–1 m，用载波相位 RTK 求出两天线之间的基线矢量，其水平方向就是航向。优点：<b>静止也能测</b>、<b>不受磁干扰</b>、无需磁偏角；缺点：需要 RTK 级双天线接收机、基线越短精度越差（基线 1 m、相对定位 1 cm → 约 0.6°）、遮挡时会丢失。</div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="strip" id="strip">
+  <div class="srow"><span class="lab">GNSS 模块</span>
+    <span class="chip" id="g_on">上电</span><span class="arr">→</span>
+    <span class="chip" id="g_search">搜星（冷启动数十秒）</span><span class="arr">→</span>
+    <span class="chip" id="g_track">捕获跟踪</span><span class="arr">→</span>
+    <span class="chip" id="g_eph">解调星历</span><span class="arr">→</span>
+    <span class="chip" id="g_pr">测伪距</span><span class="arr">→</span>
+    <span class="chip" id="g_pos">定位解算（x,y,z,δt）</span><span class="arr">→</span>
+    <span class="chip" id="g_out">UART 9600 bps 输出 NMEA 1 Hz + PPS 秒脉冲</span>
+  </div>
+  <div class="srow"><span class="lab">罗盘</span>
+    <span class="chip" id="m_i2c">I²C 读三轴磁场</span><span class="arr">→</span>
+    <span class="chip" id="m_cal">校准（硬铁/软铁）</span><span class="arr">→</span>
+    <span class="chip" id="m_tilt">倾斜补偿（加计 roll/pitch）</span><span class="arr">→</span>
+    <span class="chip" id="m_decl">加磁偏角 → 真航向</span>
+    <span class="arr">⇒</span><span class="chip" id="fuse">飞控 / MCU 两路融合：位置、速度、COG + 航向，交叉校验</span>
+  </div>
+</div>
+<footer class="sdnav"><nav aria-label="Demo 导航"><a class="sd-home" href="00_目录.html" title="返回 Demo 目录">☰ 目录</a><span class="sd-sep">|</span><a href="02_磁力计.html" title="上一个：02 磁力计">← 上一个</a><a href="01_IMU.html">01 IMU</a><a href="02_磁力计.html">02 磁力计</a><a class="sd-cur" href="03_GPS罗盘.html" aria-current="page">03 GPS 罗盘</a><a href="04_气压计.html">04 气压计</a><a href="05_3D-ToF相机.html">05 3D ToF</a><a href="04_气压计.html" title="下一个：04 气压计">下一个 →</a></nav><span class="sd-note">多传感器演示台 · 教学 Demo · 纯仿真</span></footer>
+<aside class="drawer" id="notes"></aside>
+
+<script>
+'use strict';
+/* ====================================================================
+ * 03 GPS 罗盘 教学 Demo —— 纯仿真，无外部依赖
+ * 约定：世界 ENU（x=东, y=北, z=天）；航向自北顺时针；姿态 ZYX（航向ψ-俯仰θ-横滚φ），罗盘计算用 NED/机体 FRD
+ * ==================================================================== */
+const D2R = Math.PI / 180, R2D = 180 / Math.PI, C_LIGHT = 299792458;
+const COL = {bg:'#0f1419',panel:'#182029',border:'#2a3542',text:'#e6edf3',muted:'#8b98a5',c1:'#4ea1ff',c2:'#ff7b72',c3:'#3fb950',c4:'#d29922',c5:'#bc8cff',axX:'#ff6b6b',axY:'#51cf66',axZ:'#4dabf7',grid:'#1f2a36'};
+const FONT = '"Microsoft YaHei","PingFang SC",sans-serif', MONO = 'Consolas,"Courier New",monospace';
+
+/* ---------- 基础数学 ---------- */
+function gauss() { let u = 0, v = 0; while (u === 0) u = Math.random(); while (v === 0) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); } // Box–Muller
+function wrap360(a) { a %= 360; return a < 0 ? a + 360 : a; }
+function wrap180(a) { a = wrap360(a); return a >= 180 ? a - 360 : a; }
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function mulberry32(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function matInv(A) {
+  const n = A.length, M = A.map((r, i) => r.concat(Array.from({length: n}, (_, j) => i === j ? 1 : 0)));
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-12) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    const pv = M[c][c]; for (let j = 0; j < 2 * n; j++) M[c][j] /= pv;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; if (f) for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[c][j]; }
+  }
+  return M.map(r => r.slice(n));
+}
+function normalMatrix(G) { const n = G[0].length, N = Array.from({length: n}, () => Array(n).fill(0)); for (const g of G) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) N[i][j] += g[i] * g[j]; return N; }
+function mm(A, B) { return A.map(r => B[0].map((_, j) => r.reduce((s, v, k) => s + v * B[k][j], 0))); }
+function mv(A, v) { return A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]); }
+function mT(A) { return A[0].map((_, j) => A.map(r => r[j])); }
+function cross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function vnorm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+function eig2(a, b, c) { // 对称 2x2 [[a,b],[b,c]] 特征值与主轴角
+  const m = (a + c) / 2, d = Math.sqrt(((a - c) / 2) ** 2 + b * b);
+  return {l1: m + d, l2: Math.max(0, m - d), ang: 0.5 * Math.atan2(2 * b, a - c)};
+}
+
+/* ---------- ① 伪距最小二乘（2D：x, y, b=c·δt） ---------- */
+// ρᵢ = ‖p − pᵢ‖ + b + εᵢ ；线性化 Gᵢ = [(p−pᵢ)ᵀ/‖p−pᵢ‖, 1]，Δ = (GᵀG)⁻¹Gᵀ(ρ − ρ̂)
+function gnSolve2D(sats, rho, init, maxIt, tol) {
+  maxIt = maxIt || 15; tol = tol || 1e-6;
+  let st = [init.x, init.y, init.b || 0]; const hist = [{x: st[0], y: st[1], b: st[2]}]; let ok = false;
+  for (let k = 0; k < maxIt; k++) {
+    const G = [], r = [];
+    for (let i = 0; i < sats.length; i++) {
+      const dx = st[0] - sats[i].x, dy = st[1] - sats[i].y, d = Math.hypot(dx, dy) || 1e-9;
+      G.push([dx / d, dy / d, 1]); r.push(rho[i] - (d + st[2]));
+    }
+    const H = matInv(normalMatrix(G)); if (!H) return {ok: false, hist, x: NaN, y: NaN, b: NaN};
+    const g = [0, 0, 0]; for (let i = 0; i < G.length; i++) for (let j = 0; j < 3; j++) g[j] += G[i][j] * r[i];
+    const dl = [0, 1, 2].map(i => H[i][0] * g[0] + H[i][1] * g[1] + H[i][2] * g[2]);
+    st = [st[0] + dl[0], st[1] + dl[1], st[2] + dl[2]];
+    hist.push({x: st[0], y: st[1], b: st[2]});
+    if (Math.hypot(dl[0], dl[1], dl[2]) < tol) { ok = true; break; }
+  }
+  const res = sats.map((s, i) => rho[i] - (Math.hypot(st[0] - s.x, st[1] - s.y) + st[2]));
+  return {ok, x: st[0], y: st[1], b: st[2], hist, it: hist.length - 1, res};
+}
+// 闭式解（Bancroft 法的 2D 版本）：‖sᵢ‖² − ρᵢ² − 2sᵢ·p + 2ρᵢb + (‖p‖² − b²) = 0，令 λ = ‖p‖² − b² 后对 (p,b) 线性
+function bancroft2D(sats, rho) {
+  const A = sats.map((s, i) => [2 * s.x, 2 * s.y, -2 * rho[i]]), r = sats.map((s, i) => s.x * s.x + s.y * s.y - rho[i] * rho[i]);
+  const H = matInv(normalMatrix(A)); if (!H) return [];
+  const At = v => [0, 1, 2].map(j => A.reduce((acc, a, i) => acc + a[j] * v[i], 0));
+  const u0 = mv(H, At(r)), u1 = mv(H, At(r.map(() => 1)));
+  const Lp = (a, b) => a[0] * b[0] + a[1] * b[1] - a[2] * b[2];
+  const qa = Lp(u1, u1), qb = 2 * Lp(u0, u1) - 1, qc = Lp(u0, u0), lam = [];
+  if (Math.abs(qa) < 1e-12) lam.push(-qc / qb); else { const D = qb * qb - 4 * qa * qc; if (D < 0) lam.push(-qb / (2 * qa)); else lam.push((-qb + Math.sqrt(D)) / (2 * qa), (-qb - Math.sqrt(D)) / (2 * qa)); }
+  return lam.map(l => ({x: u0[0] + l * u1[0], y: u0[1] + l * u1[1], b: u0[2] + l * u1[2]}));
+}
+// 稳健求解：先从“卫星质心、钟差 0”出发迭代（类比真实接收机从地心出发）；失败时改用闭式解作初值
+function solvePR2D(sats, rho) {
+  const c = {x: sats.reduce((a, s) => a + s.x, 0) / sats.length, y: sats.reduce((a, s) => a + s.y, 0) / sats.length, b: 0};
+  let best = gnSolve2D(sats, rho, c, 20, 1e-6); best.init = c; best.fromClosed = false;
+  const cost = r => r && r.res && isFinite(r.x) ? r.res.reduce((a, v) => a + v * v, 0) : Infinity;
+  if (!best.ok || !isFinite(best.x) || cost(best) > 1e-6 * sats.length * (1 + Math.max(...rho.map(Math.abs)))) {
+    for (const q of bancroft2D(sats, rho)) { const r = gnSolve2D(sats, rho, q, 20, 1e-6); r.init = q; r.fromClosed = true; if (cost(r) < cost(best) - 1e-9) best = r; }
+  }
+  return best;
+}
+function dop2D(sats, p) {
+  const G = sats.map(s => { const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy) || 1e-9; return [dx / d, dy / d, 1]; });
+  const H = matInv(normalMatrix(G)); if (!H) return null;
+  return {H, hdop: Math.sqrt(H[0][0] + H[1][1]), tdop: Math.sqrt(H[2][2]), gdop: Math.sqrt(H[0][0] + H[1][1] + H[2][2])};
+}
+// 3D DOP（星空图）：Gᵢ = [−cos el sin az, −cos el cos az, −sin el, 1]
+function dop3D(list) {
+  if (list.length < 4) return null;
+  const G = list.map(o => { const ce = Math.cos(o.el * D2R); return [-ce * Math.sin(o.az * D2R), -ce * Math.cos(o.az * D2R), -Math.sin(o.el * D2R), 1]; });
+  const H = matInv(normalMatrix(G)); if (!H) return null;
+  return {hdop: Math.sqrt(H[0][0] + H[1][1]), vdop: Math.sqrt(H[2][2]), pdop: Math.sqrt(H[0][0] + H[1][1] + H[2][2]), tdop: Math.sqrt(H[3][3])};
+}
+
+/* ---------- NMEA 0183 ---------- */
+function nmeaChecksum(body) { let c = 0; for (let i = 0; i < body.length; i++) c ^= body.charCodeAt(i); return c.toString(16).toUpperCase().padStart(2, '0'); }
+function nmeaWrap(body) { return '$' + body + '*' + nmeaChecksum(body); }
+function nmeaVerify(line) { const m = /^\$([^*$]+)\*([0-9A-Fa-f]{2})\s*$/.exec(line); return !!m && nmeaChecksum(m[1]) === m[2].toUpperCase(); }
+function fmtLat(lat) { const h = lat >= 0 ? 'N' : 'S'; lat = Math.abs(lat); let d = Math.floor(lat), ms = ((lat - d) * 60).toFixed(5); if (ms === '60.00000') { d++; ms = '0.00000'; } return [String(d).padStart(2, '0') + ms.padStart(8, '0'), h]; }
+function fmtLon(lon) { const h = lon >= 0 ? 'E' : 'W'; lon = Math.abs(lon); let d = Math.floor(lon), ms = ((lon - d) * 60).toFixed(5); if (ms === '60.00000') { d++; ms = '0.00000'; } return [String(d).padStart(3, '0') + ms.padStart(8, '0'), h]; }
+function fmtTime(dt) { const p = n => String(n).padStart(2, '0'); return p(dt.getUTCHours()) + p(dt.getUTCMinutes()) + p(dt.getUTCSeconds()) + '.' + String(Math.floor(dt.getUTCMilliseconds() / 10)).padStart(2, '0'); }
+function fmtDate(dt) { const p = n => String(n).padStart(2, '0'); return p(dt.getUTCDate()) + p(dt.getUTCMonth() + 1) + p(dt.getUTCFullYear() % 100); }
+function buildGGA(o) {
+  const t = fmtTime(o.time);
+  if (!o.q) return nmeaWrap(`GNGGA,${t},,,,,0,${String(o.nsat || 0).padStart(2, '0')},99.99,,,,,,`);
+  const [la, ns] = fmtLat(o.lat), [lo, ew] = fmtLon(o.lon);
+  const diff = (o.q === 2 || o.q === 4 || o.q === 5) ? `${(o.age || 1).toFixed(1)},0001` : ',';
+  return nmeaWrap(`GNGGA,${t},${la},${ns},${lo},${ew},${o.q},${String(o.nsat).padStart(2, '0')},${o.hdop.toFixed(2)},${o.alt.toFixed(1)},M,${o.geoid.toFixed(1)},M,${diff}`);
+}
+function buildRMC(o) {
+  const t = fmtTime(o.time), d = fmtDate(o.time);
+  if (!o.valid) return nmeaWrap(`GNRMC,${t},V,,,,,,,${d},,,N`);
+  const [la, ns] = fmtLat(o.lat), [lo, ew] = fmtLon(o.lon);
+  return nmeaWrap(`GNRMC,${t},A,${la},${ns},${lo},${ew},${o.sogKn.toFixed(3)},${o.cog.toFixed(2)},${d},,,${o.mode}`);
+}
+function buildGSA(prns, fix3, dop, sysId) {
+  const f = prns.slice(0, 12).map(p => String(p).padStart(2, '0')); while (f.length < 12) f.push('');
+  const ds = dop ? [dop.pdop, dop.hdop, dop.vdop].map(v => Math.min(v, 99.99).toFixed(2)) : ['99.99', '99.99', '99.99'];
+  return nmeaWrap(`GNGSA,A,${fix3 ? 3 : 1},${f.join(',')},${ds.join(',')},${sysId}`);
+}
+function buildGSV(talker, list) { // list: {prn, el, az, snr|null}
+  const n = list.length, nm = Math.max(1, Math.ceil(n / 4)), out = [];
+  for (let k = 0; k < nm; k++) {
+    let b = `${talker}GSV,${nm},${k + 1},${String(n).padStart(2, '0')}`;
+    for (const s of list.slice(k * 4, k * 4 + 4)) b += `,${String(s.prn).padStart(2, '0')},${String(Math.round(s.el)).padStart(2, '0')},${String(Math.round(s.az) % 360).padStart(3, '0')},${s.snr == null ? '' : String(s.snr).padStart(2, '0')}`;
+    out.push(nmeaWrap(b));
+  }
+  return out;
+}
+function nmeaDeg(v, hemi, degDigits) { if (!v) return null; const x = parseFloat(v), d = Math.floor(x / 100), m = x - d * 100; let deg = d + m / 60; if (hemi === 'S' || hemi === 'W') deg = -deg; return deg; }
+function parseGGA(line) {
+  const ok = nmeaVerify(line), f = line.split('*')[0].slice(1).split(',');
+  return {ok, time: f[1], lat: nmeaDeg(f[2], f[3]), lon: nmeaDeg(f[4], f[5]), q: parseInt(f[6], 10), nsat: parseInt(f[7], 10), hdop: parseFloat(f[8]), alt: f[9] ? parseFloat(f[9]) : null};
+}
+function parseRMC(line) {
+  const ok = nmeaVerify(line), f = line.split('*')[0].slice(1).split(',');
+  return {ok, time: f[1], status: f[2], lat: nmeaDeg(f[3], f[4]), lon: nmeaDeg(f[5], f[6]), sogKn: f[7] ? parseFloat(f[7]) : null, cog: f[8] ? parseFloat(f[8]) : null, date: f[9], mode: f[12]};
+}
+
+/* ---------- ③ 磁罗盘物理 ---------- */
+// C_n^b = R1(φ)·R2(θ)·R3(ψ)，NED → 机体 FRD
+function Cnb(ph, th, ps) {
+  const cf = Math.cos(ph), sf = Math.sin(ph), ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(ps), sp = Math.sin(ps);
+  const R3 = [[cp, sp, 0], [-sp, cp, 0], [0, 0, 1]], R2 = [[ct, 0, -st], [0, 1, 0], [st, 0, ct]], R1 = [[1, 0, 0], [0, cf, sf], [0, -sf, cf]];
+  return mm(R1, mm(R2, R3));
+}
+function earthFieldNED(B, Ideg, Ddeg) { const I = Ideg * D2R, D = Ddeg * D2R; return [B * Math.cos(I) * Math.cos(D), B * Math.cos(I) * Math.sin(D), B * Math.sin(I)]; }
+function headingRaw(mb) { return wrap360(Math.atan2(-mb[1], mb[0]) * R2D); }
+function tiltComp(mb, ph, th) {
+  const Xh = mb[0] * Math.cos(th) + mb[1] * Math.sin(ph) * Math.sin(th) + mb[2] * Math.cos(ph) * Math.sin(th);
+  const Yh = mb[1] * Math.cos(ph) - mb[2] * Math.sin(ph);
+  return {Xh, Yh, hdg: wrap360(Math.atan2(-Yh, Xh) * R2D)};
+}
+function attFromAccel(f) { return {ph: Math.atan2(-f[1], -f[2]), th: Math.atan2(f[0], Math.hypot(f[1], f[2]))}; } // f = 比力 = −g_b
+function rawErrorAt(psiDeg, thDeg, phDeg, I, D) { // 无噪声：未补偿航向误差（相对磁航向）
+  const mb = mv(Cnb(phDeg * D2R, thDeg * D2R, psiDeg * D2R), earthFieldNED(50, I, D));
+  return wrap180(headingRaw(mb) - (psiDeg - D));
+}
+
+/* ==================================================================== */
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {gnSolve2D, bancroft2D, solvePR2D, dop2D, dop3D, nmeaChecksum, nmeaWrap, nmeaVerify, fmtLat, fmtLon, buildGGA, buildRMC, buildGSA, buildGSV, parseGGA, parseRMC, Cnb, earthFieldNED, headingRaw, tiltComp, attFromAccel, rawErrorAt, mv, wrap180};
+}
+if (typeof document !== 'undefined') (function () {
+const $ = s => document.querySelector(s);
+const elCache = {};
+function ro(id, s) { const e = elCache[id] || (elCache[id] = document.getElementById(id)); if (e && e.textContent !== s) e.textContent = s; }
+function fit(cv) {
+  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
+  return {ctx, w: r.width, h: r.height};
+}
+function txt(ctx, s, x, y, color, size, align, base, font) { ctx.fillStyle = color; ctx.font = `${size || 12}px ${font || FONT}`; ctx.textAlign = align || 'left'; ctx.textBaseline = base || 'middle'; ctx.fillText(s, x, y); }
+function arrow(ctx, x0, y0, x1, y1, color, w, head, dash) {
+  const a = Math.atan2(y1 - y0, x1 - x0); head = head || 10;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w || 2; ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * head * 0.6, y1 - Math.sin(a) * head * 0.6); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - head * Math.cos(a - 0.4), y1 - head * Math.sin(a - 0.4)); ctx.lineTo(x1 - head * Math.cos(a + 0.4), y1 - head * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+}
+function niceTicks(a, b, n) {
+  const span = b - a; if (!(span > 0)) return [a];
+  const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, step = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+  for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9 * span; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  return out;
+}
+function fmtTick(v) { const a = Math.abs(v); return a >= 100 || a === 0 ? v.toFixed(0) : a >= 1 ? +v.toFixed(1) + '' : +v.toPrecision(2) + ''; }
+// 通用坐标框
+function plotFrame(ctx, w, h, xr, yr, o) {
+  o = o || {}; const L = o.L || 42, R = o.R || 10, T = o.T || 10, B = o.B || 26;
+  const pw = w - L - R, ph = h - T - B;
+  const X = v => L + (v - xr[0]) / (xr[1] - xr[0]) * pw, Y = v => T + ph - (v - yr[0]) / (yr[1] - yr[0]) * ph;
+  ctx.lineWidth = 1;
+  for (const v of (o.yt || niceTicks(yr[0], yr[1], 4))) { ctx.strokeStyle = COL.grid; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke(); txt(ctx, o.yfmt ? o.yfmt(v) : fmtTick(v), L - 4, Y(v), COL.muted, 10, 'right', 'middle', MONO); }
+  for (const v of (o.xt || niceTicks(xr[0], xr[1], 6))) { ctx.strokeStyle = COL.grid; ctx.beginPath(); ctx.moveTo(X(v), T); ctx.lineTo(X(v), T + ph); ctx.stroke(); txt(ctx, o.xfmt ? o.xfmt(v) : fmtTick(v), X(v), T + ph + 3, COL.muted, 10, 'center', 'top', MONO); }
+  ctx.strokeStyle = COL.border; ctx.strokeRect(L, T, pw, ph);
+  if (o.xl) txt(ctx, o.xl, L + pw, h - 2, COL.muted, 10, 'right', 'bottom');
+  if (o.yl) txt(ctx, o.yl, L + 3, T + 2, COL.muted, 10, 'left', 'top');
+  return {X, Y, L, T, pw, ph};
+}
+
+/* ---------- 控件系统 ---------- */
+const P = {}, DEF = {}, CTL = {};
+function fmtVal(it, v) { return it.f ? it.f(v) : (+v).toFixed(it.d || 0) + ' ' + (it.u || ''); }
+function buildControls(view, items) {
+  const box = document.createElement('div'); box.className = 'ctlbox'; box.dataset.v = view;
+  for (const it of items) {
+    if (it.t === 's') {
+      const lab = document.createElement('label'); lab.className = 'ctl';
+      lab.innerHTML = `<span class="cl">${it.l}</span><input type="range" min="${it.min}" max="${it.max}" step="${it.step}"><span class="cv"></span>`;
+      const inp = lab.querySelector('input'), cv = lab.querySelector('.cv');
+      P[it.id] = DEF[it.id] = it.v; CTL[it.id] = {it, inp, cv}; inp.value = it.v; cv.textContent = fmtVal(it, it.v);
+      inp.addEventListener('input', () => { P[it.id] = parseFloat(inp.value); cv.textContent = fmtVal(it, P[it.id]); if (it.on) it.on(); });
+      box.appendChild(lab);
+    } else if (it.t === 'sel') {
+      const lab = document.createElement('label'); lab.className = 'ctl';
+      lab.innerHTML = `<span class="cl">${it.l}</span><select>${it.opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`;
+      const inp = lab.querySelector('select'); P[it.id] = DEF[it.id] = it.v; CTL[it.id] = {it, inp}; inp.value = it.v;
+      inp.addEventListener('change', () => { P[it.id] = inp.value; if (it.on) it.on(); });
+      box.appendChild(lab);
+    } else if (it.t === 'chk') {
+      const lab = document.createElement('label'); lab.className = 'ctl';
+      lab.innerHTML = `<input type="checkbox"><span>${it.l}</span>`;
+      const inp = lab.querySelector('input'); P[it.id] = DEF[it.id] = it.v; CTL[it.id] = {it, inp}; inp.checked = it.v;
+      inp.addEventListener('change', () => { P[it.id] = inp.checked; if (it.on) it.on(); });
+      box.appendChild(lab);
+    } else if (it.t === 'btns') {
+      const row = document.createElement('div'); row.className = 'btnrow';
+      if (it.l) row.innerHTML = `<span class="lab">${it.l}</span>`;
+      for (const b of it.b) { const bt = document.createElement('button'); bt.textContent = b[0]; if (b[2]) bt.id = b[2]; bt.className = b[3] || ''; bt.addEventListener('click', b[1]); row.appendChild(bt); }
+      box.appendChild(row);
+    }
+  }
+  $('#controls').appendChild(box);
+}
+function setP(id, v) {
+  P[id] = v; const c = CTL[id]; if (!c) return;
+  if (c.it.t === 'chk') c.inp.checked = !!v; else c.inp.value = v;
+  if (c.cv) c.cv.textContent = fmtVal(c.it, v);
+}
+function resetParams(prefix) { for (const id in DEF) if (id.startsWith(prefix)) setP(id, DEF[id]); }
+
+/* ====================================================================
+ * 视图 1：伪距定位（2D）
+ * ==================================================================== */
+const SAT_COL = ['#4ea1ff', '#d29922', '#bc8cff', '#3fb950', '#ff7b72', '#4dabf7'];
+const LAYOUT = {
+  spread: [[0, 2900], [2550, -1450], [-2550, -1450], [2300, 1750], [-2300, 1750], [0, -3000]],
+  cluster: [[-450, 2900], [350, 3000], [1150, 2700], [-1250, 2650], [1900, 2400], [-1950, 2300]]
+};
+const V1 = {sats: [], rx: {x: -700, y: -900}, eps: [], mcN: [], mc: [], mcSig: '', anim: null, showSol: false, drag: null, view: null};
+function v1Layout(name) { V1.sats = LAYOUT[name].map(p => ({x: p[0], y: p[1]})); V1.mcSig = ''; }
+function v1NewNoise() { V1.eps = Array.from({length: 6}, gauss); V1.mcN = Array.from({length: 250}, () => Array.from({length: 6}, gauss)); V1.mcSig = ''; }
+function v1Sats() { return V1.sats.slice(0, P.v1n); }
+function v1Bias() { return P.v1bias * 1e-6 * C_LIGHT; }
+function v1Rho(sats, epsRow) { const b = v1Bias(); return sats.map((s, i) => Math.hypot(V1.rx.x - s.x, V1.rx.y - s.y) + b + P.v1noise * epsRow[i]); }
+function v1Solve() { const sats = v1Sats(); return solvePR2D(sats, v1Rho(sats, V1.eps)); }
+function v1StartAnim() { const s = v1Solve(); V1.anim = {hist: s.hist, k: 0, t: 0}; V1.showSol = false; }
+function v1Reset() { resetParams('v1'); v1Layout('spread'); V1.rx = {x: -700, y: -900}; v1NewNoise(); V1.anim = null; V1.showSol = false; }
+function v1Step(dt) {
+  const a = V1.anim; if (!a) return;
+  a.t += dt; if (a.t > 0.85) { a.t = 0; a.k++; if (a.k >= a.hist.length - 1) { a.k = a.hist.length - 1; V1.anim = null; V1.showSol = true; } }
+}
+function v1MonteCarlo() {
+  const sats = v1Sats(), sig = JSON.stringify([sats, V1.rx, P.v1noise, P.v1bias]);
+  if (sig === V1.mcSig) return; V1.mcSig = sig; V1.mc = [];
+  for (const row of V1.mcN) {
+    const s = gnSolve2D(sats, v1Rho(sats, row), {x: V1.rx.x + 40, y: V1.rx.y - 30, b: 0}, 10, 1e-4);
+    if (isFinite(s.x) && Math.abs(s.x - V1.rx.x) < 1e5) V1.mc.push([s.x - V1.rx.x, s.y - V1.rx.y]);
+  }
+}
+function v1Draw() {
+  const {ctx, w, h} = fit(cvMain);
+  const sats = v1Sats(), rho = v1Rho(sats, V1.eps), R = 3900;
+  const sc = Math.min(h / (2 * R), w / (2 * R * 1.15)), cx = w * 0.56, cy = h / 2;
+  const X = x => cx + x * sc, Y = y => cy - y * sc; V1.view = {cx, cy, sc};
+  const fs = clamp(w / 70, 11, 14);
+  // 网格
+  ctx.lineWidth = 1;
+  for (let g = -8000; g <= 8000; g += 1000) { ctx.strokeStyle = COL.grid; ctx.beginPath(); ctx.moveTo(X(g), 0); ctx.lineTo(X(g), h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, Y(g)); ctx.lineTo(w, Y(g)); ctx.stroke(); }
+  // 比例尺
+  ctx.strokeStyle = COL.muted; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(w - 20 - 1000 * sc, h - 18); ctx.lineTo(w - 20, h - 18); ctx.stroke();
+  txt(ctx, '1000 m', w - 20 - 500 * sc, h - 28, COL.muted, fs - 1, 'center');
+  txt(ctx, 'N↑  E→', w - 20, h - 46, COL.muted, fs - 1, 'right');
+  // 卫星→接收机 视线
+  sats.forEach(s => { ctx.strokeStyle = 'rgba(139,152,165,.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(s.x), Y(s.y)); ctx.lineTo(X(V1.rx.x), Y(V1.rx.y)); ctx.stroke(); });
+  // 伪距圆
+  sats.forEach((s, i) => { ctx.strokeStyle = SAT_COL[i]; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(X(s.x), Y(s.y), Math.max(0, rho[i]) * sc, 0, 2 * Math.PI); ctx.stroke(); ctx.globalAlpha = 1; });
+  // 当前迭代 / 解
+  let cur = null, solLive = null;
+  if (V1.anim) cur = V1.anim.hist[V1.anim.k];
+  else if (V1.showSol) { solLive = v1Solve(); cur = solLive; }
+  if (cur && isFinite(cur.x)) {
+    sats.forEach((s, i) => { const r = rho[i] - cur.b; if (r > 0) { ctx.strokeStyle = SAT_COL[i]; ctx.globalAlpha = 0.55; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(X(s.x), Y(s.y), r * sc, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } });
+  }
+  // 误差椭圆（放大显示）
+  const dop = dop2D(sats, V1.rx);
+  if (dop && P.v1noise > 0) {
+    const s2 = P.v1noise * P.v1noise, e = eig2(dop.H[0][0] * s2, dop.H[0][1] * s2, dop.H[1][1] * s2);
+    const k = Math.max(1, Math.round(70 / (Math.sqrt(e.l1) * 2 * sc) / 5) * 5);
+    ctx.strokeStyle = COL.c4; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.ellipse(X(V1.rx.x), Y(V1.rx.y), Math.max(1, 2 * Math.sqrt(e.l1) * sc * k), Math.max(1, 2 * Math.sqrt(e.l2) * sc * k), -e.ang, 0, 2 * Math.PI); ctx.stroke();
+    txt(ctx, `2σ 误差椭圆（放大 ×${k}）`, X(V1.rx.x) + 2 * Math.sqrt(e.l1) * sc * k * 0.5 + 8, Y(V1.rx.y) + 30, COL.c4, fs - 1);
+  }
+  // 接收机（真实）
+  ctx.fillStyle = COL.c3; ctx.beginPath(); ctx.moveTo(X(V1.rx.x), Y(V1.rx.y) - 9); ctx.lineTo(X(V1.rx.x) + 8, Y(V1.rx.y) + 6); ctx.lineTo(X(V1.rx.x) - 8, Y(V1.rx.y) + 6); ctx.closePath(); ctx.fill();
+  txt(ctx, '接收机（真实位置，可拖动）', X(V1.rx.x) + 11, Y(V1.rx.y) + 14, COL.c3, fs - 1);
+  // 初始猜测 + 迭代轨迹
+  if (V1.anim || V1.showSol) {
+    const hist = V1.anim ? V1.anim.hist.slice(0, V1.anim.k + 1) : (solLive ? solLive.hist : []);
+    ctx.strokeStyle = COL.c5; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath();
+    hist.forEach((p, i) => { if (i === 0) ctx.moveTo(X(p.x), Y(p.y)); else ctx.lineTo(X(p.x), Y(p.y)); }); ctx.stroke(); ctx.setLineDash([]);
+    hist.forEach((p, i) => { ctx.fillStyle = COL.c5; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), i === hist.length - 1 ? 6 : 3.5, 0, 2 * Math.PI); ctx.fill(); if (i > 0 && i < 4) txt(ctx, `${i}`, X(p.x) + 7, Y(p.y) - 8, COL.c5, fs - 1); });
+    const last = hist[hist.length - 1];
+    if (last) txt(ctx, V1.anim ? `第 ${V1.anim.k} 次迭代：c·δt̂ = ${last.b.toFixed(1)} m` : `最小二乘解（${solLive.it} 次迭代收敛）`, X(last.x) + 10, Y(last.y) - 18, COL.c5, fs, 'left', 'bottom');
+  }
+  const s0 = v1Solve(), ix = X(s0.init.x), iy = Y(s0.init.y);
+  ctx.strokeStyle = COL.muted; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(ix - 6, iy - 6); ctx.lineTo(ix + 6, iy + 6); ctx.moveTo(ix + 6, iy - 6); ctx.lineTo(ix - 6, iy + 6); ctx.stroke();
+  txt(ctx, s0.fromClosed ? '初值（闭式解）' : '初始猜测（卫星质心，c·δt=0）', ix + 9, iy + 12, COL.muted, fs - 1);
+  // 卫星
+  sats.forEach((s, i) => {
+    const x = X(s.x), y = Y(s.y);
+    ctx.fillStyle = '#0f1419'; ctx.strokeStyle = SAT_COL[i]; ctx.lineWidth = 2;
+    ctx.fillRect(x - 16, y - 4, 10, 8); ctx.strokeRect(x - 16, y - 4, 10, 8); ctx.fillRect(x + 6, y - 4, 10, 8); ctx.strokeRect(x + 6, y - 4, 10, 8);
+    ctx.fillStyle = SAT_COL[i]; ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.fill();
+    txt(ctx, `S${i + 1}  ρ=${rho[i].toFixed(0)} m`, x, y - 16, SAT_COL[i], fs, 'center', 'bottom');
+  });
+  // 图例
+  const lx = w - 10; let ly = 14;
+  txt(ctx, '实线圆：半径 = 测得伪距 ρᵢ（含 c·δt，不交于一点）', lx, ly, COL.text, fs - 1, 'right'); ly += fs + 5;
+  txt(ctx, '虚线圆：半径 = ρᵢ − c·δt̂（扣除估计钟差）', lx, ly, COL.muted, fs - 1, 'right'); ly += fs + 5;
+  txt(ctx, '紫色：高斯-牛顿迭代轨迹', lx, ly, COL.c5, fs - 1, 'right');
+}
+function v1Charts() {
+  v1MonteCarlo();
+  const sats = v1Sats(), dop = dop2D(sats, V1.rx);
+  // 散点放大图
+  { const {ctx, w, h} = fit($('#cvScatter'));
+    let lim = 5; if (dop && P.v1noise > 0) { const e = eig2(dop.H[0][0], dop.H[0][1], dop.H[1][1]); lim = Math.max(5, 3.2 * P.v1noise * Math.sqrt(e.l1)); }
+    const side = Math.min(w - 50, h - 32), L = (w - side) / 2 + 10, T = 8;
+    const ticks = niceTicks(-lim, lim, 4);
+    const X = v => L + (v + lim) / (2 * lim) * side, Y = v => T + side - (v + lim) / (2 * lim) * side;
+    ctx.lineWidth = 1;
+    ticks.forEach(t => { ctx.strokeStyle = COL.grid; ctx.beginPath(); ctx.moveTo(X(t), T); ctx.lineTo(X(t), T + side); ctx.stroke(); ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(L + side, Y(t)); ctx.stroke();
+      txt(ctx, fmtTick(t), X(t), T + side + 2, COL.muted, 10, 'center', 'top', MONO); txt(ctx, fmtTick(t), L - 4, Y(t), COL.muted, 10, 'right', 'middle', MONO); });
+    ctx.strokeStyle = COL.border; ctx.strokeRect(L, T, side, side);
+    txt(ctx, 'ΔE (m)', L + side + 4, T + side - 6, COL.muted, 10); txt(ctx, 'ΔN (m)', L + side + 4, T + 8, COL.muted, 10);
+    ctx.fillStyle = 'rgba(78,161,255,.55)';
+    V1.mc.forEach(p => { const x = X(p[0]), y = Y(p[1]); if (x > L && x < L + side && y > T && y < T + side) ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); });
+    if (dop && P.v1noise > 0) {
+      const s2 = P.v1noise ** 2, e = eig2(dop.H[0][0] * s2, dop.H[0][1] * s2, dop.H[1][1] * s2), pxm = side / (2 * lim);
+      ctx.save(); ctx.beginPath(); ctx.rect(L, T, side, side); ctx.clip();
+      [[1, COL.c4], [2, COL.c2]].forEach(([k, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(X(0), Y(0), k * Math.sqrt(e.l1) * pxm, Math.max(0.5, k * Math.sqrt(e.l2) * pxm), -e.ang, 0, 2 * Math.PI); ctx.stroke(); });
+      ctx.restore();
+    }
+    ctx.fillStyle = COL.c3; ctx.beginPath(); ctx.arc(X(0), Y(0), 3.5, 0, 2 * Math.PI); ctx.fill();
+    txt(ctx, '真值', X(0) + 5, Y(0) - 8, COL.c3, 10);
+    if (V1.showSol) { const s = v1Solve(); const x = X(s.x - V1.rx.x), y = Y(s.y - V1.rx.y); ctx.strokeStyle = COL.c5; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke(); }
+    txt(ctx, '黄 1σ / 红 2σ', 6, 10, COL.muted, 10);
+    if (P.v1noise === 0) txt(ctx, '测距噪声 = 0：所有解重合在真值', w / 2, h / 2 + 22, COL.muted, 11, 'center');
+  }
+  // 收敛曲线
+  { const {ctx, w, h} = fit($('#cvConv'));
+    const s = v1Solve(), hist = s.hist, n = Math.max(6, hist.length - 1);
+    const F = plotFrame(ctx, w, h, [0, n], [-3, 4], {yt: [-3, -2, -1, 0, 1, 2, 3, 4], yfmt: v => '1e' + v, xl: '迭代次数 k', xt: niceTicks(0, n, n > 10 ? 5 : n), B: 22});
+    const kmax = V1.anim ? V1.anim.k : (V1.showSol ? hist.length - 1 : -1);
+    ctx.strokeStyle = COL.c5; ctx.lineWidth = 2; ctx.beginPath();
+    hist.forEach((p, k) => { if (k > kmax) return; const e = Math.hypot(p.x - s.x, p.y - s.y), v = clamp(Math.log10(Math.max(e, 1e-3)), -3, 4); if (k === 0) ctx.moveTo(F.X(k), F.Y(v)); else ctx.lineTo(F.X(k), F.Y(v)); });
+    ctx.stroke();
+    if (kmax < 0) txt(ctx, '点「最小二乘求解」开始迭代', F.L + F.pw / 2, F.T + F.ph / 2, COL.muted, 12, 'center');
+  }
+  // 读数
+  const sol = v1Solve(), have = V1.showSol;
+  ro('k1_hdop', dop ? (dop.hdop > 99 ? '>99' : dop.hdop.toFixed(2)) : '退化');
+  $('#k1_hdop').style.color = !dop ? COL.c2 : dop.hdop < 2 ? COL.c3 : dop.hdop < 5 ? COL.c4 : COL.c2;
+  ro('k1_err', have ? Math.hypot(sol.x - V1.rx.x, sol.y - V1.rx.y).toFixed(1) + ' m' : '未求解');
+  ro('k1_b', have ? sol.b.toFixed(1) + ' m' : '未求解');
+  ro('r1_true', `${V1.rx.x.toFixed(0)}, ${V1.rx.y.toFixed(0)} m`);
+  ro('r1_sol', have ? `${sol.x.toFixed(1)}, ${sol.y.toFixed(1)} m` : '—');
+  ro('r1_bt', `${v1Bias().toFixed(1)} m（${P.v1bias.toFixed(2)} µs）`);
+  ro('r1_be', have ? `${sol.b.toFixed(1)} m（${(sol.b / C_LIGHT * 1e6).toFixed(3)} µs）` : '—');
+  const n = sats.length; ro('r1_n', `${n} 颗 / 3 个 → 冗余 ${n - 3}`);
+  ro('r1_it', have ? `${sol.it}` : (V1.anim ? `进行中 ${V1.anim.k}` : '—'));
+  ro('r1_res', have ? (Math.sqrt(sol.res.reduce((a, r) => a + r * r, 0) / n)).toFixed(2) + ' m' + (n === 3 ? '（无冗余≡0）' : '') : '—');
+  ro('r1_tg', dop ? `${dop.tdop.toFixed(2)} / ${dop.gdop.toFixed(2)}` : '—');
+  ro('r1_sig', dop ? (P.v1noise * dop.hdop).toFixed(1) + ' m' : '—');
+  ro('r1_mc', V1.mc.length ? Math.sqrt(V1.mc.reduce((a, p) => a + p[0] * p[0] + p[1] * p[1], 0) / V1.mc.length).toFixed(1) + ' m' : '—');
+}
+function v1Pointer(ev, type) {
+  const r = cvMain.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, vw = V1.view; if (!vw) return;
+  const wx = (mx - vw.cx) / vw.sc, wy = -(my - vw.cy) / vw.sc;
+  if (type === 'down') {
+    let best = null, bd = 18;
+    v1Sats().forEach((s, i) => { const d = Math.hypot((s.x - wx) * vw.sc, (s.y - wy) * vw.sc); if (d < bd) { bd = d; best = i; } });
+    if (Math.hypot((V1.rx.x - wx) * vw.sc, (V1.rx.y - wy) * vw.sc) < bd) best = 'rx';
+    V1.drag = best; if (best !== null) cvMain.setPointerCapture(ev.pointerId);
+  } else if (type === 'move') {
+    if (V1.drag === null) { let hit = false; v1Sats().forEach(s => { if (Math.hypot((s.x - wx) * vw.sc, (s.y - wy) * vw.sc) < 18) hit = true; }); if (Math.hypot((V1.rx.x - wx) * vw.sc, (V1.rx.y - wy) * vw.sc) < 18) hit = true; cvMain.style.cursor = hit ? 'grab' : 'default'; return; }
+    const p = {x: clamp(wx, -5000, 5000), y: clamp(wy, -4000, 4000)};
+    if (V1.drag === 'rx') V1.rx = p; else V1.sats[V1.drag] = p;
+  } else V1.drag = null;
+}
+
+/* ====================================================================
+ * 视图 2：星空图与 NMEA
+ * ==================================================================== */
+const REF = {lat: 30.0, lon: 120.0, alt: 10.0, geoid: 7.1}; // 虚构参考点
+const RE = 6378137;
+const V2 = {t: 0, skyT: 0, sats: [], block: false, cold: false, coldAt: null, ttff: null, nextEp: 0, lines: [], lat: REF.lat, lon: REF.lon, eN: 0, eE: 0, eU: 0, last: null, utc0: Math.floor(Date.now() / 1000) * 1000, epoch: null, bytes: 0};
+function enu(az, el) { const ce = Math.cos(el * D2R); return [ce * Math.sin(az * D2R), ce * Math.cos(az * D2R), Math.sin(el * D2R)]; }
+function makeSky() {
+  const rnd = mulberry32(20261211);
+  const defs = [['G', 3, 40, 62], ['G', 7, 98, 34], ['G', 8, 152, 55], ['G', 14, 215, 22], ['G', 17, 262, 47], ['G', 21, 318, 72], ['G', 30, 345, 14],
+    ['C', 1, 144, 48.7, 'GEO'], ['C', 3, 198.5, 53.5, 'GEO'], ['C', 8, 72, 24, 'IGSO'], ['C', 23, 285, 30, 'MEO'], ['C', 26, 22, 40, 'MEO']];
+  return defs.map(([sys, prn, az, el, type]) => {
+    const v0 = enu(az, el); let k = [0, 0, 1], w = 0;
+    if (type !== 'GEO') { k = vnorm(cross(v0, [rnd() - .5, rnd() - .5, rnd() - .5])); const T = sys === 'G' ? 43082 : (type === 'IGSO' ? 86164 : 46404); w = 2 * Math.PI / T * (0.85 + 0.3 * rnd()); }
+    return {sys, prn, type: type || 'MEO', v0, k, w, off: (rnd() - .5) * 4, snr: null, trail: [], acqAt: -1, ephAt: -1};
+  });
+}
+function skyDir(s, T) { // Rodrigues 旋转：卫星方向绕轴 k 转 w·T
+  const a = s.w * T, c = Math.cos(a), sn = Math.sin(a), v = s.v0, k = s.k, kv = cross(k, v), kd = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+  const r = [0, 1, 2].map(i => v[i] * c + kv[i] * sn + k[i] * kd * (1 - c));
+  return {az: wrap360(Math.atan2(r[0], r[1]) * R2D), el: Math.asin(clamp(r[2], -1, 1)) * R2D};
+}
+function inBuilding(az, el) { return V2.block && az >= 60 && az <= 160 && el < 55; }
+function skyStates() {
+  return V2.sats.map(s => {
+    const {az, el} = skyDir(s, V2.skyT), vis = el >= 0, blocked = inBuilding(az, el);
+    const tracked = vis && !blocked && V2.t >= s.acqAt, eph = V2.t >= s.ephAt;
+    const used = tracked && eph && el >= P.v2mask;
+    const listed = vis && (tracked || !V2.cold); // 冷启动时没有历书，不知道哪些星在视
+    return {s, az, el, vis, blocked, tracked, eph, used, listed};
+  });
+}
+function v2Reset() { resetParams('v2'); V2.t = 0; V2.skyT = 0; V2.sats = makeSky(); V2.block = false; V2.cold = false; V2.coldAt = null; V2.ttff = null; V2.nextEp = 0; V2.lines = []; V2.lat = REF.lat; V2.lon = REF.lon; V2.eN = V2.eE = V2.eU = 0; V2.epoch = null; v2BtnState(); }
+function v2Start(cold) {
+  const rnd = Math.random;
+  V2.sats.forEach(s => { if (cold) { s.acqAt = V2.t + 4 + rnd() * 14; s.ephAt = s.acqAt + 18 + rnd() * 12; } else { s.acqAt = V2.t + 0.5 + rnd() * 1.5; s.ephAt = s.acqAt; } s.snr = null; });
+  V2.cold = cold; V2.coldAt = V2.t; V2.ttff = null;
+  V2.lines.push(`# ---- ${cold ? '冷启动：无星历/历书/时间，逐颗搜星，需解调星历（每颗≥18 s）' : '热启动：星历仍有效，几秒内定位'} ----`);
+}
+function v2BtnState() { const b = $('#b2block'); if (b) b.classList.toggle('on', V2.block); }
+function v2Step(dt) {
+  V2.t += dt; V2.skyT += dt * P.v2accel;
+  const v = P.v2speed / 3.6, c = P.v2course * D2R;
+  V2.lat += v * Math.cos(c) * dt / RE * R2D; V2.lon += v * Math.sin(c) * dt / (RE * Math.cos(V2.lat * D2R)) * R2D;
+  if (V2.t >= V2.nextEp) { V2.nextEp = Math.floor(V2.t) + 1; v2Epoch(); }
+}
+const Q_SIGMA = {1: 3.0, 2: 1.0, 5: 0.3, 4: 0.02}; // 等效测距误差 σ (m)
+function v2Epoch() {
+  const st = skyStates();
+  st.forEach(o => { o.s.snr = o.tracked ? Math.round(clamp(27 + 19 * Math.sin(Math.max(0, o.el) * D2R) + o.s.off + gauss() * 0.8, 12, 50)) : null;
+    if (o.vis) { o.s.trail.push([o.az, o.el]); if (o.s.trail.length > 120) o.s.trail.shift(); } else o.s.trail = []; });
+  const used = st.filter(o => o.used), fix = used.length >= 4, dop = fix ? dop3D(used) : null;
+  if (fix && V2.cold) { V2.cold = false; }
+  if (fix && V2.coldAt !== null && V2.ttff === null) V2.ttff = V2.t - V2.coldAt;
+  const q = fix ? +P.v2q : 0;
+  // 位置误差：一阶高斯-马尔可夫（τ=20 s），水平每轴 σ·HDOP/√2
+  const a = Math.exp(-1 / 20), sq = Math.sqrt(1 - a * a), sig = Q_SIGMA[q] || 3;
+  if (dop) { V2.eN = a * V2.eN + sq * sig * dop.hdop / Math.SQRT2 * gauss(); V2.eE = a * V2.eE + sq * sig * dop.hdop / Math.SQRT2 * gauss(); V2.eU = a * V2.eU + sq * sig * dop.vdop * gauss(); }
+  const lat = V2.lat + V2.eN / RE * R2D, lon = V2.lon + V2.eE / (RE * Math.cos(V2.lat * D2R)) * R2D;
+  // 多普勒测速：每轴 σ≈0.05 m/s
+  const v = P.v2speed / 3.6, c = P.v2course * D2R, vN = v * Math.cos(c) + 0.05 * gauss(), vE = v * Math.sin(c) + 0.05 * gauss();
+  const time = new Date(V2.utc0 + Math.floor(V2.t) * 1000);
+  const gps = used.filter(o => o.s.sys === 'G').map(o => o.s.prn), bds = used.filter(o => o.s.sys === 'C').map(o => o.s.prn);
+  const gsvG = st.filter(o => o.listed && o.s.sys === 'G').map(o => ({prn: o.s.prn, el: Math.max(0, o.el), az: o.az, snr: o.s.snr}));
+  const gsvC = st.filter(o => o.listed && o.s.sys === 'C').map(o => ({prn: o.s.prn, el: Math.max(0, o.el), az: o.az, snr: o.s.snr}));
+  const gga = buildGGA({time, lat, lon, q, nsat: used.length, hdop: dop ? dop.hdop : 99.99, alt: REF.alt + V2.eU, geoid: REF.geoid});
+  const rmc = buildRMC({time, valid: fix, lat, lon, sogKn: Math.hypot(vN, vE) / 0.514444, cog: wrap360(Math.atan2(vE, vN) * R2D), mode: {1: 'A', 2: 'D', 4: 'R', 5: 'F'}[q] || 'A'});
+  const lines = [gga, buildGSA(gps, fix, dop, 1), buildGSA(bds, fix, dop, 4)].concat(buildGSV('GP', gsvG), buildGSV('BD', gsvC), [rmc]);
+  V2.bytes = lines.reduce((s, l) => s + l.length + 2, 0);
+  V2.lines.push(...lines); if (V2.lines.length > 60) V2.lines.splice(0, V2.lines.length - 60);
+  V2.epoch = {gga: parseGGA(gga), rmc: parseRMC(rmc), okAll: lines.every(nmeaVerify), dop, used: used.length, nG: gps.length, nC: bds.length, inView: st.filter(o => o.vis).length, fix};
+  v2RenderNmea();
+}
+function v2RenderNmea() {
+  const pre = $('#nmea'); if (!pre) return;
+  pre.innerHTML = V2.lines.map(l => {
+    if (l[0] === '#') return `<span class="ep">${l}</span>`;
+    const m = /^\$(..)(...)(,.*)\*(..)$/.exec(l); if (!m) return l;
+    return `<span class="tk">$${m[1]}</span><span class="tb">${m[2]}</span>${m[3]}<span class="sep">*</span><span class="cs">${m[4]}</span>`;
+  }).join('\n');
+  pre.scrollTop = pre.scrollHeight;
+}
+function v2Draw() {
+  const {ctx, w, h} = fit(cvMain), st = skyStates(), fs = clamp(w / 70, 11, 14);
+  const R = Math.max(40, Math.min(w * 0.6, h) / 2 - 26), cx = R + 34, cy = h / 2 + 4;
+  const rr = el => R * (90 - el) / 90, PX = (az, el) => cx + rr(el) * Math.sin(az * D2R), PY = (az, el) => cy - rr(el) * Math.cos(az * D2R);
+  // 截止角外区域
+  ctx.fillStyle = 'rgba(210,153,34,.08)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.arc(cx, cy, rr(P.v2mask), 0, 2 * Math.PI, true); ctx.fill();
+  // 建筑物遮挡扇区
+  if (V2.block) {
+    const a0 = (60 - 90) * D2R, a1 = (160 - 90) * D2R;
+    ctx.fillStyle = 'rgba(255,123,114,.18)'; ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.arc(cx, cy, rr(55), a1, a0, true); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = COL.c2; ctx.lineWidth = 1; ctx.stroke();
+    txt(ctx, '建筑物遮挡', PX(110, 30), PY(110, 30), COL.c2, fs, 'center');
+  }
+  // 环与刻度
+  ctx.lineWidth = 1;
+  [0, 30, 60].forEach(el => { ctx.strokeStyle = el === 0 ? '#3b4a5c' : COL.grid; ctx.beginPath(); ctx.arc(cx, cy, rr(el), 0, 2 * Math.PI); ctx.stroke(); txt(ctx, el + '°', cx + 3, cy - rr(el) + 8, COL.muted, 10); });
+  ctx.strokeStyle = COL.c4; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(cx, cy, rr(P.v2mask), 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  txt(ctx, `截止角 ${P.v2mask}°`, cx + rr(P.v2mask) * 0.72 + 4, cy + rr(P.v2mask) * 0.72 + 4, COL.c4, 10);
+  for (let a = 0; a < 360; a += 30) { ctx.strokeStyle = COL.grid; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(PX(a, 0), PY(a, 0)); ctx.stroke(); }
+  [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([s, a]) => txt(ctx, s, cx + (R + 14) * Math.sin(a * D2R), cy - (R + 14) * Math.cos(a * D2R), a === 0 ? COL.c2 : COL.text, fs + 2, 'center'));
+  [30, 60, 120, 150, 210, 240, 300, 330].forEach(a => txt(ctx, a + '°', cx + (R + 13) * Math.sin(a * D2R), cy - (R + 13) * Math.cos(a * D2R), COL.muted, 10, 'center'));
+  txt(ctx, '天顶 90°', cx, cy + 12, COL.muted, 10, 'center');
+  // 卫星
+  st.forEach(o => {
+    if (!o.vis) return; const col = o.s.sys === 'G' ? COL.c1 : COL.c4;
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.3; ctx.lineWidth = 1.5; ctx.beginPath();
+    o.s.trail.forEach((p, i) => { const x = PX(p[0], p[1]), y = PY(p[0], p[1]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.stroke(); ctx.globalAlpha = 1;
+    const x = PX(o.az, o.el), y = PY(o.az, o.el), r = 12;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+    if (o.used) { ctx.fillStyle = col; ctx.fill(); }
+    else if (o.tracked) { ctx.fillStyle = '#0f1419'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); }
+    else { ctx.fillStyle = '#0f1419'; ctx.fill(); ctx.strokeStyle = '#4a5a6c'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
+    txt(ctx, (o.s.sys === 'G' ? 'G' : 'C') + String(o.s.prn).padStart(2, '0'), x, y + 0.5, o.used ? '#0f1419' : (o.tracked ? col : '#6b7b8c'), 10, 'center', 'middle', MONO);
+    if (o.s.type === 'GEO') txt(ctx, 'GEO', x, y + r + 7, COL.muted, 9, 'center');
+  });
+  // 图例与状态
+  const ep = V2.epoch, bx = Math.min(cx + R + 40, w - 230), lx = Math.max(bx, w - 260); let ly = 16;
+  const line = (s, c, size) => { txt(ctx, s, lx, ly, c || COL.text, size || fs - 1); ly += (size || fs) + 6; };
+  ctx.fillStyle = COL.c1; ctx.beginPath(); ctx.arc(lx + 6, ly, 6, 0, 7); ctx.fill(); txt(ctx, 'GPS（G）', lx + 16, ly, COL.text, fs - 1); ly += 18;
+  ctx.fillStyle = COL.c4; ctx.beginPath(); ctx.arc(lx + 6, ly, 6, 0, 7); ctx.fill(); txt(ctx, '北斗 BDS（C）', lx + 16, ly, COL.text, fs - 1); ly += 18;
+  line('实心 = 参与解算；空心 = 跟踪未用', COL.muted); line('虚线灰 = 未跟踪/被遮挡', COL.muted); line('北斗 GEO 卫星在天上几乎不动', COL.muted);
+  ly += 6;
+  const coldTxt = V2.coldAt !== null ? (V2.ttff !== null ? `首次定位 TTFF = ${V2.ttff.toFixed(0)} s` : `启动后 ${(V2.t - V2.coldAt).toFixed(0)} s，尚未定位`) : '';
+  const nTrack = st.filter(o => o.tracked).length;
+  if (ep && ep.fix) line(`状态：3D 定位 ✓`, COL.c3, fs + 1); else if (nTrack === 0) line('状态：搜星中…', COL.c2, fs + 1); else line('状态：跟踪中，等待星历', COL.c4, fs + 1);
+  if (coldTxt) line(coldTxt, COL.c4);
+  line(`在视 ${st.filter(o => o.vis).length} 颗，跟踪 ${nTrack} 颗`);
+  if (ep) { line(`参与解算 ${ep.used} 颗（GPS ${ep.nG} + 北斗 ${ep.nC}）`); if (ep.dop) line(`PDOP ${ep.dop.pdop.toFixed(2)}  HDOP ${ep.dop.hdop.toFixed(2)}  VDOP ${ep.dop.vdop.toFixed(2)}`, COL.text, fs - 1); }
+  line('3D 定位需 ≥4 颗（x,y,z,δt）', COL.muted);
+  line(`仿真参考点 ${REF.lat.toFixed(4)}°N ${REF.lon.toFixed(4)}°E（虚构）`, COL.muted);
+}
+function v2Charts() {
+  const st = skyStates().filter(o => o.vis).sort((a, b) => (a.s.sys > b.s.sys ? -1 : a.s.sys < b.s.sys ? 1 : a.s.prn - b.s.prn));
+  { const {ctx, w, h} = fit($('#cvSnr'));
+    const F = plotFrame(ctx, w, h, [0, Math.max(1, st.length)], [0, 50], {yt: [0, 10, 20, 30, 40, 50], xt: [], yl: 'dB-Hz', B: 20, L: 30});
+    const bw = F.pw / Math.max(1, st.length);
+    st.forEach((o, i) => {
+      const col = o.s.sys === 'G' ? COL.c1 : COL.c4, x = F.X(i) + bw * 0.15, ww = bw * 0.7;
+      if (o.s.snr != null && o.tracked) { const y = F.Y(o.s.snr); if (o.used) { ctx.fillStyle = col; ctx.fillRect(x, y, ww, F.Y(0) - y); } else { ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, ww, F.Y(0) - y); } txt(ctx, String(o.s.snr), x + ww / 2, y - 6, COL.muted, 9, 'center', 'middle', MONO); }
+      else txt(ctx, '—', x + ww / 2, F.Y(5), '#6b7b8c', 10, 'center');
+      txt(ctx, o.s.sys + String(o.s.prn).padStart(2, '0'), x + ww / 2, F.Y(0) + 3, o.tracked ? col : '#6b7b8c', 9, 'center', 'top', MONO);
+    });
+  }
+  const ep = V2.epoch; if (!ep) return;
+  const g = ep.gga, r = ep.rmc, QN = {0: '0 无效', 1: '1 单点', 2: '2 差分', 4: '4 RTK 固定', 5: '5 RTK 浮点'};
+  ro('p_utc', g.time ? `${g.time.slice(0, 2)}:${g.time.slice(2, 4)}:${g.time.slice(4, 6)}  ${r.date ? r.date.slice(0, 2) + '/' + r.date.slice(2, 4) + '/20' + r.date.slice(4, 6) : ''}` : '—');
+  ro('p_lat', g.lat != null ? `${g.lat.toFixed(6)}° N` : '—（无定位）');
+  ro('p_lon', g.lon != null ? `${g.lon.toFixed(6)}° E` : '—（无定位）');
+  ro('p_q', QN[g.q] || String(g.q)); ro('p_ns', `${g.nsat} 颗`); ro('p_hdop', isFinite(g.hdop) ? g.hdop.toFixed(2) : '—');
+  ro('p_alt', g.alt != null ? `${g.alt.toFixed(1)} m` : '—');
+  ro('p_st', r.status === 'A' ? 'A 有效' : 'V 无效'); ro('p_sog', r.sogKn != null ? `${r.sogKn.toFixed(3)} kn = ${(r.sogKn * 1.852).toFixed(2)} km/h` : '—');
+  ro('p_cog', r.cog != null ? `${r.cog.toFixed(1)}°（自真北顺时针）${r.sogKn < 0.5 ? ' ←低速乱跳' : ''}` : '—');
+  ro('p_cs', ep.okAll ? '全部通过 ✓（XOR）' : '有错误 ✗');
+  ro('p_baud', `  本秒 ${V2.bytes} 字节 / 960 字节·s⁻¹（${(V2.bytes / 9.6).toFixed(0)}%）`);
+}
+
+/* ====================================================================
+ * 视图 3：罗盘航向（倾斜补偿）
+ * ==================================================================== */
+const V3 = {t: 0, rock: false, hist: [], tHist: 0, out: null};
+const HARD_IRON = [12, -9, 7]; // µT，机体系固定偏移
+function v3Reset() { resetParams('v3'); V3.t = 0; V3.rock = false; V3.hist = []; v3BtnState(); }
+function v3BtnState() { const b = $('#b3rock'); if (b) b.classList.toggle('on', V3.rock); }
+function v3Compute(noise) {
+  const ps = P.v3yaw * D2R, th = P.v3pitch * D2R, ph = P.v3roll * D2R, C = Cnb(ph, th, ps);
+  const mn = earthFieldNED(50, P.v3incl, P.v3decl);
+  let mb = mv(C, mn);
+  if (P.v3hard) mb = mb.map((v, i) => v + HARD_IRON[i]);
+  if (noise) mb = mb.map(v => v + P.v3noise * gauss());
+  const gb = mv(C, [0, 0, 9.80665]), f = gb.map(v => -v + (noise ? 0.02 * gauss() : 0)); // 加速度计比力
+  const att = attFromAccel(f), raw = headingRaw(mb), tc = tiltComp(mb, att.ph, att.th);
+  const magTrue = wrap360(P.v3yaw - P.v3decl);
+  return {C, mn, mb, att, raw, comp: tc.hdg, Xh: tc.Xh, Yh: tc.Yh, magTrue, eRaw: wrap180(raw - magTrue), eComp: wrap180(tc.hdg - magTrue)};
+}
+function v3Step(dt) {
+  V3.t += dt;
+  if (V3.rock) { setP('v3pitch', +(15 * Math.sin(2 * Math.PI * V3.t / 4.2)).toFixed(1)); setP('v3roll', +(22 * Math.sin(2 * Math.PI * V3.t / 6.5)).toFixed(1)); }
+  V3.out = v3Compute(true);
+  V3.tHist += dt; if (V3.tHist >= 0.05) { V3.tHist = 0; V3.hist.push([V3.t, V3.out.eRaw, V3.out.eComp]); while (V3.hist.length && V3.hist[0][0] < V3.t - 20) V3.hist.shift(); }
+}
+function v3Draw() {
+  const {ctx, w, h} = fit(cvMain), o = V3.out || v3Compute(false), fs = clamp(w / 70, 11, 14);
+  const ref = P.v3ref === 'true' ? '真北' : '磁北', addD = P.v3ref === 'true' ? P.v3decl : 0;
+  // ---- 左：表盘 ----
+  const half = w * 0.46, R = Math.max(40, Math.min(half - 20, h - 104) / 2 - 8), cx = half / 2 + 6, cy = R + 30;
+  ctx.fillStyle = '#121920'; ctx.beginPath(); ctx.arc(cx, cy, R + 10, 0, 2 * Math.PI); ctx.fill();
+  ctx.strokeStyle = COL.border; ctx.lineWidth = 2; ctx.stroke();
+  for (let a = 0; a < 360; a += 5) {
+    const big = a % 30 === 0, r0 = R - (big ? 14 : a % 10 === 0 ? 9 : 5), s = Math.sin(a * D2R), c = Math.cos(a * D2R);
+    ctx.strokeStyle = big ? COL.text : COL.muted; ctx.lineWidth = big ? 2 : 1; ctx.beginPath(); ctx.moveTo(cx + r0 * s, cy - r0 * c); ctx.lineTo(cx + R * s, cy - R * c); ctx.stroke();
+    if (big) { const lab = {0: 'N', 90: 'E', 180: 'S', 270: 'W'}[a] || String(a); txt(ctx, lab, cx + (R - 28) * s, cy - (R - 28) * c, a === 0 ? COL.c2 : (a % 90 === 0 ? COL.text : COL.muted), a % 90 === 0 ? fs + 3 : fs - 1, 'center'); }
+  }
+  txt(ctx, `表盘 0° = ${ref}`, cx, cy - R - 20, COL.c4, fs, 'center');
+  const needle = (deg, col, len, wdt, dash) => { const a = deg * D2R; arrow(ctx, cx, cy, cx + len * Math.sin(a), cy - len * Math.cos(a), col, wdt, 14, dash); };
+  const tShow = wrap360(o.magTrue + addD), rShow = wrap360(o.raw + addD), cShow = wrap360(o.comp + addD);
+  needle(tShow, COL.text, R * 0.92, 2, [6, 5]);
+  needle(rShow, COL.c2, R * 0.78, 4);
+  needle(cShow, COL.c1, R * 0.86, 4);
+  ctx.fillStyle = COL.text; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill();
+  // 误差弧
+  const e = o.eRaw; ctx.strokeStyle = 'rgba(255,123,114,.5)'; ctx.lineWidth = 8; ctx.beginPath();
+  const a0 = (tShow - 90) * D2R; ctx.arc(cx, cy, R * 0.45, e >= 0 ? a0 : a0 + e * D2R, e >= 0 ? a0 + e * D2R : a0); ctx.stroke();
+  let ly = cy + R + 22;
+  txt(ctx, `- - 真值 ${tShow.toFixed(1)}°`, cx - R, ly, COL.text, fs, 'left'); ly += fs + 5;
+  txt(ctx, `红 未补偿 ${rShow.toFixed(1)}°（误差 ${o.eRaw >= 0 ? '+' : ''}${o.eRaw.toFixed(1)}°）`, cx - R, ly, COL.c2, fs, 'left'); ly += fs + 5;
+  txt(ctx, `蓝 倾斜补偿 ${cShow.toFixed(1)}°（误差 ${o.eComp >= 0 ? '+' : ''}${o.eComp.toFixed(1)}°）`, cx - R, ly, COL.c1, fs, 'left');
+  // ---- 右：3D 姿态与磁场矢量 ----
+  const x0 = half, W3 = w - half, c3x = x0 + W3 * 0.40, c3y = h * 0.55, S = Math.min(W3 * 0.9, h) * 0.22;
+  const az = 32 * D2R, elv = 24 * D2R;
+  const pj = p => { const E = p[1], N = p[0], U = -p[2]; const sx = E * Math.cos(az) - N * Math.sin(az), dep = E * Math.sin(az) + N * Math.cos(az), up = U * Math.cos(elv) + dep * Math.sin(elv); return [c3x + sx * S, c3y - up * S]; };
+  const line3 = (a, b, col, wd, dash) => { const p = pj(a), q = pj(b); ctx.strokeStyle = col; ctx.lineWidth = wd || 1; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.setLineDash([]); };
+  const arr3 = (a, b, col, wd, dash, lab) => { const p = pj(a), q = pj(b); arrow(ctx, p[0], p[1], q[0], q[1], col, wd, 10, dash); if (lab) txt(ctx, lab, q[0] + 5, q[1] - 6, col, fs - 1); };
+  // 水平面罗盘圈
+  ctx.strokeStyle = '#2f3d4d'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i <= 72; i++) { const a = i * 5 * D2R, p = pj([1.9 * Math.cos(a), 1.9 * Math.sin(a), 0]); if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); } ctx.stroke();
+  [['N', [2.2, 0, 0]], ['E', [0, 2.2, 0]], ['S', [-2.2, 0, 0]], ['W', [0, -2.2, 0]]].forEach(([s, p]) => { const q = pj(p); txt(ctx, s, q[0], q[1], s === 'N' ? COL.c2 : COL.muted, fs, 'center'); });
+  line3([-1.9, 0, 0], [1.9, 0, 0], '#26323f'); line3([0, -1.9, 0], [0, 1.9, 0], '#26323f');
+  txt(ctx, '水平面（真北参考）', pj([-1.9, -1.9, 0])[0], pj([-1.6, -1.9, 0])[1] + 18, COL.muted, fs - 2, 'center');
+  // 机体板
+  const Cbn = mT(o.C), b2n = v => mv(Cbn, v);
+  const corners = [[1.1, 0.7, 0], [1.1, -0.7, 0], [-1.1, -0.7, 0], [-1.1, 0.7, 0]].map(b2n).map(pj);
+  ctx.fillStyle = 'rgba(78,161,255,.13)'; ctx.strokeStyle = 'rgba(78,161,255,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); corners.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.stroke();
+  arr3([0, 0, 0], b2n([1.5, 0, 0]), COL.axX, 2.5, null, 'x前');
+  arr3([0, 0, 0], b2n([0, 1.1, 0]), COL.axY, 2.5, null, 'y右');
+  arr3([0, 0, 0], b2n([0, 0, 0.9]), COL.axZ, 2.5, null, 'z下');
+  // 地磁矢量（NED）
+  const mn = o.mn, Bn = Math.hypot(...mn), k = 1.7 / Bn;
+  const Bv = mn.map(v => v * k), Bh = [Bv[0], Bv[1], 0];
+  arr3([0, 0, 0], Bv, COL.c5, 3, null, `B 地磁 ${Bn.toFixed(0)} µT`);
+  arr3([0, 0, 0], Bh, COL.c3, 2, [5, 4], 'B水平（磁北）');
+  line3(Bh, Bv, COL.c5, 1, [2, 3]);
+  // 未补偿法实际使用的：B 在“倾斜板面”上的投影
+  const mbu = mv(o.C, Bv), projN = b2n([mbu[0], mbu[1], 0]);
+  arr3([0, 0, 0], projN, COL.c2, 2, [5, 4], '板面投影（未补偿用它）');
+  txt(ctx, '3D 视图：倾斜后，竖直分量“漏”进板面 x/y 轴', c3x, h - 32, COL.muted, fs - 1, 'center');
+  txt(ctx, `I = ${P.v3incl}°：B垂直/B水平 = tan I = ${Math.tan(P.v3incl * D2R).toFixed(2)}`, c3x, h - 14, COL.c5, fs - 1, 'center');
+}
+function v3Charts() {
+  const o = V3.out || v3Compute(false);
+  { const {ctx, w, h} = fit($('#cvTilt'));
+    const pc = [], rc = []; let mx = 10;
+    for (let t = -60; t <= 60; t += 2) { const a = rawErrorAt(P.v3yaw, t, 0, P.v3incl, P.v3decl), b = rawErrorAt(P.v3yaw, 0, t, P.v3incl, P.v3decl); pc.push([t, a]); rc.push([t, b]); mx = Math.max(mx, Math.abs(a), Math.abs(b)); }
+    mx = Math.min(180, Math.ceil(mx / 10) * 10);
+    const F = plotFrame(ctx, w, h, [-60, 60], [-mx, mx], {xl: '倾角（°）', yl: '误差（°）', xt: [-60, -40, -20, 0, 20, 40, 60]});
+    [[pc, COL.c2], [rc, COL.c4]].forEach(([arr, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); arr.forEach((p, i) => i ? ctx.lineTo(F.X(p[0]), F.Y(p[1])) : ctx.moveTo(F.X(p[0]), F.Y(p[1]))); ctx.stroke(); });
+    ctx.fillStyle = COL.c2; ctx.beginPath(); ctx.arc(F.X(P.v3pitch), F.Y(rawErrorAt(P.v3yaw, P.v3pitch, 0, P.v3incl, P.v3decl)), 4, 0, 7); ctx.fill();
+    ctx.fillStyle = COL.c4; ctx.beginPath(); ctx.arc(F.X(P.v3roll), F.Y(rawErrorAt(P.v3yaw, 0, P.v3roll, P.v3incl, P.v3decl)), 4, 0, 7); ctx.fill();
+    ctx.strokeStyle = COL.text; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(F.L, F.Y(clamp(o.eRaw, -mx, mx))); ctx.lineTo(F.L + F.pw, F.Y(clamp(o.eRaw, -mx, mx))); ctx.stroke(); ctx.setLineDash([]);
+    txt(ctx, `当前误差 ${o.eRaw.toFixed(1)}°`, F.L + 4, F.Y(clamp(o.eRaw, -mx, mx)) - 8, COL.text, 10);
+    txt(ctx, `小角度：Δψ ≈ tanI·(θ·sinψ − φ·cosψ)`, F.L + F.pw - 4, F.T + F.ph - 8, COL.muted, 10, 'right');
+  }
+  { const {ctx, w, h} = fit($('#cvTilt2'));
+    let mx = 5; V3.hist.forEach(p => { mx = Math.max(mx, Math.abs(p[1]), Math.abs(p[2])); }); mx = Math.min(180, Math.ceil(mx / 5) * 5);
+    const t1 = V3.t, F = plotFrame(ctx, w, h, [t1 - 20, t1], [-mx, mx], {xl: '时间 (s)', yl: '误差（°）', xfmt: v => (v - t1).toFixed(0), B: 22});
+    [[1, COL.c2], [2, COL.c1]].forEach(([k, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.beginPath(); V3.hist.forEach((p, i) => i ? ctx.lineTo(F.X(p[0]), F.Y(p[k])) : ctx.moveTo(F.X(p[0]), F.Y(p[k]))); ctx.stroke(); });
+  }
+  const addD = P.v3ref === 'true' ? P.v3decl : 0, refs = P.v3ref === 'true' ? '真' : '磁';
+  ro('k3_raw', wrap360(o.raw + addD).toFixed(1) + '°'); ro('k3_comp', wrap360(o.comp + addD).toFixed(1) + '°'); ro('k3_true', wrap360(o.magTrue + addD).toFixed(1) + '° ' + refs);
+  ro('r3_m', o.mb.map(v => v.toFixed(1)).join(' / ') + ' µT');
+  ro('r3_B', `${Math.hypot(...o.mb).toFixed(1)} µT = ${(Math.hypot(...o.mb) / 100).toFixed(3)} G`);
+  ro('r3_ph', (o.att.ph * R2D).toFixed(1) + '°'); ro('r3_th', (o.att.th * R2D).toFixed(1) + '°');
+  ro('r3_h', `${o.Xh.toFixed(1)} / ${o.Yh.toFixed(1)} µT`);
+  ro('r3_hv', `${(50 * Math.cos(P.v3incl * D2R)).toFixed(1)} / ${(50 * Math.sin(P.v3incl * D2R)).toFixed(1)} µT`);
+  ro('r3_eraw', (o.eRaw >= 0 ? '+' : '') + o.eRaw.toFixed(1) + '°'); ro('r3_ecomp', (o.eComp >= 0 ? '+' : '') + o.eComp.toFixed(1) + '°' + (P.v3hard ? '（硬铁未校准!）' : ''));
+}
+
+/* ====================================================================
+ * 视图 4：GPS + 罗盘协作
+ * ==================================================================== */
+const BH4 = 50 * Math.cos(50 * D2R); // 地磁水平分量 ≈ 32 µT（I=50°）
+const V4 = {t: 0, e: 0, n: 0, psi: 0, steel: {e: 7, n: 55}, track: [], fixes: [], prevFix: null, nextFix: 0, cog: NaN, sog: 0, mag: 0, nextMag: 0, magHist: [], cogHist: [], errHist: [], dHist: [], camE: 0, camN: 0, bw: 0, bs: 0, scn: 'line', tTrack: 0};
+function v4Reset() { resetParams('v4'); v4Scenario('line', true); }
+function v4Scenario(name, keepParams) {
+  if (!keepParams) ['v4speed', 'v4psi', 'v4yr', 'v4cur', 'v4I', 'v4r', 'v4steel'].forEach(k => setP(k, DEF[k]));
+  const S = {still: {v4speed: 0}, line: {v4speed: 5}, crab: {v4speed: 5, v4cur: 2}, spin: {v4speed: 0, v4yr: 30}, mag: {v4speed: 4, v4I: 8, v4r: 10, v4steel: true}}[name];
+  for (const k in S) setP(k, S[k]);
+  Object.assign(V4, {scn: name, t: 0, e: 0, n: 0, psi: 0, track: [], fixes: [], prevFix: null, nextFix: 0, cog: NaN, sog: 0, nextMag: 0, magHist: [], cogHist: [], errHist: [], dHist: [], camE: 0, camN: 0});
+  setP('v4psi', 0);
+  document.querySelectorAll('[data-scn]').forEach(b => b.classList.toggle('on', b.dataset.scn === name));
+}
+function v4Vel() { const p = V4.psi * D2R; return {vE: P.v4speed * Math.sin(p) + P.v4cur, vN: P.v4speed * Math.cos(p)}; } // 水流/风：向东
+function v4Field() { // 机体水平面磁场 [x前, y右] µT
+  const p = V4.psi * D2R, cp = Math.cos(p), sp = Math.sin(p);
+  let N = BH4, E = 0; V4.bs = 0;
+  if (P.v4steel) { // 钢结构：感应磁化 → 二维偶极子近似（简化模型），m̂ 指向北
+    const dE = V4.e - V4.steel.e, dN = V4.n - V4.steel.n, d = Math.max(2.5, Math.hypot(dE, dN)), rN = dN / d, rE = dE / d, K = 4000;
+    const bN = K / d ** 3 * (3 * rN * rN - 1), bE = K / d ** 3 * (3 * rN * rE); N += bN; E += bE; V4.bs = Math.hypot(bN, bE);
+  }
+  const bx = N * cp + E * sp, by = -N * sp + E * cp;
+  V4.bw = 0.2 * P.v4I / (P.v4r / 100); // B = μ0·I/(2πr)，µT（I:A, r:m）
+  return [bx, by + V4.bw];
+}
+function v4Step(dt) {
+  V4.t += dt;
+  if (P.v4yr) { V4.psi = wrap360(V4.psi + P.v4yr * dt); setP('v4psi', Math.round(V4.psi) % 360); } else V4.psi = P.v4psi;
+  const {vE, vN} = v4Vel(); V4.e += vE * dt; V4.n += vN * dt;
+  V4.camE += (V4.e - V4.camE) * Math.min(1, dt * 4); V4.camN += (V4.n - V4.camN) * Math.min(1, dt * 4);
+  V4.tTrack += dt; if (V4.tTrack > 0.2) { V4.tTrack = 0; V4.track.push([V4.e, V4.n]); if (V4.track.length > 400) V4.track.shift(); }
+  // 罗盘 10 Hz（QMC5883L 可设 10/50/100/200 Hz）
+  if (V4.t >= V4.nextMag) {
+    V4.nextMag = V4.t + 0.1; const m = v4Field(); V4.mag = wrap360(Math.atan2(-m[1], m[0]) * R2D + 0.5 * gauss());
+    V4.magHist.push([V4.t, wrap180(V4.mag - V4.psi)]); while (V4.magHist.length && V4.magHist[0][0] < V4.t - 30) V4.magHist.shift();
+  }
+  // GNSS 定位历元
+  const rate = +P.v4rate;
+  if (V4.t >= V4.nextFix) {
+    V4.nextFix = V4.t + 1 / rate;
+    const fix = {e: V4.e + P.v4sp * gauss(), n: V4.n + P.v4sp * gauss(), t: V4.t};
+    V4.fixes.push(fix); if (V4.fixes.length > 40) V4.fixes.shift();
+    if (P.v4src === 'pos') { if (V4.prevFix) { const dE = fix.e - V4.prevFix.e, dN = fix.n - V4.prevFix.n, Dt = fix.t - V4.prevFix.t; V4.cog = wrap360(Math.atan2(dE, dN) * R2D); V4.sog = Math.hypot(dE, dN) / Dt; } }
+    else { const ve = vE + 0.05 * gauss(), vn = vN + 0.05 * gauss(); V4.cog = wrap360(Math.atan2(ve, vn) * R2D); V4.sog = Math.hypot(ve, vn); }
+    V4.prevFix = fix;
+    if (isFinite(V4.cog)) {
+      V4.dHist.push([V4.t, wrap180(V4.cog - V4.mag), V4.sog]); while (V4.dHist.length && V4.dHist[0][0] < V4.t - 5) V4.dHist.shift();
+      V4.cogHist.push([V4.t, wrap180(V4.cog - V4.psi)]); while (V4.cogHist.length && V4.cogHist[0][0] < V4.t - 30) V4.cogHist.shift();
+      const vt = Math.hypot(vE, vN); if (vt > 0.01) { V4.errHist.push(wrap180(V4.cog - Math.atan2(vE, vN) * R2D)); if (V4.errHist.length > 20) V4.errHist.shift(); } else V4.errHist = [];
+    }
+  }
+}
+function v4SigmaV() { return P.v4src === 'pos' ? Math.SQRT2 * P.v4sp * (+P.v4rate) : 0.05; }
+function v4Draw() {
+  const {ctx, w, h} = fit(cvMain), fs = clamp(w / 70, 11, 14);
+  const sc = Math.min(w, h) / 62, cx = w / 2, cy = h / 2 + 10;
+  const X = e => cx + (e - V4.camE) * sc, Y = n => cy - (n - V4.camN) * sc;
+  // 网格 10 m
+  ctx.lineWidth = 1; ctx.strokeStyle = COL.grid;
+  const e0 = Math.floor((V4.camE - w / 2 / sc) / 10) * 10, n0 = Math.floor((V4.camN - h / 2 / sc) / 10) * 10;
+  for (let e = e0; e < V4.camE + w / 2 / sc + 10; e += 10) { ctx.beginPath(); ctx.moveTo(X(e), 0); ctx.lineTo(X(e), h); ctx.stroke(); }
+  for (let n = n0; n < V4.camN + h / 2 / sc + 10; n += 10) { ctx.beginPath(); ctx.moveTo(0, Y(n)); ctx.lineTo(w, Y(n)); ctx.stroke(); }
+  // 水流/风 示意
+  if (P.v4cur > 0) {
+    const off = (V4.t * P.v4cur) % 12;
+    ctx.globalAlpha = 0.35;
+    for (let e = e0 - 12; e < V4.camE + w / 2 / sc + 12; e += 12) for (let n = n0; n < V4.camN + h / 2 / sc + 10; n += 8) { const x = X(e + off + ((n / 8) % 2) * 6), y = Y(n + 4); arrow(ctx, x, y, x + 14, y, COL.axZ, 1.2, 5); }
+    ctx.globalAlpha = 1;
+    txt(ctx, `水流 / 侧风 → 东 ${P.v4cur.toFixed(1)} m/s`, 12, h - 14, COL.axZ, fs - 1);
+  }
+  // 钢结构
+  if (P.v4steel) {
+    const sx = X(V4.steel.e), sy = Y(V4.steel.n);
+    ctx.fillStyle = 'rgba(139,152,165,.25)'; ctx.strokeStyle = COL.muted; ctx.lineWidth = 2; ctx.fillRect(sx - 2.5 * sc, sy - 2.5 * sc, 5 * sc, 5 * sc); ctx.strokeRect(sx - 2.5 * sc, sy - 2.5 * sc, 5 * sc, 5 * sc);
+    ctx.save(); ctx.beginPath(); ctx.rect(sx - 2.5 * sc, sy - 2.5 * sc, 5 * sc, 5 * sc); ctx.clip(); ctx.lineWidth = 1; for (let i = -10; i < 10; i++) { ctx.beginPath(); ctx.moveTo(sx + i * 6, sy - 3 * sc); ctx.lineTo(sx + i * 6 + 6 * sc, sy + 3 * sc); ctx.stroke(); } ctx.restore();
+    const r5 = Math.cbrt(4000 * 2 / 5); ctx.strokeStyle = 'rgba(255,123,114,.45)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(sx, sy, r5 * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    txt(ctx, '钢结构（桥墩/集装箱）', sx + 2.8 * sc + 4, sy - 2.5 * sc, COL.muted, fs - 1, 'left', 'top');
+    txt(ctx, '虚线内干扰 ≳5 µT', sx + 2.8 * sc + 4, sy - 2.5 * sc + fs + 4, COL.c2, fs - 2, 'left', 'top');
+  }
+  // 真实轨迹与 GNSS 点
+  ctx.strokeStyle = 'rgba(230,237,243,.25)'; ctx.lineWidth = 1.5; ctx.beginPath(); V4.track.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke();
+  V4.fixes.forEach((f, i) => { ctx.fillStyle = COL.c4; ctx.globalAlpha = 0.25 + 0.75 * i / V4.fixes.length; ctx.beginPath(); ctx.arc(X(f.e), Y(f.n), 3, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
+  // 载体（船）
+  const vx = X(V4.e), vy = Y(V4.n), L = sc * 4.5;
+  ctx.save(); ctx.translate(vx, vy); ctx.rotate(V4.psi * D2R);
+  ctx.fillStyle = '#26384a'; ctx.strokeStyle = COL.text; ctx.lineWidth = 1.5; ctx.beginPath();
+  ctx.moveTo(0, -L); ctx.quadraticCurveTo(L * 0.45, -L * 0.3, L * 0.38, L * 0.8); ctx.lineTo(-L * 0.38, L * 0.8); ctx.quadraticCurveTo(-L * 0.45, -L * 0.3, 0, -L); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = COL.c2; ctx.fillRect(-L * 0.18, L * 0.55, L * 0.36, L * 0.18); // 电机
+  ctx.restore();
+  ctx.fillStyle = COL.c5; ctx.beginPath(); ctx.arc(vx, vy, 4, 0, 7); ctx.fill();
+  // 速度合成
+  const p = V4.psi * D2R, {vE, vN} = v4Vel(), vs = sc * 1.6;
+  if (P.v4speed > 0.05 && P.v4cur > 0.05) {
+    arrow(ctx, vx, vy, vx + P.v4speed * Math.sin(p) * vs, vy - P.v4speed * Math.cos(p) * vs, COL.muted, 1.2, 7);
+    arrow(ctx, vx + P.v4speed * Math.sin(p) * vs, vy - P.v4speed * Math.cos(p) * vs, vx + vE * vs, vy - vN * vs, COL.axZ, 1.2, 7);
+  }
+  // 三个方向箭头
+  const AL = Math.min(w, h) * 0.36, dir = (deg, col, wdt, dash, lab, k) => { const a = deg * D2R, x1 = vx + AL * k * Math.sin(a), y1 = vy - AL * k * Math.cos(a); arrow(ctx, vx, vy, x1, y1, col, wdt, 13, dash); txt(ctx, lab, x1 + 6 * Math.sin(a), y1 - 10 * Math.cos(a) - 4, col, fs, Math.sin(a) < -0.3 ? 'right' : 'left', 'middle'); };
+  dir(V4.psi, COL.text, 2, [7, 5], `真实朝向 ${Math.round(V4.psi) % 360}°`, 1.0);
+  dir(V4.mag, COL.c1, 3.5, null, `罗盘 ${Math.round(V4.mag) % 360}°`, 0.82);
+  if (isFinite(V4.cog)) dir(V4.cog, COL.c3, 3.5, V4.sog < 1 ? [3, 4] : null, V4.sog < 1 ? `COG ${Math.round(V4.cog) % 360}°（低速：噪声）` : `GPS COG ${Math.round(V4.cog) % 360}°`, 0.66);
+  // 北向
+  arrow(ctx, w - 30, 52, w - 30, 18, COL.c2, 2, 9); txt(ctx, 'N', w - 30, 62, COL.c2, fs + 1, 'center');
+  txt(ctx, '网格 10 m', w - 12, h - 14, COL.muted, fs - 2, 'right');
+  txt(ctx, '黄点：GNSS 定位点（含噪声）  白线：真实轨迹', w - 12, h - 30, COL.c4, fs - 2, 'right');
+}
+function v4Charts() {
+  const {vE, vN} = v4Vel(), vt = Math.hypot(vE, vN), crs = wrap360(Math.atan2(vE, vN) * R2D);
+  { const {ctx, w, h} = fit($('#cvHd')), t1 = V4.t;
+    const F = plotFrame(ctx, w, h, [t1 - 30, t1], [-90, 90], {yt: [-90, -45, 0, 45, 90], xfmt: v => (v - t1).toFixed(0), xl: '时间 (s)', B: 22});
+    ctx.strokeStyle = COL.c1; ctx.lineWidth = 1.6; ctx.beginPath(); V4.magHist.forEach((q, i) => { const y = F.Y(clamp(q[1], -90, 90)); i ? ctx.lineTo(F.X(q[0]), y) : ctx.moveTo(F.X(q[0]), y); }); ctx.stroke();
+    ctx.fillStyle = COL.c3; V4.cogHist.forEach(q => { ctx.beginPath(); ctx.arc(F.X(q[0]), F.Y(clamp(q[1], -90, 90)), 2.5, 0, 7); ctx.fill(); });
+  }
+  { const {ctx, w, h} = fit($('#cvCog'));
+    const F = plotFrame(ctx, w, h, [0, 15], [0, 90], {yt: [0, 15, 30, 45, 60, 75, 90], xl: '对地速度 v (m/s)', yl: 'σ_COG（°）', B: 22});
+    const curves = [['pos', Math.SQRT2 * P.v4sp * (+P.v4rate), '位置差分'], ['dop', 0.05, '多普勒']];
+    curves.forEach(([k, sv, lab]) => {
+      const act = (k === 'pos') === (P.v4src === 'pos');
+      ctx.strokeStyle = k === 'pos' ? COL.c4 : COL.c5; ctx.lineWidth = act ? 2.5 : 1.2; ctx.setLineDash(act ? [] : [5, 4]); ctx.beginPath();
+      for (let v = 0; v <= 15.001; v += 0.1) { const y = Math.atan2(sv, v) * R2D; v === 0 ? ctx.moveTo(F.X(v), F.Y(y)) : ctx.lineTo(F.X(v), F.Y(Math.min(90, y))); } ctx.stroke(); ctx.setLineDash([]);
+      const v8 = 9 + (k === 'pos' ? 0 : 3); txt(ctx, lab, F.X(v8), F.Y(Math.atan2(sv, v8) * R2D) - 9, k === 'pos' ? COL.c4 : COL.c5, 10, 'center');
+    });
+    if (V4.errHist.length >= 5 && vt > 0.01) { const rms = Math.sqrt(V4.errHist.reduce((a, e) => a + e * e, 0) / V4.errHist.length); ctx.fillStyle = COL.c3; ctx.beginPath(); ctx.arc(F.X(Math.min(15, vt)), F.Y(Math.min(90, rms)), 5, 0, 7); ctx.fill(); txt(ctx, `实测 ${rms.toFixed(1)}°`, F.X(Math.min(15, vt)) + 8, F.Y(Math.min(90, rms)) - 8, COL.c3, 10); }
+    txt(ctx, `σ_COG ≈ σ_v / v ，σ_v = ${P.v4src === 'pos' ? `√2·σp/Δt = ${v4SigmaV().toFixed(2)}` : '0.05'} m/s`, F.L + F.pw - 4, F.T + 10, COL.muted, 10, 'right');
+  }
+  // 判定
+  // 交叉校验：用近 5 s 的圆周平均，避免单个历元的 COG 噪声误判
+  const d = wrap180(V4.cog - V4.mag), s = $('#s4'), dh = V4.dHist, nd = dh.length;
+  const dAvg = nd ? Math.atan2(dh.reduce((a, q) => a + Math.sin(q[1] * D2R), 0), dh.reduce((a, q) => a + Math.cos(q[1] * D2R), 0)) * R2D : NaN;
+  const sogAvg = nd ? dh.reduce((a, q) => a + q[2], 0) / nd : 0;
+  let cls = 'ok', msg;
+  if (!isFinite(V4.cog) || nd < 2 || sogAvg < 1) { cls = 'warn'; msg = `低速（GNSS 地速约 ${sogAvg.toFixed(2)} m/s < 1）：COG 无意义 → 朝向只能靠罗盘`; }
+  else if (Math.abs(dAvg) < 10) msg = `GPS COG 与罗盘一致 ✓（近 5 s 平均差 ${dAvg.toFixed(1)}°）→ 罗盘可信`;
+  else { cls = 'bad'; msg = `不一致 ⚠ 近 5 s 平均 COG − 罗盘 = ${dAvg.toFixed(0)}°：侧风/水流造成的偏流？还是罗盘被磁干扰？单靠这两路无法区分 → 看干扰源/电流相关性，或用双天线`; }
+  if (s.textContent !== msg) s.textContent = msg; s.className = 'badge ' + cls;
+  const sc = Math.atan2(v4SigmaV(), Math.max(vt, 1e-9)) * R2D;
+  ro('r4_v', `${vt.toFixed(2)} m/s（${(vt * 3.6).toFixed(1)} km/h）`); ro('r4_psi', V4.psi.toFixed(1) + '°'); ro('r4_crs', vt > 0.01 ? crs.toFixed(1) + '°' : '无定义（静止）');
+  ro('r4_cog', isFinite(V4.cog) ? `${V4.cog.toFixed(1)}°（地速 ${V4.sog.toFixed(2)} m/s）` : '—'); ro('r4_mag', V4.mag.toFixed(1) + '°');
+  ro('r4_d', isFinite(V4.cog) ? `${d.toFixed(0)}°（5 s 均 ${isFinite(dAvg) ? dAvg.toFixed(1) : '—'}°）` : '—'); ro('r4_crab', vt > 0.01 ? wrap180(crs - V4.psi).toFixed(1) + '°' : '—');
+  ro('r4_sc', vt > 0.01 ? `${sc.toFixed(1)}°` : '≈ 均匀乱跳'); ro('r4_bw', `${V4.bw.toFixed(1)} µT（地磁水平 ${BH4.toFixed(0)} µT）`); ro('r4_bs', P.v4steel ? `${V4.bs.toFixed(1)} µT` : '无');
+}
+
+/* ====================================================================
+ * 视图定义：标题、公式、讲解要点
+ * ==================================================================== */
+const VIEWS = [
+  { title: '伪距定位（2D 简化）', sub: '  拖动卫星 / 接收机', fpos: 'left:8px;top:8px',
+    formula: `<div class="t">伪距观测方程</div><div class="f">ρᵢ = ‖p − pᵢ‖ + c·δt + εᵢ</div><div class="m">c = 299 792 458 m/s → 1 µs × c ≈ 300 m</div>
+      <div class="t">未知数与最少卫星数</div><div>本页 2D：(x, y, c·δt) → <b>≥3 颗</b></div><div>真实 3D：(x, y, z, c·δt) → <b>≥4 颗</b></div>
+      <div class="t">高斯-牛顿最小二乘</div><div class="f">Gᵢ = [ (p−pᵢ)ᵀ/‖p−pᵢ‖ , 1 ]</div><div class="f">Δ = (GᵀG)⁻¹Gᵀ(ρ − ρ̂)，p ← p + Δ</div>
+      <div class="t">精度因子</div><div class="f">H=(GᵀG)⁻¹, HDOP=√(H₁₁+H₂₂)</div><div class="f">σ_位置 ≈ σ_测距 × DOP</div>`,
+    hint: '圆半径是“伪距”（不是真距离）；卫星在 2D 平面内只是示意，真实卫星在约 2 万 km 高空。',
+    strip: ['g_pr', 'g_pos'],
+    points: ['接收机测的是信号<b>传播时间 × c</b>，即“伪距”。接收机用的是便宜晶振，钟差 δt 可达微秒~毫秒，1 µs 就是 300 m，所以必须把钟差当作<b>未知数</b>。',
+      '钟差对所有卫星的伪距加上<b>同一个</b>偏移——所以圆都一起变大/变小、不再交于一点，也正因如此可以和位置一起解出来。',
+      '未知数个数决定最少卫星数：本页 2D 简化为 (x, y, δt) 需 3 颗；真实三维 (x, y, z, δt) 需 <b>≥4 颗</b>（GPS+北斗混用时还要多解一个系统间时差）。',
+      '方程是非线性的（距离含平方根），在当前估计处线性化，高斯-牛顿迭代，通常 3–5 次就收敛到毫米级变化。',
+      '精度 ≈ 测距误差 × DOP。DOP 只由卫星几何决定：卫星分散 → DOP 小；卫星挤在一个方向 → DOP 大，误差椭圆被拉长。',
+      '卫星多于未知数时有冗余，残差不再为 0，可用于发现异常卫星（RAIM 思想）；卫星数恰好等于未知数时方程可能有两个解，多一颗星就能排除。'],
+    script: ['第1步：钟差拖到 0、噪声拖到 0 → 圆交于一点 → 说明“测距就能定位”。',
+      '第2步：钟差拖到 1.00 µs → 所有圆同时变大约 300 m，不再交于一点 → 说明钟差的物理意义（1 µs≈300 m）。',
+      '第3步：点「最小二乘求解」→ 看紫色点从“初始猜测”一步步跳到真值，虚线圆（扣除估计钟差）重新交于一点，右侧估计钟差 ≈ 真实钟差 → 钟差被一起解出。',
+      '第4步：噪声 10 m，点「分散布局」看右上散点近似圆、HDOP 小；再点「聚集布局」→ 散点被拉成长条、HDOP 变大 → 几何决定精度。',
+      '第5步：卫星数从 6 减到 3 → 残差变为 0（无冗余）、DOP 增大；说明为什么接收机希望看到更多卫星。',
+      '第6步：拖动某颗卫星绕接收机转，观察误差椭圆的长轴方向随之变化。'] },
+  { title: '星空图与 NMEA 输出', sub: '  圆心 = 天顶，外圈 = 地平线', fpos: 'right:8px;bottom:8px',
+    formula: `<div class="t">星空图</div><div>方位角 az：自北顺时针；仰角 el：0°=地平，90°=天顶</div>
+      <div class="t">NMEA 校验和</div><div class="f">CS = ‘$’与‘*’之间所有字节 XOR</div><div class="m">→ 两位十六进制，如 *47</div>
+      <div class="t">DOP 关系</div><div class="f">PDOP² = HDOP² + VDOP²</div><div class="m">9600 bps, 8N1 ≈ 960 字节/s</div>`,
+    hint: '',
+    strip: [],
+    points: ['星空图：圆心是天顶，外圈是地平线，方位自北顺时针。GPS/北斗 MEO 卫星缓慢划过天空；北斗 GEO 卫星相对地面几乎不动。',
+      '截止高度角：低仰角信号穿过的大气更厚、多径更严重，通常 5–15° 以下的卫星不参与解算（但仍可能出现在 GSV 里）。',
+      '遮挡（建筑、树、室内）会让一个方向的卫星全部丢失 → 可用卫星减少、DOP 变大，甚至不能定位。',
+      'NMEA 是 ASCII 文本：$ 开头、逗号分隔、* 后两位十六进制校验（$ 与 * 之间所有字符异或）。空字段表示“没有数据”。',
+      'GGA：时间/经纬度/<b>定位质量</b>/卫星数/HDOP/海拔；RMC：<b>状态 A/V</b>/地速（节）/航迹向/日期；GSA：参与解算的卫星与 PDOP/HDOP/VDOP；GSV：在视卫星的仰角、方位、载噪比。',
+      '冷启动需要先搜星、再解调星历（每颗星至少约 18–30 s），所以首次定位要数十秒；PPS 秒脉冲与 UTC 整秒对齐，可用于给 MCU 授时。'],
+    script: ['第1步：先看默认状态：GGA 定位质量=1、卫星数、HDOP；指出 GPS（蓝）和北斗（黄）。',
+      '第2步：点「冷启动」→ 卫星全部变为未跟踪，GGA 质量=0、RMC 状态=V；卫星一颗颗被捕获（空心），约 30 s 后变实心并首次定位，读出 TTFF → 说明“搜星+解调星历”的时间。',
+      '第3步：截止角拉到 30° → 参与解算的卫星减少，HDOP 上升。',
+      '第4步：点「遮挡」→ 东侧卫星失锁，GSV 里该星 SNR 字段为空，DOP 变大。',
+      '第5步：在 NMEA 流里选一句，指出 * 后的校验和；右侧表格就是从这些文本解析出来的；看 9600 bps 带宽占用。',
+      '第6步：地速设为 0，看 RMC 航迹向乱跳 → 引出第 ④ 页“静止时 COG 没有意义”。'] },
+  { title: '罗盘航向与倾斜补偿', sub: '  左：表盘  右：3D 姿态与地磁矢量', fpos: 'right:8px;top:8px;max-width:36%',
+    formula: `<div class="t">地磁场（NED）</div><div class="f">B = |B|·[cosI·cosD, cosI·sinD, sinI]</div>
+      <div class="t">未补偿（板必须水平）</div><div class="f">ψm = atan2(−m_y, m_x)</div>
+      <div class="t">倾斜补偿（φ,θ 来自加速度计）</div><div class="f">X_h = m_x·cosθ + m_y·sinφ·sinθ + m_z·cosφ·sinθ</div><div class="f">Y_h = m_y·cosφ − m_z·sinφ</div><div class="f">ψm = atan2(−Y_h, X_h)</div>
+      <div class="t">真航向</div><div class="f">ψ真 = ψm + D（东偏为正）</div>`,
+    hint: '',
+    strip: ['m_i2c', 'm_cal', 'm_tilt', 'm_decl'],
+    points: ['磁力计测三轴磁场，航向来自<b>水平分量</b>的方向：ψm = atan2(−Y_h, X_h)，以磁北为 0、顺时针。',
+      '地磁场有很大的<b>垂直分量</b>：中纬度倾角 I 约 45–60°，B垂直 > B水平。设备一倾斜，垂直分量就“漏”进 x/y 轴，航向误差大约是 tanI 倍的倾角。',
+      '倾斜补偿：用加速度计测重力方向得到横滚 φ、俯仰 θ，把磁场矢量旋转回水平面再算航向。注意：加速/振动时加速度计不只测到重力，飞控会用陀螺仪融合姿态。',
+      '磁北 ≠ 真北：真航向 = 磁航向 + 磁偏角 D（东偏为正）。我国东部大致为西偏几度（本页默认 −5°，示意值）。',
+      '校准：硬铁（螺丝、电池、磁铁造成的固定偏移）需要旋转一圈采集后减去；软铁（铁磁材料扭曲场形）需椭球拟合。未校准时倾斜补偿也救不了。',
+      '赤道附近 I≈0，倾斜影响小；高纬度 I 大，水平分量很弱，罗盘本身就不可靠。'],
+    script: ['第1步：点「水平放置」→ 三根针重合，误差 ≈ 0。',
+      '第2步：航向 90°，点「俯仰 20°」→ 红针（未补偿）偏约 22°，蓝针（补偿）仍准 → 看右侧 3D 图：红色虚线（板面投影）被垂直分量拉偏。',
+      '第3步：把航向改为 0°，保持俯仰 → 误差几乎为 0 → 误差大小与航向有关（俯仰影响 ∝ sinψ，横滚影响 ∝ cosψ）。',
+      '第4步：点「自动摇摆（船）」→ 红针来回摆动、蓝针稳定；看下方误差时间曲线。',
+      '第5步：点「赤道 I=0°」与「高纬 I=75°」对比 → 倾角越大，倾斜误差越大。',
+      '第6步：勾选「硬铁偏移」→ 即使补偿也不准 → 说明校准必须做；最后切换“磁北/真北”显示，指出磁偏角。'] },
+  { title: 'GPS 航迹向 vs 罗盘航向', sub: '  俯视，镜头跟随载体', fpos: 'left:8px;top:8px',
+    formula: `<div class="t">GPS 航迹向（速度方向）</div><div class="f">COG = atan2(v_E, v_N)</div>
+      <div class="f">σ_COG ≈ √2·σ_p /(v·Δt)</div><div class="m">（相邻定位点差分；白噪声假设）</div>
+      <div class="f">σ_COG ≈ σ_v / v</div><div class="m">（多普勒测速，σ_v≈0.05 m/s）</div>
+      <div class="t">偏流角</div><div class="f">β = COG − 航向ψ</div>
+      <div class="t">电流磁场（为什么装桅杆）</div><div class="f">B = μ₀I/(2πr) = 0.2·I/r µT</div><div class="m">（I 单位 A，r 单位 m；10 A、10 cm → 20 µT）</div>`,
+    hint: '',
+    strip: ['g_out', 'm_decl', 'fuse'],
+    points: ['三个“方向”不是一回事：<b>航向</b>（机头朝向）、<b>航迹向 COG</b>（运动方向，GPS 给）、<b>罗盘航向</b>（磁力计对航向的测量）。',
+      'COG 来自速度：静止/低速时 COG 由噪声决定，没有意义；速度越快越准（σ ≈ σ_v / v）。用多普勒测速比位置差分准得多。',
+      '有侧风/水流时 COG ≠ 航向，两者之差就是偏流角。所以不能简单地用 COG 代替航向（无人机悬停、船顶流、车辆侧滑）。',
+      '罗盘静止、原地转向都能用，但怕磁干扰：电机/电源线电流产生 B=μ₀I/(2πr)，10 A 在 10 cm 处约 20 µT，与地磁水平分量（约 30 µT）同量级 → GPS 罗盘要装在<b>桅杆</b>上远离电流和钢铁。',
+      '融合思路：低速信罗盘；匀速直线时用 COG 交叉检验罗盘，长期不一致就报“罗盘异常”（飞控常见的 compass inconsistent）；若罗盘可信，两者之差还能估计侧风/水流。',
+      '替代方案：双天线 RTK 测向——静止可用、不受磁干扰，但贵、要求基线长度。'],
+    script: ['第1步：点「静止」→ 绿色 COG 箭头乱转、蓝色罗盘稳定 → 静止只有罗盘能给朝向。',
+      '第2步：点「直线行驶」→ 三个箭头基本重合；把速度从 1 拉到 10 m/s，看下方 COG 误差点沿曲线下降。',
+      '第3步：「COG 来源」切到多普勒 → 低速时也稳定很多；再把 GNSS 输出频率提高到 10 Hz（位置差分）→ 误差反而变大（Δt 变小）。',
+      '第4步：点「侧风/侧滑」→ COG 与航向相差约 22°（atan(2/5)），罗盘仍对 → 偏流角。',
+      '第5步：点「原地转向」→ COG 无用，罗盘紧跟真实朝向。',
+      '第6步：点「靠近钢结构/电机电流」→ 罗盘偏离、经过钢结构时偏得更多，而 COG 仍正确 → 判定“不一致”；把“罗盘距导线”从 10 cm 拉到 40 cm → 干扰降到 1/4 → 这就是 GPS 罗盘装在桅杆上的原因。'] }
+];
+
+/* ---------- 主框架 ---------- */
+let cvMain, active = 0, paused = false;
+function buildAllControls() {
+  buildControls(0, [
+    {t: 'btns', l: '操作：', b: [['▶ 最小二乘求解', v1StartAnim, null, 'primary'], ['分散布局（小 DOP）', () => { v1Layout('spread'); V1.showSol = false; V1.anim = null; }, null, 'scn'], ['聚集布局（大 DOP）', () => { v1Layout('cluster'); V1.showSol = false; V1.anim = null; }, null, 'scn'], ['重新测量（新噪声）', () => v1NewNoise()]]},
+    {t: 's', id: 'v1n', l: '卫星数', min: 3, max: 6, step: 1, v: 4, u: '颗'},
+    {t: 's', id: 'v1bias', l: '接收机钟差 δt', min: -3, max: 3, step: 0.01, v: 0.5, f: v => `${v.toFixed(2)} µs（×c=${(v * 1e-6 * C_LIGHT).toFixed(0)} m）`},
+    {t: 's', id: 'v1noise', l: '测距噪声 σ', min: 0, max: 50, step: 0.5, v: 8, f: v => `${v.toFixed(1)} m`}
+  ]);
+  buildControls(1, [
+    {t: 'btns', l: '场景：', b: [['遮挡（建筑物在东侧）', () => { V2.block = !V2.block; v2BtnState(); }, 'b2block', 'scn'], ['冷启动', () => v2Start(true), null, 'scn'], ['热启动', () => v2Start(false), null, 'scn']]},
+    {t: 's', id: 'v2mask', l: '截止高度角', min: 0, max: 40, step: 1, v: 10, u: '°'},
+    {t: 's', id: 'v2accel', l: '卫星运动加速', min: 1, max: 600, step: 1, v: 120, u: '×'},
+    {t: 's', id: 'v2speed', l: '接收机地速', min: 0, max: 60, step: 0.5, v: 0, f: v => `${v.toFixed(1)} km/h`},
+    {t: 's', id: 'v2course', l: '运动方向', min: 0, max: 359, step: 1, v: 45, u: '°'},
+    {t: 'sel', id: 'v2q', l: 'GGA 定位质量（对照）', v: '1', opts: [['1', '1 单点（ATGM336H）'], ['2', '2 差分 SBAS'], ['5', '5 RTK 浮点'], ['4', '4 RTK 固定']]}
+  ]);
+  buildControls(2, [
+    {t: 'btns', l: '场景：', b: [['水平放置', () => { V3.rock = false; v3BtnState(); setP('v3pitch', 0); setP('v3roll', 0); }, null, 'scn'], ['俯仰 20°', () => { V3.rock = false; v3BtnState(); setP('v3pitch', 20); setP('v3roll', 0); }, null, 'scn'], ['横滚 30°', () => { V3.rock = false; v3BtnState(); setP('v3pitch', 0); setP('v3roll', 30); }, null, 'scn'], ['自动摇摆（船）', () => { V3.rock = !V3.rock; v3BtnState(); }, 'b3rock', 'scn'], ['赤道 I=0°', () => setP('v3incl', 0), null, 'scn'], ['高纬 I=75°', () => setP('v3incl', 75), null, 'scn']]},
+    {t: 's', id: 'v3yaw', l: '真实航向 ψ', min: 0, max: 359, step: 1, v: 90, u: '°'},
+    {t: 's', id: 'v3pitch', l: '俯仰 θ（抬头+）', min: -60, max: 60, step: 0.5, v: 0, d: 1, u: '°'},
+    {t: 's', id: 'v3roll', l: '横滚 φ（右倾+）', min: -60, max: 60, step: 0.5, v: 0, d: 1, u: '°'},
+    {t: 's', id: 'v3incl', l: '磁倾角 I', min: 0, max: 85, step: 1, v: 50, u: '°'},
+    {t: 's', id: 'v3decl', l: '磁偏角 D（东+）', min: -20, max: 20, step: 0.5, v: -5, d: 1, u: '°'},
+    {t: 's', id: 'v3noise', l: '磁力计噪声', min: 0, max: 2, step: 0.05, v: 0.2, d: 2, u: 'µT'},
+    {t: 'sel', id: 'v3ref', l: '表盘参考', v: 'mag', opts: [['mag', '磁北（未加磁偏角）'], ['true', '真北（+ 磁偏角）']]},
+    {t: 'chk', id: 'v3hard', l: '硬铁偏移（未校准：12,−9,7 µT）', v: false}
+  ]);
+  buildControls(3, [
+    {t: 'btns', l: '场景：', b: [['静止', () => v4Scenario('still')], ['直线行驶', () => v4Scenario('line')], ['侧风/侧滑', () => v4Scenario('crab')], ['原地转向', () => v4Scenario('spin')], ['靠近钢结构/电机电流', () => v4Scenario('mag')]].map(b => b.concat([null, 'scn']))},
+    {t: 's', id: 'v4speed', l: '对水/对空速度', min: 0, max: 15, step: 0.1, v: 5, f: v => `${v.toFixed(1)} m/s（${(v * 3.6).toFixed(0)} km/h）`},
+    {t: 's', id: 'v4psi', l: '航向 ψ', min: 0, max: 359, step: 1, v: 0, u: '°'},
+    {t: 's', id: 'v4yr', l: '转向角速度', min: -60, max: 60, step: 1, v: 0, u: '°/s'},
+    {t: 's', id: 'v4cur', l: '水流/侧风（向东）', min: 0, max: 5, step: 0.1, v: 0, d: 1, u: 'm/s'},
+    {t: 's', id: 'v4sp', l: 'GNSS 位置噪声 σp', min: 0, max: 5, step: 0.1, v: 1.5, d: 1, u: 'm'},
+    {t: 'sel', id: 'v4rate', l: 'GNSS 输出频率', v: '1', opts: [['1', '1 Hz（默认）'], ['5', '5 Hz'], ['10', '10 Hz']]},
+    {t: 'sel', id: 'v4src', l: 'COG 来源', v: 'pos', opts: [['pos', '相邻定位点差分'], ['dop', '多普勒测速']], on: () => { V4.errHist = []; V4.prevFix = null; }},
+    {t: 's', id: 'v4I', l: '电机电流 I', min: 0, max: 30, step: 0.5, v: 0, d: 1, u: 'A'},
+    {t: 's', id: 'v4r', l: '罗盘距导线 r', min: 5, max: 60, step: 1, v: 10, u: 'cm'},
+    {t: 'chk', id: 'v4steel', l: '附近有钢结构', v: false}
+  ]);
+  // 给场景按钮打标记
+  const names = ['still', 'line', 'crab', 'spin', 'mag'];
+  document.querySelectorAll('.ctlbox[data-v="3"] .btnrow button').forEach((b, i) => { b.dataset.scn = names[i]; });
+}
+function renderNotes() {
+  const v = VIEWS[active];
+  $('#notes').innerHTML = `<button class="x" id="notesClose">关闭 ✕</button><h3>讲解要点 · ${v.title}</h3><ul>${v.points.map(p => `<li>${p}</li>`).join('')}</ul>
+    <h3>建议演示脚本</h3><ol>${v.script.map(p => `<li>${p}</li>`).join('')}</ol>
+    <h3>通用约定</h3><ul><li>世界坐标 ENU（东-北-天）；航向、方位角、COG 均为自北顺时针 0–360°。</li><li>真实硬件：ATGM336H 单点 GNSS 模块（UART 9600 bps，NMEA，PPS），QMC5883L 三轴磁力计（I²C）。GPS 罗盘模块 = 两者做在一块板上。</li><li>全部数据为仿真；经纬度为虚构参考点。</li></ul>`;
+  $('#notesClose').onclick = () => $('#notes').classList.remove('open');
+}
+function setTab(i) {
+  active = i; const v = VIEWS[i];
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', +b.dataset.tab === i));
+  document.querySelectorAll('.ctlbox').forEach(b => b.classList.toggle('active', +b.dataset.v === i));
+  document.querySelectorAll('.rview').forEach(b => b.classList.toggle('active', +b.dataset.v === i));
+  $('#leftTitle').textContent = v.title; $('#leftSub').textContent = v.sub;
+  const f = $('#formula'); f.innerHTML = v.formula; f.style.cssText = v.fpos; if (!$('#btnFormula').classList.contains('on')) f.style.display = 'none';
+  $('#hint').textContent = v.hint;
+  cvMain.style.cursor = 'default';
+  renderNotes(); updateStrip();
+}
+function updateStrip() {
+  let hl = VIEWS[active].strip;
+  if (active === 1) {
+    const ep = V2.epoch, tracked = skyStates().some(o => o.tracked);
+    hl = (ep && ep.fix) ? ['g_track', 'g_pr', 'g_pos', 'g_out'] : (!tracked ? ['g_on', 'g_search'] : ['g_track', 'g_eph']);
+  }
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('hl', hl.indexOf(c.id) >= 0));
+}
+function resetActive() { [v1Reset, v2Reset, v3Reset, v4Reset][active](); }
+function togglePause() { paused = !paused; $('#btnPause').textContent = paused ? '继续（空格）' : '暂停（空格）'; $('#btnPause').classList.toggle('on', paused); }
+
+function init() {
+  cvMain = $('#cvMain');
+  buildAllControls();
+  v1Layout('spread'); v1NewNoise();
+  V2.sats = makeSky();
+  v4Scenario('line', true);
+  document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => setTab(+b.dataset.tab)));
+  $('#btnPause').addEventListener('click', togglePause);
+  $('#btnReset').addEventListener('click', resetActive);
+  $('#btnNotes').addEventListener('click', () => $('#notes').classList.toggle('open'));
+  $('#btnFormula').addEventListener('click', () => { const b = $('#btnFormula'); b.classList.toggle('on'); $('#formula').style.display = b.classList.contains('on') ? '' : 'none'; });
+  document.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { const t = e.target.tagName; if (t === 'SELECT' || (t === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox')) return; e.preventDefault(); togglePause(); }
+  });
+  cvMain.addEventListener('pointerdown', e => { if (active === 0) v1Pointer(e, 'down'); });
+  cvMain.addEventListener('pointermove', e => { if (active === 0) v1Pointer(e, 'move'); });
+  cvMain.addEventListener('pointerup', e => { if (active === 0) v1Pointer(e, 'up'); });
+  cvMain.addEventListener('pointercancel', e => { if (active === 0) v1Pointer(e, 'up'); });
+  setTab(0);
+  let last = performance.now(), acc = 0, lastRO = 0; const DT = 1 / 60;
+  const steps = [v1Step, v2Step, v3Step, v4Step], draws = [v1Draw, v2Draw, v3Draw, v4Draw], charts = [v1Charts, v2Charts, v3Charts, v4Charts];
+  function frame(now) {
+    let el = (now - last) / 1000; last = now; if (el > 0.25) el = 0.25;
+    if (!paused) { acc += el; while (acc >= DT) { steps[active](DT); acc -= DT; } } else acc = 0;
+    if (active === 2 && (paused || !V3.out)) V3.out = v3Compute(false);
+    try { draws[active](); } catch (err) { console.error(err); }
+    if (now - lastRO > 100) { lastRO = now; try { charts[active](); updateStrip(); } catch (err) { console.error(err); } }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+init();
+})();
+</script>
+<!--DEVINFO-START-->
+<style id="devinfo-style">
+.di-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:1000}
+.di-mask.open{opacity:1;pointer-events:auto}
+.di-drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,94vw);background:var(--panel,#182029);color:var(--text,#e6edf3);border-left:1px solid var(--border,#2a3542);box-shadow:-12px 0 30px rgba(0,0,0,.55);transform:translateX(103%);transition:transform .25s;z-index:1001;display:flex;flex-direction:column;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:14px;line-height:1.7}
+.di-drawer.open{transform:none}
+.di-head{display:flex;align-items:flex-start;gap:12px;padding:14px 18px 8px;border-bottom:1px solid var(--border,#2a3542)}
+.di-head h2{margin:0;font-size:18px;line-height:1.4}
+.di-head .di-sub{color:var(--muted,#8b98a5);font-size:13px}
+.di-head .di-x{margin-left:auto;flex:none;background:transparent;color:var(--text,#e6edf3);border:1px solid var(--border,#2a3542);border-radius:6px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}
+.di-head .di-x:hover{border-color:var(--c1,#4ea1ff);color:var(--c1,#4ea1ff)}
+.di-tabs{display:flex;gap:6px;padding:10px 18px;border-bottom:1px solid var(--border,#2a3542)}
+.di-tabs button{flex:1;background:var(--bg,#0f1419);color:var(--muted,#8b98a5);border:1px solid var(--border,#2a3542);border-radius:6px;padding:6px 0;cursor:pointer;font:inherit;font-size:14px}
+.di-tabs button b{font-family:Consolas,monospace;font-weight:400;opacity:.7;margin-right:4px}
+.di-tabs button:hover{color:var(--text,#e6edf3)}
+.di-tabs button.on{background:var(--c1,#4ea1ff);border-color:var(--c1,#4ea1ff);color:#0f1419;font-weight:600}
+.di-body{flex:1;overflow-y:auto;padding:12px 18px 18px}
+.di-sec{display:none}.di-sec.on{display:block}
+.di-sec h4{margin:14px 0 6px;font-size:14.5px;color:var(--c1,#4ea1ff)}
+.di-sec h4:first-child{margin-top:2px}
+.di-sec ul,.di-sec ol{margin:6px 0;padding-left:22px}
+.di-sec li{margin:3px 0}
+.di-sec code{font-family:Consolas,monospace;background:var(--bg,#0f1419);border:1px solid var(--border,#2a3542);border-radius:4px;padding:0 4px;font-size:12.5px}
+.di-sec small{color:var(--muted,#8b98a5);font-size:11.5px}
+.di-kv,.di-t{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:13.5px}
+.di-kv th{width:96px;text-align:left;vertical-align:top;color:var(--muted,#8b98a5);font-weight:400;padding:6px 8px 6px 0;border-bottom:1px solid var(--border,#2a3542);white-space:nowrap}
+.di-kv td{padding:6px 0;border-bottom:1px solid var(--border,#2a3542)}
+.di-t th{text-align:left;color:var(--muted,#8b98a5);font-weight:400;padding:5px 8px;border-bottom:1px solid var(--border,#2a3542);white-space:nowrap}
+.di-t td{padding:5px 8px;border-bottom:1px solid var(--border,#2a3542);vertical-align:top}
+.di-t tbody tr:nth-child(odd) td{background:rgba(255,255,255,.025)}
+.di-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.di-b{display:inline-block;text-align:center;border:1px solid var(--border,#2a3542);background:var(--bg,#0f1419);border-radius:6px;padding:4px 10px;font-size:13px;line-height:1.35}
+.di-b.hl{border-color:var(--c1,#4ea1ff);background:rgba(78,161,255,.12)}
+.di-ar{color:var(--muted,#8b98a5);font-style:normal}
+.di-steps li::marker{color:var(--c1,#4ea1ff);font-weight:600}
+.di-f{font-family:Consolas,"Cambria Math",monospace;background:var(--bg,#0f1419);border-left:3px solid var(--c1,#4ea1ff);padding:6px 12px;margin:8px 0;border-radius:0 6px 6px 0}
+.di-note{color:var(--muted,#8b98a5);font-size:12.5px;margin:8px 0 0}
+.di-foot{padding:6px 18px;border-top:1px solid var(--border,#2a3542);color:var(--muted,#8b98a5);font-size:12px}
+</style>
+
+<script>
+(function(){
+  var D = {"chip": "ATGM336H-5N + QMC5883L", "sub": "GNSS 定位模块 + 3 轴磁力计（GPS 罗盘）", "model": "<table class=\"di-kv\"><tr><th>GNSS 模块<\/th><td><b>ATGM336H-5N<\/b>（杭州中科微电子，基于第四代低功耗 GNSS SoC <b>AT6558<\/b>）<\/td><\/tr><tr><th>卫星系统<\/th><td>BDS / GPS / GLONASS 单系统或任意组合，并支持 QZSS、SBAS 和 A-GNSS；32 个跟踪通道<\/td><\/tr><tr><th>尺寸 / 封装<\/th><td>10.1 × 9.7 × 2.4 mm，18 脚邮票孔贴片，0.6 g<\/td><\/tr><tr><th>接口<\/th><td>UART（默认 9600 bps，NMEA 0183；配置用中科微 CASIC 协议）+ 1PPS 秒脉冲<\/td><\/tr><tr><th>罗盘部分<\/th><td><b>QMC5883L<\/b> 3 轴磁力计，I²C，详见 02 磁力计页的「器件资料」<\/td><\/tr><tr><th>一体模块<\/th><td>无人机常用「GPS 罗盘」：GNSS 模块 + 磁力计 + 天线做在一块圆板上，装在桅杆上，箭头指向机头<\/td><\/tr><tr><th>同类型号<\/th><td>u-blox M8N / M10、和芯星通 UM220；RTK 级：和芯星通 UM980、u-blox ZED-F9P<\/td><\/tr><\/table><h4>订货型号（后缀决定支持的系统）<\/h4><table class=\"di-t\"><thead><tr><th>型号<\/th><th>定位系统<\/th><\/tr><\/thead><tbody><tr><td>ATGM336H-5N-11-0<\/td><td>单 GPS<\/td><\/tr><tr><td>ATGM336H-5N-21-0<\/td><td>单 BDS<\/td><\/tr><tr><td>ATGM336H-5N-31-0<\/td><td>GPS + BDS<\/td><\/tr><tr><td>ATGM336H-5N-51-0<\/td><td>GPS + GLONASS<\/td><\/tr><tr><td>ATGM336H-5N-71-0<\/td><td>GPS + BDS + GLONASS<\/td><\/tr><\/tbody><\/table><h4>资料来源（已核对）<\/h4><ul><li>中科微《BDS/GNSS 全星座定位导航模块 ATGM336H-5N 用户手册》v1.2（2016-07），立创商城附件<\/li><li>QMC5883L：QST 数据手册 v1.0（2016-02）<\/li><\/ul>", "struct": "<h4>GNSS 接收机内部<\/h4><div class=\"di-flow\"><span class=\"di-b\">天线<br><small>有源 / 无源<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">前置 SAW<br><small>滤波<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">射频前端<br><small>三通道，下变频<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">ADC<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">基带<br><small>捕获、跟踪<\/small><\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">导航解算<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b hl\">UART NMEA / 1PPS<\/span><\/div><ul><li><b>AT6558 单芯片<\/b>：射频前端、基带和导航解算集成在一颗 SoC 内；模块内含 TCXO 晶振、Flash（支持在线升级）和前置 SAW 滤波器；接无源天线时需在 RF_IN 前外加一级 LNA。<\/li><li><b>天线<\/b>：支持有源和无源天线。VCC_RF 脚输出 3.3 V 给有源天线供电，内置天线开路 / 短路检测，短路时限流 50 mA，状态通过 $GPTXT 语句报告。<\/li><li><b>备份电源<\/b>：VBAT（1.5–3.6 V）保存 RTC 和 SRAM 中的星历与时间，实现热启动。<\/li><\/ul><h4>主要引脚<\/h4><table class=\"di-t\"><thead><tr><th>引脚<\/th><th>名称<\/th><th>作用<\/th><\/tr><\/thead><tbody><tr><td>2 / 3<\/td><td>TXD / RXD<\/td><td>NMEA 输出 / 配置命令输入<\/td><\/tr><tr><td>4<\/td><td>1PPS<\/td><td>秒脉冲，上升沿与 UTC 对齐<\/td><\/tr><tr><td>5<\/td><td>ON/OFF<\/td><td>模块关断控制，低电平有效<\/td><\/tr><tr><td>6<\/td><td>VBAT<\/td><td>RTC 与 SRAM 后备电源<\/td><\/tr><tr><td>8<\/td><td>VCC<\/td><td>主电源 3.3 V ±10%<\/td><\/tr><tr><td>9<\/td><td>nRESET<\/td><td>复位，低电平有效，不用时悬空<\/td><\/tr><tr><td>11 / 14<\/td><td>RF_IN / VCC_RF<\/td><td>天线输入 / 天线供电输出 3.3 V<\/td><\/tr><\/tbody><\/table><h4>GPS 罗盘模块整体<\/h4><div class=\"di-flow\"><span class=\"di-b\">GNSS 模块<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">UART + PPS<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b hl\">飞控 / MCU<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">I²C<\/span><i class=\"di-ar\">→<\/i><span class=\"di-b\">磁力计<\/span><\/div><p class=\"di-note\">磁力计和 GNSS 做在同一块板上，装在远离电机、电池、电调大电流线的桅杆顶端。<\/p>", "principle": "<ul><li><b>伪距定位<\/b>：ρᵢ = ‖p − pᵢ‖ + c·δt；未知数 x、y、z、δt，至少 4 颗卫星；钟差 1 µs ≈ 300 m。<\/li><li><b>DOP<\/b>：卫星分布越分散，几何精度因子越小，定位误差 ≈ 测距误差 × DOP。<\/li><li><b>航迹向（COG）<\/b>：GNSS 速度矢量的方向，噪声 σ<sub>COG<\/sub> ≈ σ<sub>v<\/sub> / v，只在运动时有意义。<\/li><li><b>罗盘航向<\/b>：磁力计 + 加速度计倾角补偿 + 磁偏角，给出机头朝向，静止时也可用。<\/li><li><b>组合<\/b>：静止 / 原地转向靠罗盘；运动时用 COG 校验罗盘、识别磁干扰。<\/li><\/ul><p class=\"di-note\">详见《Demo文档/03_GPS罗盘.pdf》。<\/p>", "params": "<h4>ATGM336H-5N<\/h4><table class=\"di-t\"><thead><tr><th>参数<\/th><th>手册值<\/th><th>说明<\/th><\/tr><\/thead><tbody><tr><td>首次定位 TTFF<\/td><td>冷启动 ≤ 35 s（性能概述写 32 s）；热启动 ≤ 1 s；重捕获 ≤ 1 s<\/td><td>热启动需 VBAT 保持<\/td><\/tr><tr><td>灵敏度<\/td><td>冷启动捕获 −148 dBm；热启动 −156 dBm；重捕获 −160 dBm；跟踪 −162 dBm<\/td><td><\/td><\/tr><tr><td>定位精度<\/td><td>2.5 m（CEP50）；规格表写 &lt; 2 m（1σ）<\/td><td>开阔天空、单点定位<\/td><\/tr><tr><td>测速 / 授时精度<\/td><td>&lt; 0.1 m/s（1σ）/ &lt; 30 ns（1σ）<\/td><td><\/td><\/tr><tr><td>更新率<\/td><td>默认 1 Hz，最大 10 Hz<\/td><td><\/td><\/tr><tr><td>串口<\/td><td>4800–115200 bps，默认 9600 bps，8N1<\/td><td>提高更新率前先提高波特率<\/td><\/tr><tr><td>供电<\/td><td>VCC 2.7–3.6 V（典型 3.3 V），峰值 100 mA；GPS+BD 典型 &lt; 25 mA<\/td><td><\/td><\/tr><tr><td>备份电源<\/td><td>VBAT 1.5–3.6 V，约 10 µA<\/td><td><\/td><\/tr><tr><td>天线<\/td><td>VCC_RF 3.3 V；短路保护电流 50 mA；建议天线增益 15–30 dB<\/td><td><\/td><\/tr><tr><td>动态极限<\/td><td>高度 18000 m，速度 515 m/s，加速度 4 g<\/td><td><\/td><\/tr><tr><td>工作温度<\/td><td>−40 ~ +85 °C<\/td><td><\/td><\/tr><\/tbody><\/table><h4>QMC5883L（罗盘）<\/h4><table class=\"di-t\"><thead><tr><th>参数<\/th><th>典型值<\/th><\/tr><\/thead><tbody><tr><td>量程 / 分辨率<\/td><td>±2 G 或 ±8 G / 16 bit，场分辨率 2 mG<\/td><\/tr><tr><td>输出数据率<\/td><td>10–200 Hz<\/td><\/tr><tr><td>航向精度<\/td><td>1°–2°（校准、倾角补偿后）<\/td><\/tr><\/tbody><\/table><p class=\"di-note\">已对照中科微用户手册 v1.2 与 QST 数据手册 v1.0 核对。<\/p>", "usage": "<h4>接线（ESP32-S3，本项目分配）<\/h4><table class=\"di-t\"><thead><tr><th>模块引脚<\/th><th>ESP32-S3<\/th><th>备注<\/th><\/tr><\/thead><tbody><tr><td>GNSS TXD<\/td><td>GPIO18（UART1 RX）<\/td><td>NMEA 输出<\/td><\/tr><tr><td>GNSS RXD<\/td><td>GPIO17（UART1 TX）<\/td><td>发配置命令<\/td><\/tr><tr><td>GNSS 1PPS<\/td><td>GPIO6<\/td><td>串 1 kΩ，中断记录上升沿<\/td><\/tr><tr><td>GNSS VBAT<\/td><td>3 V 纽扣电池<\/td><td>保存星历，下次热启动<\/td><\/tr><tr><td>磁力计 SDA / SCL<\/td><td>GPIO8 / GPIO9<\/td><td>I²C<\/td><\/tr><tr><td>VCC / GND<\/td><td>3.3 V（低纹波 LDO）/ GND<\/td><td>手册要求纹波 &lt; 50 mVpp<\/td><\/tr><\/tbody><\/table><h4>使用步骤<\/h4><ol class=\"di-steps\"><li>串口 9600 bps 8N1 打开，按行读取（以 <code>$<\/code> 开头、<code>\\r\\n<\/code> 结尾）。<\/li><li>校验：<code>$<\/code> 与 <code>*<\/code> 之间所有字符异或，结果与 <code>*<\/code> 后两位十六进制比较。<\/li><li>解析 GGA（经纬高、卫星数、HDOP、定位质量）与 RMC（状态 A/V、地速〔节〕、航迹向、日期）。<\/li><li>定位质量 ≥ 1 才使用位置；地速低于约 1–2 m/s 时不使用航迹向，只用罗盘。<\/li><li>留意天线状态语句：<code>$GPTXT,01,01,01,ANTENNA OK*35<\/code>（另有 OPEN / SHORT）。<\/li><li>磁力计按 02 页流程读数、校准，再用加速度计做倾角补偿，加当地磁偏角；需要时用 PPS 上升沿把 MCU 时钟对齐到整秒。<\/li><\/ol><h4>CASIC 配置命令示例<\/h4><table class=\"di-t\"><thead><tr><th>命令<\/th><th>作用<\/th><\/tr><\/thead><tbody><tr><td><code>$PCAS02,100*1E<\/code><\/td><td>定位更新周期 100 ms（10 Hz）<\/td><\/tr><tr><td><code>$PCAS01,5*19<\/code><\/td><td>串口波特率改为 115200<\/td><\/tr><tr><td><code>$PCAS04,3*1A<\/code><\/td><td>工作模式 GPS + BDS<\/td><\/tr><\/tbody><\/table><p class=\"di-note\">三条命令的校验和已验算正确；参数含义取自 Demo 文档，以中科微《CASIC 多模卫星导航接收机协议规范》为准。<\/p><h4>注意事项<\/h4><ul><li>天线朝天、头顶无遮挡；室内基本收不到信号，首次定位到室外开阔处静置约 1 分钟。<\/li><li>手册布局要求：模块附近不走高频大幅度数字信号，模块下方整片铺地；天线走线靠近 RF_IN，50 Ω 阻抗匹配。<\/li><li>经纬度格式是「度分」：<code>3000.1234<\/code> 表示 30°00.1234′，换算十进制度 = 30 + 00.1234 ÷ 60。<\/li><li>GPS 罗盘模块上的箭头必须与机头方向一致，否则航向整体偏一个安装角。<\/li><\/ul>"};
+  var TABS = [["model", "型号"], ["struct", "结构"], ["principle", "原理"], ["params", "参数"], ["usage", "使用"]];
+  var mask = document.createElement('div'); mask.className = 'di-mask';
+  var dr = document.createElement('aside'); dr.className = 'di-drawer'; dr.setAttribute('aria-label','器件资料');
+  var tabsHtml = TABS.map(function(t,i){return '<button data-k="'+t[0]+'"><b>'+(i+1)+'</b>'+t[1]+'</button>';}).join('');
+  var secHtml = TABS.map(function(t){return '<section class="di-sec" data-k="'+t[0]+'">'+D[t[0]]+'</section>';}).join('');
+  dr.innerHTML = '<div class="di-head"><div><h2>器件资料 · '+D.chip+'</h2><div class="di-sub">'+D.sub+'</div></div><button class="di-x" title="Esc">收起 ✕</button></div>'
+    + '<div class="di-tabs">'+tabsHtml+'</div><div class="di-body">'+secHtml+'</div>'
+    + '<div class="di-foot">快捷键：I 打开 / 关闭 · 1–5 切换标签 · Esc 关闭　|　参数为典型值，以数据手册为准</div>';
+  document.body.appendChild(mask); document.body.appendChild(dr);
+  function show(k){
+    dr.querySelectorAll('.di-tabs button').forEach(function(b){b.classList.toggle('on', b.getAttribute('data-k')===k);});
+    dr.querySelectorAll('.di-sec').forEach(function(s){s.classList.toggle('on', s.getAttribute('data-k')===k);});
+    dr.querySelector('.di-body').scrollTop = 0;
+  }
+  function isOpen(){return dr.classList.contains('open');}
+  function toggle(v){ var o = (v===undefined) ? !isOpen() : v; dr.classList.toggle('open', o); mask.classList.toggle('open', o); }
+  show('model');
+  dr.querySelectorAll('.di-tabs button').forEach(function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-k')); }); });
+  dr.querySelector('.di-x').addEventListener('click', function(){ toggle(false); });
+  mask.addEventListener('click', function(){ toggle(false); });
+  // 页头按钮：复制「讲解要点」按钮的样式，放在它左边
+  var ref = Array.prototype.filter.call(document.querySelectorAll('header button, .hbtns button, button'), function(b){ return /讲解要点/.test(b.textContent) && !b.closest('.di-drawer'); })[0];
+  var btn;
+  if (ref) { btn = ref.cloneNode(false); btn.removeAttribute('id'); ref.parentNode.insertBefore(btn, ref); }
+  else { btn = document.createElement('button'); btn.style.cssText = 'position:fixed;top:8px;right:120px;z-index:999'; document.body.appendChild(btn); }
+  btn.textContent = '器件资料 ▸'; btn.title = '型号 / 结构 / 原理 / 参数 / 使用（快捷键 I）'; btn.classList.add('di-open');
+  btn.addEventListener('click', function(e){ e.stopPropagation(); toggle(); });
+  window.addEventListener('keydown', function(e){
+    var t = e.target && e.target.tagName;
+    if (t === 'INPUT' && e.target.type !== 'range' || t === 'TEXTAREA' || t === 'SELECT') return;
+    if ((e.key === 'i' || e.key === 'I') && !e.ctrlKey && !e.metaKey && !e.altKey) { toggle(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (!isOpen()) return;
+    if (e.key === 'Escape') { toggle(false); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (e.key >= '1' && e.key <= '5') { show(TABS[+e.key-1][0]); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+})();
+</script>
+<!--DEVINFO-END-->
+</body>
+</html>

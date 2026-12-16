@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多传感器演示台 · 教学 Demo 目录</title>
+<style>
+:root{--bg:#0f1419;--panel:#182029;--border:#2a3542;--text:#e6edf3;--muted:#8b98a5;--c1:#4ea1ff;--c2:#ff7b72;--c3:#3fb950;--c4:#d29922;--c5:#bc8cff;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header{padding:28px 40px 8px}
+h1{margin:0 0 8px;font-size:28px}
+header p{margin:0;color:var(--muted);font-size:15px;line-height:1.7}
+main{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px;padding:24px 40px}
+a.card{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:22px;color:var(--text);text-decoration:none;transition:border-color .15s,transform .15s}
+a.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.no{font-family:Consolas,monospace;color:var(--accent);font-size:14px}
+.name{font-size:22px;font-weight:600}
+.q{color:var(--accent);font-size:15px}
+.desc{color:var(--muted);font-size:14px;line-height:1.7}
+.order{margin:0 40px 24px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:18px 22px;color:var(--muted);font-size:14px;line-height:1.8}
+.order b{color:var(--text)}
+footer{padding:14px 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--border)}
+.pdfs{margin:0 40px 16px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px 22px;font-size:14px;color:var(--muted);line-height:2}
+.pdfs a{color:var(--c1);text-decoration:none;margin-right:18px;white-space:nowrap}
+.pdfs a:hover{text-decoration:underline}
+.pdfs b{color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+<h1>多传感器演示台 · 教学 Demo</h1>
+<p>五个传感器各一个独立演示页，双击即可在浏览器中打开，不需要联网、不需要硬件。每页右上角有「器件资料」（型号 / 结构 / 原理 / 参数 / 使用，快捷键 I）和「讲解要点」，空格键暂停 / 继续；每页底部有导航栏，可回到目录或直接跳到其他 demo。</p>
+</header>
+<main>
+<a class="card" href="01_IMU.html" style="--accent:var(--c1)">
+<span class="no">01</span><span class="name">IMU（加速度计 + 陀螺仪）</span>
+<span class="q">我在怎么转、怎么动？</span>
+<span class="desc">弹簧–质量块与科氏力原理动画；纯陀螺积分、加速度计倾角、互补滤波三种姿态解算并排对比，直观看到漂移。</span>
+</a>
+<a class="card" href="02_磁力计.html" style="--accent:var(--c3)">
+<span class="no">02</span><span class="name">磁力计</span>
+<span class="q">北在哪？</span>
+<span class="desc">霍尔效应动画、地磁场三维矢量；原始数据的偏心椭球经硬铁 / 椭球拟合校准变成球；虚拟磁铁干扰检测。</span>
+</a>
+<a class="card" href="03_GPS罗盘.html" style="--accent:var(--c4)">
+<span class="no">03</span><span class="name">GPS 罗盘</span>
+<span class="q">我在哪、朝哪？</span>
+<span class="desc">伪距定位与钟差、DOP；星空图与实时 NMEA；罗盘倾角补偿；GPS 航迹向与罗盘航向在静止、侧滑、磁干扰下的分工。</span>
+</a>
+<a class="card" href="04_气压计.html" style="--accent:var(--c5)">
+<span class="no">04</span><span class="name">气压计</span>
+<span class="q">我有多高？</span>
+<span class="desc">MEMS 膜片与惠斯通电桥；气压–高度公式与爬楼 / 无人机场景；噪声、温漂、天气漂移与滤波、加速度计融合。</span>
+</a>
+<a class="card" href="05_3D-ToF相机.html" style="--accent:var(--c2)">
+<span class="no">05</span><span class="name">3D ToF 相机</span>
+<span class="q">前面的东西多远、什么形状？</span>
+<span class="desc">dToF 单光子直方图、iToF 四相位测距与距离折回；深度伪彩图与可旋转点云，展示飞点、多径与黑色物体空洞。</span>
+</a>
+</main>
+<div class="pdfs"><b>配套资料（PDF）：</b>
+<a href="Demo文档/01_IMU惯性测量单元.pdf">01 IMU 惯性测量单元</a>
+<a href="Demo文档/02_磁力计.pdf">02 磁力计</a>
+<a href="Demo文档/03_GPS罗盘.pdf">03 GPS 罗盘</a>
+<a href="Demo文档/04_气压计.pdf">04 气压计</a>
+<a href="Demo文档/05_3DToF相机.pdf">05 3D ToF 相机</a><br>
+各页「器件资料」中的参数已对照官方数据手册核对，并注明了手册编号与版本。</div>
+<div class="order"><b>建议讲解顺序：</b>01 IMU → 02 磁力计 → 03 GPS 罗盘 → 04 气压计 → 05 3D ToF。前三个共用一套姿态数学，气压计补上高度，ToF 把视角从「自己」转向「周围环境」。配套原理文档见 <b>docs\学习资料\传感器原理与运行逻辑（IMU·GPS罗盘·磁力计·气压计·3D ToF）.md</b>。</div>
+<footer>多传感器演示台 · 教学 Demo · 纯仿真</footer>
+</body>
+</html>
