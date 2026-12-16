@@ -48,7 +48,8 @@ func main() {
 		log.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	registerMid360(mux)
+	maps := registerMid360(mux)
+	defer maps.finish("退出保存")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		lastPing.Store(time.Now().UnixNano())
@@ -57,7 +58,7 @@ func main() {
 	})
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"app":"multi-sensor-demo-bench","version":"0.2.1","source":"simulation+mid360","os":"%s"}`, runtime.GOOS)
+		fmt.Fprintf(w, `{"app":"multi-sensor-demo-bench","version":"0.3.0","source":"simulation+mid360","os":"%s"}`, runtime.GOOS)
 	})
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
@@ -89,12 +90,12 @@ func main() {
 		lp := lastPing.Load()
 		if lp == 0 {
 			if time.Since(start) > 90*time.Second {
-				os.Exit(0)
+				return
 			}
 			continue
 		}
 		if time.Since(time.Unix(0, lp)) > 12*time.Second {
-			os.Exit(0)
+			return
 		}
 	}
 }

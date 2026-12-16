@@ -134,5 +134,25 @@ $('save').onclick=()=>{
   a.href=URL.createObjectURL(new Blob(['x_m,y_m,z_m,range_m,reflectivity,tag\r\n'+rows.join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 new ResizeObserver(draw).observe(cv);
+let mapPending=false;
+async function mapRequest(action='status'){
+  if(mapPending)return;
+  mapPending=true;
+  try{
+    const data=action==='status'?undefined:{Seconds:Number($('mapLimit').value)};
+    const m=await (await api('map/'+action,data)).json();
+    $('mapStart').disabled=!connected||m.Recording;
+    $('mapSave').disabled=!m.Recording;
+    $('mapLimit').disabled=m.Recording;
+    $('mapStats').textContent=m.Limit?m.Seconds.toFixed(1)+' s · '+m.Points.toLocaleString()+' 点 · '+(m.Points*17/1048576).toFixed(1)+' MiB':'';
+    if(m.Message)$('mapNote').textContent=m.Message+(m.Recording?'，到时自动保存。画面冻结不影响采集。':'')+(m.Path?' · '+m.Path:'')+(m.Rejected?' · 异常包 '+m.Rejected:'');
+  }catch(e){
+    $('mapNote').textContent=e.message;
+    if(action!=='status')$('mapNote').dataset.until=Date.now()+3500;
+  }finally{mapPending=false}
+}
+$('mapStart').onclick=()=>mapRequest('start');
+$('mapSave').onclick=()=>mapRequest('save');
+setInterval(()=>{if(Date.now()>Number($('mapNote').dataset.until||0))mapRequest()},400);
 init();setInterval(poll,100);
 setInterval(()=>fetch('/api/ping').catch(()=>{}),2000);

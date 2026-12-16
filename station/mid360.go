@@ -119,6 +119,8 @@ func startSampling(host, device net.IP) string {
 }
 
 type receiver struct {
+	maps                *mapWriter
+	done                chan struct{}
 	conn                *net.UDPConn
 	mu                  sync.Mutex
 	latest              []byte
@@ -129,12 +131,14 @@ type receiver struct {
 }
 
 func (s *receiver) read(device net.IP) {
+	defer close(s.done)
 	buf := make([]byte, 2048)
 	block := make([]byte, 0, 320000)
 	start := time.Now()
 	for {
 		n, peer, err := s.conn.ReadFromUDP(buf)
 		if err != nil {
+			s.maps.finish("断开保存")
 			s.mu.Lock()
 			s.note = "接收结束：" + err.Error()
 			s.mu.Unlock()
@@ -152,7 +156,9 @@ func (s *receiver) read(device net.IP) {
 		if len(block) > 14*40000 {
 			block = block[:0]
 		}
+		offset := len(block)
 		block, ok = decodePoints(block, buf[:n])
+		s.maps.appendPacket(block[offset:], ok, ok && le.Uint32(buf[24:]) == 0)
 		s.mu.Lock()
 		if ok {
 			if now.Sub(s.last) > time.Second {
@@ -192,7 +198,8 @@ func localIPs() map[string]*net.IPNet {
 	return out
 }
 
-func registerMid360(mux *http.ServeMux) {
+func registerMid360(mux *http.ServeMux) *mapWriter {
+	maps := &mapWriter{}
 	var mu sync.Mutex
 	var s *receiver
 	var cfg settings
@@ -249,7 +256,7 @@ func registerMid360(mux *http.ServeMux) {
 				return
 			}
 			c.SetReadBuffer(4 << 20)
-			s = &receiver{conn: c, note: "只接收，等待设备推流"}
+			s = &receiver{conn: c, note: "只接收，等待设备推流", maps: maps, done: make(chan struct{})}
 			cfg = a
 			go s.read(dev)
 			if a.Active {
@@ -261,6 +268,7 @@ func registerMid360(mux *http.ServeMux) {
 		case "POST /api/mid360/stop":
 			if s != nil {
 				s.conn.Close()
+				<-s.done
 				s = nil
 			}
 		case "GET /api/mid360/frame":
@@ -286,7 +294,8 @@ func registerMid360(mux *http.ServeMux) {
 			w.Header().Set("X-Note", url.PathEscape(note))
 			w.Write(data)
 		default:
-			http.NotFound(w, r)
+			maps.serve(w, r, s)
 		}
 	})
+	return maps
 }

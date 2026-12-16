@@ -10,3 +10,8 @@ Desktop.ini
 # Python
 __pycache__/
 *.pyc
+
+# 现场点云和本地上位机构建
+/maps/
+/SensorDemoBench-Mid360*.exe
+/station/maps/

@@ -24,7 +24,15 @@ aside select,aside input[type=text]{display:block;width:100%;margin:4px 0 10px}l
 <header><a href="index.html">‹ 演示台</a><h1>Mid-360 · 三维点云</h1><span id="state">未连接</span></header>
 <main><article><nav><button id="iso" class="on">立体</button><button id="top">俯视</button><button id="side">侧视</button>
 <select id="color" aria-label="着色方式"><option>按高度</option><option>按距离</option><option>按反射率</option></select>
-<button id="hold" disabled>冻结画面</button><button id="save" disabled>导出 CSV</button></nav>
+<button id="hold" disabled>冻结画面</button><button id="save" disabled>单帧 CSV</button></nav>
+<div style="background:#10283a;padding:10px 16px;border-top:1px solid var(--line)">
+<section style="margin:0"><strong>固定机位地图</strong>
+<select id="mapLimit" aria-label="地图采集时长"><option value="10">10 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option><option value="300">5 分钟</option></select>
+<button id="mapStart" disabled>开始累积</button>
+<button id="mapSave" disabled style="color:#ffce74">停止并保存 PCD</button>
+<span id="mapStats"></span></section>
+<div id="mapNote" role="status" style="color:#acc9dd;font-size:13px;overflow-wrap:anywhere;margin-top:6px">雷达保持静止，定时保存全部有效点。画面冻结不影响采集。</div>
+</div>
 <div class="view"><canvas id="cloud"></canvas><div id="empty">连接雷达后显示点云</div><div id="legend"></div></div>
 <footer>拖动旋转 · 滚轮缩放 · 点击测点并冻结 · 网格 1 m · X 前 / Y 左 / Z 上</footer></article>
 <aside><h2>网络连接</h2>
