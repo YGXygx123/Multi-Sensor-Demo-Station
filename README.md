@@ -2,6 +2,19 @@
 
 面向教学 / 实验室的多传感器演示台：IMU、磁力计、GPS 罗盘、气压计、3D ToF 等传感器的原理学习资料、交互演示、上位机与硬件设计文档。
 
+## Livox Mid-360 接入
+
+从 `station/` 构建新版上位机，在首页选择「Mid-360 实机」。保留原 2D 雷达仿真和 v0.1 历史安装包。Windows x64 构建需 Go 1.24.7 或兼容的新版本，无第三方依赖。
+
+```powershell
+Set-Location station
+go test ./...
+go build -trimpath -ldflags "-H windowsgui -s -w" -o ..\SensorDemoBench-Mid360.exe .
+```
+
+- [连接说明、数据格式与实机验收](docs/上位机/Mid-360接入.md)
+- [单文件原理演示](docs/演示Demo/06_激光雷达.html) 可下载后双击，不需要雷达。实机页需运行新版宿主。
+
 ## 目录
 
 | 目录 | 内容 |

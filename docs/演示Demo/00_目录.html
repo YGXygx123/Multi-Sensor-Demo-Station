@@ -30,7 +30,7 @@ footer{padding:14px 40px;color:var(--muted);font-size:13px;border-top:1px solid 
 <body>
 <header>
 <h1>多传感器演示台 · 教学 Demo</h1>
-<p>五个传感器各一个独立演示页，双击即可在浏览器中打开，不需要联网、不需要硬件。每页右上角有「器件资料」（型号 / 结构 / 原理 / 参数 / 使用，快捷键 I）和「讲解要点」，空格键暂停 / 继续；每页底部有导航栏，可回到目录或直接跳到其他 demo。</p>
+<p>六个独立仿真页，双击即可离线使用。前五页含器件资料。Mid-360 实时点云请从新版上位机的「Mid-360 实机」进入。</p>
 </header>
 <main>
 <a class="card" href="01_IMU.html" style="--accent:var(--c1)">
@@ -58,6 +58,11 @@ footer{padding:14px 40px;color:var(--muted);font-size:13px;border-top:1px solid 
 <span class="q">前面的东西多远、什么形状？</span>
 <span class="desc">dToF 单光子直方图、iToF 四相位测距与距离折回；深度伪彩图与可旋转点云，展示飞点、多径与黑色物体空洞。</span>
 </a>
+<a class="card" href="06_激光雷达.html" style="--accent:var(--c1)">
+<span class="no">06</span><span class="name">激光雷达（Livox Mid-360）</span>
+<span class="q">怎样从一次测距得到三维点云？</span>
+<span class="desc">脉冲测距、回波强度、非重复扫描、地面盲区与运动补偿。此页为教学仿真。</span>
+</a>
 </main>
 <div class="pdfs"><b>配套资料（PDF）：</b>
 <a href="Demo文档/01_IMU惯性测量单元.pdf">01 IMU 惯性测量单元</a>
@@ -66,7 +71,7 @@ footer{padding:14px 40px;color:var(--muted);font-size:13px;border-top:1px solid 
 <a href="Demo文档/04_气压计.pdf">04 气压计</a>
 <a href="Demo文档/05_3DToF相机.pdf">05 3D ToF 相机</a><br>
 各页「器件资料」中的参数已对照官方数据手册核对，并注明了手册编号与版本。</div>
-<div class="order"><b>建议讲解顺序：</b>01 IMU → 02 磁力计 → 03 GPS 罗盘 → 04 气压计 → 05 3D ToF。前三个共用一套姿态数学，气压计补上高度，ToF 把视角从「自己」转向「周围环境」。配套原理文档见 <b>docs\学习资料\传感器原理与运行逻辑（IMU·GPS罗盘·磁力计·气压计·3D ToF）.md</b>。</div>
+<div class="order"><b>建议讲解顺序：</b>01 IMU → 02 磁力计 → 03 GPS 罗盘 → 04 气压计 → 05 3D ToF → 06 Mid-360。前三个共用一套姿态数学，气压计补上高度，ToF 把视角从「自己」转向「周围环境」。配套原理文档见 <b>docs\学习资料\传感器原理与运行逻辑（IMU·GPS罗盘·磁力计·气压计·3D ToF）.md</b>。</div>
 <footer>多传感器演示台 · 教学 Demo · 纯仿真</footer>
 </body>
 </html>

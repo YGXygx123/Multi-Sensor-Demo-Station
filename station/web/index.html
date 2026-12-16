@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多传感器演示台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="none" stroke="#22D3EE" stroke-width="2"/><circle cx="14" cy="14" r="5" fill="none" stroke="#22D3EE" stroke-width="2"/><path d="M14 2v6M14 20v6M2 14h6M20 14h6" stroke="#22D3EE" stroke-width="2"/></svg>
+      <div><b>多传感器演示台</b><small>MULTI-SENSOR DEMO BENCH</small></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px"><span class="lab">数据源</span><div class="segc" id="srcseg"><button class="on" aria-pressed="true">仿真</button><button>Mid-360 实机</button><button>数据回放</button></div></div>
+    <label style="display:flex;align-items:center;gap:10px" class="lab">仿真场景<select id="scene"><option value="1">手持晃动 / 慢速移动</option><option value="0">室内静止</option><option value="2">室外行驶（含遮挡）</option></select></label>
+    <div style="flex:1"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button class="ibtn" id="btnReset" aria-label="重置仿真"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20L9 12l10-8v16z"/><path d="M5 19V5"/></svg></button>
+      <button class="ibtn" id="btnPlay" aria-label="暂停"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button class="ibtn" id="btnStep" aria-label="单步 0.1 秒"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l10 8-10 8V4z"/><path d="M19 5v14"/></svg></button>
+      <select id="speed" aria-label="仿真速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option></select>
+    </div>
+    <div class="clock"><span>仿真时间</span><span id="clock">00:00:00.000</span></div>
+    <div class="pill"><span class="dot"></span><span id="fps">—</span></div>
+  </header>
+  <div class="body">
+    <nav class="side" aria-label="传感器模块"></nav>
+    <main></main>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script src="core.js"></script>
+<script src="m_imu.js"></script>
+<script src="m_mag.js"></script>
+<script src="m_cmp.js"></script>
+<script src="m_gnss.js"></script>
+<script src="m_cam.js"></script>
+<script src="m_stereo.js"></script>
+<script src="m_lidar.js"></script>
+<script src="m_home.js"></script>
+<script>
+  [MOD_IMU,MOD_MAG,MOD_CMP,MOD_GNSS,MOD_CAM,MOD_STR,MOD_LDR].forEach(register);
+  App.mods.HOME=MOD_HOME;
+  start();
+</script>
+</body>
+</html>

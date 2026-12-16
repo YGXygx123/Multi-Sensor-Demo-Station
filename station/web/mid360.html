@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mid-360 · 三维点云 | 多传感器演示台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09121f;color:#d9e7f7;font:14px/1.6 "Microsoft YaHei",sans-serif;--line:#24374b;--accent:#46decd}
+header,nav,section,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:15px 22px;border-bottom:1px solid var(--line);background:#101d2c}
+h1{font-size:19px;margin:0}strong,a{color:var(--accent)}a{text-decoration:none}
+#state{margin-left:auto;color:#ffce74;font-weight:bold}main{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:14px;padding:14px;height:calc(100dvh - 65px);min-height:630px}
+article,aside{border:1px solid var(--line);border-radius:12px;background:#101d2c;overflow:hidden}article{display:flex;flex-direction:column}nav,footer{padding:12px 16px}aside{overflow:auto;padding:0 18px}
+button,input,select{font:inherit;background:#14283b;color:inherit;border:1px solid #354c64;padding:6px 11px;border-radius:6px;min-width:0}button,select{cursor:pointer}button:hover,button.on{color:var(--accent);border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+#start{background:var(--accent);color:#132133;font-weight:bold;flex:1}
+.view{position:relative;flex:1;background:radial-gradient(ellipse at center,#12273b,#070f1a);min-height:300px}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+#empty{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);background:#0e1a2ae8;padding:16px 24px;text-align:center;border:1px solid #37536b;border-radius:8px;pointer-events:none}
+#legend{position:absolute;bottom:12px;left:18px;font-size:12px;pointer-events:none}
+#legend:before{content:"";display:block;background:linear-gradient(90deg,#477aff,#26d9ce,#ffdc59,#ff6457);height:5px;border-radius:4px}
+footer,small,p,.lab{font-size:13px;color:#a9bed5}p{margin:8px 0 14px;overflow-wrap:anywhere}
+h2{font-size:15px;padding-top:12px;margin:12px 0;border-top:1px solid var(--line)}h2:first-child{padding:0;border:none}
+aside select,aside input[type=text]{display:block;width:100%;margin:4px 0 10px}label{display:block}section{margin-top:10px}dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:8px 0}dd{font:16px/1.5 Consolas,monospace;color:#69e0da;margin:0}dt{color:#adc1da}
+#picked{white-space:pre-line;color:#f5cc77}#notice{color:#ffce74}
+@media(max-width:860px){main{display:block;height:auto}article{min-height:540px;margin-bottom:12px}aside{padding-bottom:12px}}
+</style></head><body>
+<header><a href="index.html">‹ 演示台</a><h1>Mid-360 · 三维点云</h1><span id="state">未连接</span></header>
+<main><article><nav><button id="iso" class="on">立体</button><button id="top">俯视</button><button id="side">侧视</button>
+<select id="color" aria-label="着色方式"><option>按高度</option><option>按距离</option><option>按反射率</option></select>
+<button id="hold" disabled>冻结画面</button><button id="save" disabled>导出 CSV</button></nav>
+<div class="view"><canvas id="cloud"></canvas><div id="empty">连接雷达后显示点云</div><div id="legend"></div></div>
+<footer>拖动旋转 · 滚轮缩放 · 点击测点并冻结 · 网格 1 m · X 前 / Y 左 / Z 上</footer></article>
+<aside><h2>网络连接</h2>
+<label>本机网卡<select id="host"></select></label>
+<label>雷达 IPv4<input id="device" type="text" placeholder="填写设备实际地址" autocomplete="off"></label>
+<label><input id="active" type="checkbox"> 设置点云目标并启动采样</label>
+<p>仅接收时需设备已向本网卡 UDP 56301 推流。勾选后将改变雷达推流目标。请先关闭 Viewer 和其他驱动。</p>
+<section><button id="start">开始接收</button><button id="stop" disabled>断开</button></section>
+<p id="notice" role="status"></p>
+<h2>数据监测</h2><dl><dt>有效点 / 约 100 ms</dt><dd id="count">—</dd><dt>已收数据包</dt><dd id="packets">—</dd><dt>丢弃异常包</dt><dd id="bad">—</dd><dt>距上次收包</dt><dd id="age">—</dd></dl>
+<h2>测点读数</h2><p id="picked">点击点云查看坐标、斜距和反射率。</p>
+<p>冻结只暂停画面。断开会关闭本机接收，不会关闭雷达或恢复先前目标。</p>
+</aside></main><script src="mid360.js"></script></body></html>

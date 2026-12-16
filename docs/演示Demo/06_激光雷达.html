@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>激光雷达（Livox Mid-360）· 教学 Demo</title>
+<style>
+:root{--bg:#0f1419; --panel:#182029; --border:#2a3542; --text:#e6edf3; --muted:#8b98a5; --c1:#4ea1ff; --c2:#ff7b72; --c3:#3fb950; --c4:#d29922; --c5:#bc8cff; --axX:#ff6b6b; --axY:#51cf66; --axZ:#4dabf7;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",sans-serif;overflow:hidden}
+.mono{font-family:Consolas,"Courier New",monospace}
+#app{display:flex;flex-direction:column;height:100vh;min-height:520px;padding:8px 10px 4px;gap:6px}
+header{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 12px;flex:none}
+header h1{font-size:18px;margin:0;white-space:nowrap}
+header .principle{color:var(--muted);font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .principle b{color:var(--c4);font-family:Consolas,"Courier New",monospace;font-weight:normal}
+.btn{background:#1f2a36;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--c1)}
+.btn.on{background:#1d3550;border-color:var(--c1);color:#fff}
+.btn.sm{font-size:12px;padding:3px 8px}
+.tabs{display:flex;gap:6px;flex:none;align-items:center}
+.tab{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px 8px 0 0;padding:5px 16px;font:inherit;font-size:14px;cursor:pointer}
+.tab.on{background:var(--panel);color:var(--text);border-color:var(--c1);border-bottom-color:var(--panel)}
+.tabs .hint{margin-left:auto;color:var(--muted);font-size:12px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 292px;gap:8px;position:relative}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.ph{font-size:13px;color:var(--muted);padding:5px 10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;flex:none;white-space:nowrap;overflow:hidden}
+.ph b{color:var(--text)}
+.cv{flex:1;min-height:0;position:relative}
+.cv canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#leftCv{cursor:default}
+#readouts{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px 12px;padding:6px 10px;border-top:1px solid var(--border);font-size:12px}
+.ro{display:flex;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden}
+.ro span{color:var(--muted)}
+.ro b{font-family:Consolas,"Courier New",monospace;font-weight:normal;color:var(--text)}
+.ro b.g{color:var(--c3)} .ro b.r{color:var(--c2)} .ro b.y{color:var(--c4)}
+#ctrl{overflow-y:auto;padding:8px 10px;flex:1;min-height:0}
+.grp{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--border)}
+.grp:last-child{border-bottom:none}
+.grp h4{margin:0 0 6px;font-size:13px;color:var(--c1);font-weight:normal}
+.row{margin:2px 0 7px}
+.lab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);gap:6px}
+.lab b{color:var(--text);font-weight:normal;font-family:Consolas,"Courier New",monospace;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--c1);margin:2px 0;height:16px}
+.chk{display:flex;align-items:center;gap:6px;font-size:12.5px;margin:5px 0;cursor:pointer;user-select:none}
+.chk input{accent-color:var(--c1);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:5px}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:3px 0 7px}
+.note{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:4px}
+#strip{flex:none;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:5px 10px}
+#steps{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden}
+#steps .tt{font-size:12.5px;color:var(--c1);margin-right:6px;white-space:nowrap}
+.step{font-size:12px;padding:2px 8px;border-radius:12px;border:1px solid var(--border);color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
+.step.done{color:var(--text)}
+.step.act{background:#1b3a26;border-color:var(--c3);color:#fff}
+.arr{color:var(--muted);font-size:11px}
+#stepDesc{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stepDesc b{color:var(--c3);font-weight:normal}
+footer{flex:none;text-align:center;font-size:11.5px;color:var(--muted)}
+#notes{position:absolute;right:0;top:0;bottom:0;width:min(540px,50%);z-index:5;overflow:auto;display:none;padding:10px 16px;box-shadow:-6px 0 18px rgba(0,0,0,.45);font-size:13.5px;line-height:1.65}
+#notes.open{display:block}
+#notes h3{margin:4px 0 6px;color:var(--c4);font-size:15px}
+#notes h4{margin:10px 0 4px;color:var(--c1);font-size:13.5px}
+#notes ol,#notes ul{margin:0;padding-left:22px}
+#notes li{margin:3px 0}
+#notes code{font-family:Consolas,"Courier New",monospace;color:var(--c4)}
+#notes .x{float:right}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>激光雷达（Livox Mid-360）</h1>
+    <div class="principle">原理：905 nm 激光器发出纳秒级短脉冲，物体反射后由 APD 接收并计时，<b>d = c·t / 2</b>；光束按非重复轨迹扫过 水平 360° × 垂直 −7°～52° 视场，每秒约 20 万点组成点云。</div>
+    <a class="btn" href="00_目录.html">目录</a><button class="btn" id="btnNotes">讲解要点 ▸</button>
+  </header>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-t="0">① 脉冲测距</button>
+    <button class="tab" data-t="1">② 非重复扫描与视场</button>
+    <button class="tab" data-t="2">③ 点云场景</button>
+    <span class="hint">空格键：暂停 / 继续</span>
+  </div>
+  <main>
+    <section class="panel">
+      <div class="ph"><span><b>原理演示</b> · <span id="leftSub"></span></span><span id="leftHint"></span></div>
+      <div class="cv"><canvas id="leftCv"></canvas></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><span><b>实时数据</b> · <span id="rightSub"></span></span></div>
+      <div class="cv"><canvas id="rightCv"></canvas></div>
+      <div id="readouts"></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><span><b>控制面板</b></span></div>
+      <div id="ctrl"></div>
+    </section>
+    <aside class="panel" id="notes"></aside>
+  </main>
+  <div id="strip">
+    <div id="steps"></div>
+    <div id="stepDesc"></div>
+  </div>
+  <footer>多传感器演示台 · 教学 Demo · 纯仿真</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const C_LIGHT = 299792458;          // 光速 m/s
+const V_MNS = C_LIGHT*1e-9;         // 光速 m/ns ≈ 0.3
+const TAU = Math.PI * 2;
+const DEG = Math.PI/180;
+// Box–Muller 高斯随机数 N(0,1)
+function randn(){ let u = 0, v = 0; while(u === 0) u = Math.random(); while(v === 0) v = Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v); }
+
+// ---------- Mid-360 参数：来自规格书；sigma（测距精度）为示意，以官方规格为准 ----------
+const SPEC = {rate:200000, fps:10, elMin:-7, elMax:52, rMin:0.1, r10:40, r80:70, imuHz:200, sigma:0.02};
+
+// 回波模型：P = K·ρ·cosθ·e^(−2αd) / d²，单位是接收噪声 σ 的倍数。
+// α、K 是示意值：取 α 使“10% 反射率 40 m、80% 反射率 70 m”在默认阈值 4.5σ 下同时成立。
+const ALPHA = Math.log((0.8/4900)/(0.1/1600))/60;   // ≈ 0.016 /m
+const THR0 = 4.5;
+const KAMP = THR0*1600/0.1*Math.exp(2*ALPHA*40);
+function echoAmp(rho, cosT, d){ return KAMP*rho*cosT*Math.exp(-2*ALPHA*d)/(d*d); }
+// 等效反射率 rc（已含 cosθ）在阈值 thr 下的最大量程（二分）
+function maxRange(rc, thr){
+  if(rc <= 0 || echoAmp(rc, 1, SPEC.rMin) < thr) return 0;
+  let lo = SPEC.rMin, hi = 400;
+  for(let i = 0; i < 50; i++){ const m = (lo + hi)/2; if(echoAmp(rc, 1, m) >= thr) lo = m; else hi = m; }
+  return lo;
+}
+
+// 非重复扫描轨迹（示意，不是 Mid-360 的真实图样）：
+// 局部玫瑰线 r = cos(kφ)，k 取无理数，花瓣每圈错开一点、永不精确重复；整体再随转子绕方位旋转。
+const SCAN = {rot:10, fp:173.7, k:2 + (1 + Math.sqrt(5))/2, wa:26};
+// 写入 out：[方位角°(0~360), 俯仰角°(−7~52), 局部 u, 局部 v]
+function scanAt(t, out){
+  const ph = TAU*SCAN.fp*t, r = Math.cos(SCAN.k*ph);
+  const u = r*Math.cos(ph), v = r*Math.sin(ph);
+  let az = (360*SCAN.rot*t + SCAN.wa*u) % 360; if(az < 0) az += 360;
+  out[0] = az; out[1] = 22.5 + 29.5*v; out[2] = u; out[3] = v;
+  return out;
+}
+function niceStep(x){ const p = Math.pow(10, Math.floor(Math.log10(x))), m = x/p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10)*p; }
+
+const COL = {bg:'#0f1419', panel:'#182029', border:'#2a3542', text:'#e6edf3', muted:'#8b98a5', c1:'#4ea1ff', c2:'#ff7b72', c3:'#3fb950', c4:'#d29922', c5:'#bc8cff', axX:'#ff6b6b', axY:'#51cf66', axZ:'#4dabf7'};
+const MONO = 'Consolas,"Courier New",monospace';
+const SANS = '"Microsoft YaHei","PingFang SC",sans-serif';
+const $ = id => document.getElementById(id);
+const clamp = (x,a,b) => x < a ? a : (x > b ? b : x);
+const fx = (x,n) => Number.isFinite(x) ? x.toFixed(n) : '—';
+
+// ---------- Turbo 伪彩色表 ----------
+const TURBO = [], TURBO_CSS = [];
+for(let i = 0; i < 256; i++){
+  const x = i/255;
+  let r = 0.13572138 + x*(4.61539260 + x*(-42.66032258 + x*(132.13108234 + x*(-152.94239396 + x*59.28637943))));
+  let g = 0.09140261 + x*(2.19418839 + x*(4.84296658 + x*(-14.18503333 + x*(4.27729857 + x*2.82956604))));
+  let b = 0.10667330 + x*(12.64194608 + x*(-60.58204836 + x*(110.36276771 + x*(-89.90310912 + x*27.34824973))));
+  r = clamp(r,0,1)*255|0; g = clamp(g,0,1)*255|0; b = clamp(b,0,1)*255|0;
+  TURBO.push([r,g,b]); TURBO_CSS.push('rgb('+r+','+g+','+b+')');
+}
+
+// ---------- 画布工具 ----------
+function prep(cv){
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(10, cv.clientWidth), h = Math.max(10, cv.clientHeight);
+  const W = Math.round(w*dpr), H = Math.round(h*dpr);
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  ctx.lineCap = 'butt'; ctx.setLineDash([]); ctx.globalAlpha = 1;
+  return {ctx, w, h};
+}
+function T(ctx, s, x, y, o){
+  o = o || {};
+  ctx.font = (o.bold ? 'bold ' : '') + (o.size || 12) + 'px ' + (o.mono ? MONO : SANS);
+  ctx.fillStyle = o.color || COL.text;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  ctx.fillText(s, x, y);
+}
+// 自动换行（按字符），超出 maxY 的行不画；返回下一行 y
+function wrapT(ctx, s, x, y, maxW, lh, o, maxY){
+  o = o || {};
+  ctx.font = (o.bold ? 'bold ' : '') + (o.size || 12) + 'px ' + (o.mono ? MONO : SANS);
+  let line = '';
+  for(const ch of s){
+    if(ctx.measureText(line + ch).width > maxW && line){ if(maxY === undefined || y <= maxY) T(ctx, line, x, y, o); y += lh; line = ch; }
+    else line += ch;
+  }
+  if(line && (maxY === undefined || y <= maxY)) T(ctx, line, x, y, o);
+  return y + lh;
+}
+function L(ctx, x1, y1, x2, y2, col, lw, dash){
+  ctx.strokeStyle = col; ctx.lineWidth = lw || 1;
+  ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.setLineDash([]);
+}
+function rr(ctx, x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function box(ctx, x, y, w, h, fill, stroke){ rr(ctx,x,y,w,h,6); if(fill){ ctx.fillStyle = fill; ctx.fill(); } if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } }
+function arrowHead(ctx, x, y, ang, s, col){
+  ctx.fillStyle = col; ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x - s*Math.cos(ang - 0.4), y - s*Math.sin(ang - 0.4)); ctx.lineTo(x - s*Math.cos(ang + 0.4), y - s*Math.sin(ang + 0.4));
+  ctx.closePath(); ctx.fill();
+}
+
+// =====================================================================
+//                       状 态 与 默 认 值
+// =====================================================================
+const DEF = {
+  r: {dist:15, refl:50, ang:0, thr:4.5, amb:100, occ:'none'},
+  s: {integ:0.3, speed:0.1, res:0.5, show16:true},
+  p: {v:1.0, w:0, deskew:false, h:0.5, colorBy:'height', nFr:1, showScene:true, showBlind:true}
+};
+let R, S, P;
+let tab = 0, paused = false, gt = 0;
+function glow(ctx, x, y, r, rgb, al){
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(' + rgb + ',' + al + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+}
+const fd = d => d < 1 ? fx(d, 3) : d < 10 ? fx(d, 2) : fx(d, 1);
+
+// =====================================================================
+//                       ① 脉冲测距
+// =====================================================================
+const NW = 700, SAT = 80, XTALK = 25, CYC_DUR = 2.2;   // 波形采样点数、饱和幅度、内部串扰幅度（σ 倍数，示意）、慢放一个脉冲用时 s
+const OCC = {none:null, leaf:{name:'树叶', rho:0.2, tr:0.75}, glass:{name:'玻璃', rho:0.03, tr:0.92}};   // rho：等效反射率；tr：单程透过率（示意）
+const noiseSig = () => (1 + R.amb*0.02)/3;                 // 日光抬高接收噪声（示意）
+const occDist = () => Math.max(0.3, R.dist*0.45);
+function rEchoes(){
+  const out = [], cosT = Math.cos(R.ang*DEG);
+  let tr2 = 1;
+  const o = OCC[R.occ];
+  if(o){ const dO = occDist(); if(dO < R.dist){ out.push({d:dO, a:echoAmp(o.rho, 1, dO), lab:o.name}); tr2 = o.tr*o.tr; } }
+  out.push({d:R.dist, a:echoAmp(R.refl/100, cosT, R.dist)*tr2, lab:'目标'});
+  return out;
+}
+function rWin(){ const need = Math.max(R.dist, 0.1)*1.25; for(const m of [1,2,5,10,20,50,100,150]) if(m >= need) return m; return 150; }
+function rNewCycle(){
+  const Dm = rWin(), Tw = 2*Dm/V_MNS, sp = Math.max(Tw/180, 0.5), sig = noiseSig();   // sp：显示用脉宽 σ（为看清已放大，示意）
+  const ech = rEchoes(), thr = R.thr*sig, tBl = 2*SPEC.rMin/V_MNS;
+  const wave = new Float32Array(NW);
+  for(let i = 0; i < NW; i++){
+    const t = i/(NW - 1)*Tw;
+    let v = XTALK*Math.exp(-0.5*(t/sp)*(t/sp));
+    for(const e of ech){ const q = (t - 2*e.d/V_MNS)/sp; v += e.a*Math.exp(-0.5*q*q); }
+    wave[i] = Math.min(v, SAT) + sig*randn();
+  }
+  // 真实回波：幅度（含噪声）过阈值且不在盲区才出点
+  const dets = ech.map(e => {
+    const te = 2*e.d/V_MNS, a = wave[Math.round(te/Tw*(NW-1))];
+    if(e.d < SPEC.rMin) return {te, d:e.d, ok:false, why:'盲区', lab:e.lab, a};
+    if(a < thr) return {te, d:e.d, ok:false, why:'低于阈值', lab:e.lab, a};
+    const snr = a/sig, sd = SPEC.sigma*Math.max(1, 8/snr);
+    return {te, d:e.d, ok:true, dm:e.d + sd*randn(), a, snr, lab:e.lab};
+  });
+  // 虚警：远离串扰和回波的位置，纯噪声向上穿过阈值 → 噪点
+  const fa = [];
+  for(let i = 1; i < NW; i++){
+    const t = i/(NW - 1)*Tw;
+    if(t < Math.max(tBl, 4*sp)) continue;
+    if(ech.some(e => Math.abs(t - 2*e.d/V_MNS) < 4*sp)) continue;
+    if(wave[i] >= thr && wave[i-1] < thr) fa.push({te:t, d:t*V_MNS/2});
+  }
+  R.cyc = {Dm, Tw, sp, sig, thr, tBl, ech, wave, dets, fa, ph:0, hold:0};
+}
+function rUpdate(dt){
+  const c = R.cyc;
+  if(c.hold > 0){ c.hold -= dt; if(c.hold <= 0) rNewCycle(); return; }
+  c.ph += dt/CYC_DUR;
+  if(c.ph >= 1){
+    c.ph = 1; c.hold = 0.8; R.nCyc++;
+    const ok = c.dets.find(d => d.ok && d.lab === '目标');
+    if(ok){ R.hist.push(ok.dm); if(R.hist.length > 30) R.hist.shift(); }
+    R.nFa += c.fa.length;
+  }
+}
+function rChanged(){ R.hist = []; R.nCyc = 0; R.nFa = 0; rNewCycle(); }
+function drawRLeft(ctx, w, h){
+  const c = R.cyc, Dm = c.Dm, tc = c.ph*c.Tw, top = h*0.50;
+  const cy = top*0.50 + 4, xs = 118, xe = w - 30;
+  const mx = d => xs + (xe - xs)*Math.sqrt(clamp(d, 0, Dm)/Dm);
+  // 盲区
+  ctx.fillStyle = 'rgba(255,123,114,0.14)'; ctx.fillRect(xs, cy - 62, Math.max(2, mx(SPEC.rMin) - xs), 124);
+  T(ctx, '盲区 <0.1 m', xs + 2, cy - 66, {size:10.5, color:COL.c2});
+  // 雷达本体
+  box(ctx, 12, cy - 52, xs - 18, 104, '#223041', COL.border);
+  ctx.fillStyle = '#2f4156'; ctx.beginPath(); ctx.ellipse(12 + (xs - 18)/2, cy - 52, (xs - 18)/2 - 6, 8, 0, Math.PI, TAU); ctx.fill();
+  T(ctx, 'Mid-360', 20, cy - 30, {size:13, bold:true});
+  ctx.fillStyle = COL.c2; ctx.fillRect(xs - 24, cy - 24, 16, 16);
+  ctx.fillStyle = COL.c1; ctx.fillRect(xs - 24, cy + 8, 16, 16);
+  T(ctx, 'LD 905nm', 18, cy - 11, {size:11, color:COL.c2});
+  T(ctx, 'APD', 18, cy + 20, {size:12, color:COL.c1}); T(ctx, '+计时', 18, cy + 35, {size:11, color:COL.muted});
+  // 光路
+  L(ctx, xs, cy - 16, mx(R.dist), cy - 16, 'rgba(255,123,114,0.22)', 1, [4,4]);
+  L(ctx, mx(R.dist), cy + 16, xs, cy + 16, 'rgba(78,161,255,0.22)', 1, [4,4]);
+  // 标尺（平方根刻度）
+  const ry = top - 16;
+  L(ctx, xs, ry, xe, ry, COL.muted);
+  for(const d of [0.1, 0.5, 1, 2, 5, 10, 20, 40, 70, 100, 150]){ if(d > Dm) break; const x = mx(d); L(ctx, x, ry, x, ry - 5, COL.muted); T(ctx, d + ' m', x, ry + 12, {size:10, align:'center', color:COL.muted, mono:true}); }
+  T(ctx, '平方根刻度', xe, ry - 8, {size:10, align:'right', color:COL.muted});
+  // 最大量程
+  const mr = maxRange(R.refl/100*Math.cos(R.ang*DEG)*(OCC[R.occ] ? OCC[R.occ].tr*OCC[R.occ].tr : 1), c.thr);
+  if(mr > 0 && mr < Dm){ const x = mx(mr); L(ctx, x, cy - 70, x, ry - 6, COL.c4, 1, [5,4]); T(ctx, '当前条件最大量程 ≈ ' + fx(mr, 1) + ' m', clamp(x, xs + 80, xe - 80), cy - 74, {size:11, align:'center', color:COL.c4}); }
+  // 遮挡物
+  const o = OCC[R.occ];
+  if(o){
+    const xo = mx(occDist());
+    if(R.occ === 'leaf'){
+      for(let k = 0; k < 22; k++){ const a = k*2.399, rr2 = 6 + (k*7) % 22; ctx.fillStyle = k % 3 ? 'rgba(63,185,80,0.8)' : 'rgba(46,140,60,0.8)'; ctx.beginPath(); ctx.ellipse(xo + Math.cos(a)*rr2*0.5, cy + Math.sin(a)*rr2*2.2, 5, 3, a, 0, TAU); ctx.fill(); }
+    } else { ctx.fillStyle = 'rgba(120,190,255,0.35)'; ctx.fillRect(xo - 2, cy - 56, 5, 112); L(ctx, xo + 3, cy - 56, xo + 3, cy + 56, 'rgba(200,230,255,0.7)', 1); }
+    T(ctx, o.name, xo, cy + 72, {size:11, align:'center', color:R.occ === 'leaf' ? COL.c3 : '#9ccfff'});
+  }
+  // 目标（按入射角倾斜）
+  const xt = mx(R.dist), gv = Math.round(50 + 190*R.refl/100);
+  ctx.save(); ctx.translate(xt + 6, cy); ctx.rotate(-R.ang*DEG*0.9);
+  ctx.fillStyle = 'rgb(' + gv + ',' + gv + ',' + gv + ')'; ctx.fillRect(-5, -50, 10, 100); ctx.restore();
+  T(ctx, '目标', xt + 6, cy - 58, {size:12, align:'center'});
+  T(ctx, 'ρ=' + R.refl + '% θ=' + R.ang + '°', clamp(xt + 6, 60, w - 60), cy + 72 + (o ? 14 : 0), {size:11, align:'center', color:COL.muted, mono:true});
+  // 慢放的光脉冲
+  const pos = V_MNS*tc;
+  if(c.ph > 0 && c.ph < 1){
+    if(pos < R.dist) glow(ctx, mx(pos), cy - 16, 14, '255,123,114', o && pos > occDist() ? 0.7 : 1);
+    else { const r = 2*R.dist - pos; const tg = c.dets[c.dets.length - 1]; if(r > 0) glow(ctx, mx(r), cy + 16, 14, '78,161,255', clamp(0.25 + Math.log10(1 + tg.a)/3, 0.25, 1)); }
+    if(o && pos > occDist()){ const r = 2*occDist() - pos; if(r > 0) glow(ctx, mx(r), cy + 16, 11, '210,153,34', clamp(0.25 + Math.log10(1 + c.dets[0].a)/3, 0.25, 1)); }
+  }
+  // ---------- 下半：TDC 计时与公式 ----------
+  let y = top + 20;
+  T(ctx, '单脉冲慢放（真实往返只有几十到几百 ns；每秒发射约 20 万个脉冲）', 14, y, {size:12.5, color:COL.c1});
+  y += 30;
+  T(ctx, 't = ' + fx(tc, 2) + ' ns', 14, y, {size:20, mono:true, bold:true});
+  T(ctx, '→  c·t/2 = ' + fd(tc*V_MNS/2) + ' m', 190, y, {size:16, mono:true, color:COL.c4});
+  y += 24;
+  for(const d of c.dets){
+    if(d.te > tc && c.ph < 1) continue;
+    let s, col;
+    if(d.ok){ s = '✓ ' + d.lab + '回波  t=' + fx(d.te, 2) + ' ns → 测得 ' + fd(d.dm) + ' m（幅度 ' + fx(d.a, 1) + 'σ ≥ 阈值 ' + fx(c.thr, 1) + 'σ）'; col = COL.c3; }
+    else if(d.why === '盲区'){ s = '✗ ' + d.lab + '在 0.1 m 以内：回波与发射串扰重叠，不出点'; col = COL.c2; }
+    else { s = '✗ ' + d.lab + '回波 ' + fx(d.a, 1) + 'σ < 阈值 ' + fx(c.thr, 1) + 'σ：太弱，不出点'; col = COL.c2; }
+    y = wrapT(ctx, s, 14, y, w - 28, 16, {size:12, color:col});
+  }
+  const nfa = c.fa.filter(f => f.te <= tc).length;
+  if(nfa) y = wrapT(ctx, '⚠ 噪声越过阈值 ' + nfa + ' 次 → 产生噪点（虚警）', 14, y, w - 28, 16, {size:12, color:COL.c5});
+  y = Math.max(y + 6, h*0.80);
+  T(ctx, 'd = c·t / 2      回波强度 P ∝ ρ·cosθ / d²', 14, y, {size:13.5, mono:true, bold:true, color:COL.c4});
+  y = wrapT(ctx, '回波越弱越难超过阈值 → 量程取决于反射率；近处 0.1 m 内回波和发射串扰挤在一起 → 盲区。', 14, y + 20, w - 28, 16, {size:12, color:COL.muted}, h - 4);
+}
+function drawRRight(ctx, w, h){
+  const c = R.cyc, tc = c.ph*c.Tw, Tw = c.Tw;
+  // ---- 上：接收波形 ----
+  const l = 48, r = w - 14, tp = 40, b = h*0.48;
+  let pk = 0; for(let i = 0; i < NW; i++) if(c.wave[i] > pk) pk = c.wave[i];
+  const ymax = Math.max(c.thr*2.2, Math.min(SAT*1.1, pk*1.12));
+  const tx = t => l + (t/Tw)*(r - l), vy = v => b - (clamp(v, -ymax*0.15, ymax)/ymax)*(b - tp);
+  T(ctx, 'APD 接收波形（单脉冲，纵轴单位 = 噪声 σ，自动缩放）', 8, 15, {size:12, color:COL.c1});
+  for(let i = 0; i <= 4; i++){ const v = ymax*i/4, yy = vy(v); L(ctx, l, yy, r, yy, 'rgba(139,152,165,0.12)'); T(ctx, fx(v, v < 10 ? 1 : 0), l - 4, yy + 4, {size:10, align:'right', color:COL.muted, mono:true}); }
+  ctx.fillStyle = 'rgba(255,123,114,0.12)'; ctx.fillRect(l, tp, Math.max(1.5, tx(c.tBl) - l), b - tp);
+  const ts = niceStep(Tw/6);
+  for(let t = 0; t <= Tw + 1e-9; t += ts){ const x = tx(t); L(ctx, x, b, x, b + 4, COL.muted); T(ctx, fx(t, ts < 1 ? 1 : 0), x, b + 14, {size:10, align:'center', color:COL.muted, mono:true}); }
+  T(ctx, 't / ns', r, b + 27, {size:10.5, align:'right', color:COL.muted});
+  const ds = niceStep(c.Dm/6);
+  for(let d = 0; d <= c.Dm + 1e-9; d += ds){ const x = tx(2*d/V_MNS); L(ctx, x, tp - 6, x, tp - 2, COL.c4); T(ctx, fx(d, ds < 1 ? 1 : 0) + ' m', x, tp - 9, {size:10, align:'center', color:COL.c4, mono:true}); }
+  ctx.strokeStyle = 'rgba(78,161,255,0.25)'; ctx.lineWidth = 1; ctx.beginPath();
+  for(let i = 0; i < NW; i++){ const x = tx(i/(NW - 1)*Tw), yy = vy(c.wave[i]); if(i) ctx.lineTo(x, yy); else ctx.moveTo(x, yy); } ctx.stroke();
+  ctx.strokeStyle = COL.c1; ctx.lineWidth = 1.5; ctx.beginPath();
+  const iEnd = Math.floor(c.ph*(NW - 1));
+  for(let i = 0; i <= iEnd; i++){ const x = tx(i/(NW - 1)*Tw), yy = vy(c.wave[i]); if(i) ctx.lineTo(x, yy); else ctx.moveTo(x, yy); } ctx.stroke();
+  L(ctx, l, vy(c.thr), r, vy(c.thr), COL.c2, 1.2, [6,4]);
+  T(ctx, '检测阈值 ' + fx(c.thr, 1) + 'σ', r - 2, vy(c.thr) - 4, {size:11, align:'right', color:COL.c2});
+  if(ymax >= SAT){ L(ctx, l, vy(SAT), r, vy(SAT), COL.muted, 1, [2,3]); T(ctx, '饱和（削顶）', r - 2, vy(SAT) + 12, {size:10.5, align:'right', color:COL.muted}); }
+  T(ctx, '发射串扰', tx(0) + 4, tp + 12, {size:10.5, color:COL.muted});
+  L(ctx, l, b, r, b, COL.muted); L(ctx, l, tp, l, b, COL.muted);
+  if(c.ph < 1) L(ctx, tx(tc), tp, tx(tc), b, 'rgba(230,237,243,0.6)', 1, [2,3]);
+  let lab = 0;
+  for(const d of c.dets){
+    if(d.te > tc && c.ph < 1) continue;
+    const x = tx(d.te), yy = vy(Math.min(SAT, Math.max(d.a, 0)));
+    if(d.ok){ arrowHead(ctx, x, yy - 3, Math.PI/2, 9, COL.c3); T(ctx, d.lab + ' ' + fd(d.dm) + ' m', clamp(x, l + 50, r - 50), Math.max(tp + 12, yy - 14 - lab*13), {size:11.5, align:'center', color:COL.c3, mono:true}); }
+    else T(ctx, '✗ ' + d.lab + (d.why === '盲区' ? '（盲区）' : '（太弱）'), clamp(x, l + 50, r - 50), vy(c.thr) - 16 - lab*13, {size:11.5, align:'center', color:COL.c2});
+    lab++;
+  }
+  for(const f of c.fa){ if(f.te > tc && c.ph < 1) continue; const x = tx(f.te); T(ctx, '×', x, vy(c.thr) - 2, {size:14, align:'center', color:COL.c5, bold:true}); }
+  // ---- 下：回波强度 vs 距离 ----
+  const l2 = 48, r2 = w - 14, t2 = h*0.60, b2 = h - 22;
+  const LX0 = -1, LX1 = Math.log10(150), LY0 = Math.log10(0.3), LY1 = Math.log10(3e4);
+  const lx = d => l2 + (Math.log10(d) - LX0)/(LX1 - LX0)*(r2 - l2);
+  const ly = a => b2 - (Math.log10(a) - LY0)/(LY1 - LY0)*(b2 - t2);
+  T(ctx, '回波强度 vs 距离（双对数）· 曲线与阈值线的交点 = 最大量程', 8, t2 - 14, {size:12, color:COL.c1});
+  for(const d of [0.1, 0.3, 1, 3, 10, 30, 100]){ const x = lx(d); L(ctx, x, t2, x, b2, 'rgba(139,152,165,0.12)'); T(ctx, d + '', x, b2 + 13, {size:10, align:'center', color:COL.muted, mono:true}); }
+  for(const a of [1, 10, 100, 1000, 10000]){ const yy = ly(a); L(ctx, l2, yy, r2, yy, 'rgba(139,152,165,0.12)'); T(ctx, a >= 1000 ? (a/1000) + 'k' : a + '', l2 - 4, yy + 4, {size:10, align:'right', color:COL.muted, mono:true}); }
+  T(ctx, 'd / m', r2, b2 - 4, {size:10, align:'right', color:COL.muted});
+  ctx.save(); ctx.beginPath(); ctx.rect(l2, t2, r2 - l2, b2 - t2); ctx.clip();
+  const tr2 = OCC[R.occ] ? OCC[R.occ].tr*OCC[R.occ].tr : 1;
+  const curves = [[0.1, COL.c5, 'ρ=10%'], [0.8, COL.c3, 'ρ=80%'], [R.refl/100*Math.cos(R.ang*DEG)*tr2, COL.c1, '当前']];
+  for(const cv of curves){
+    if(cv[0] <= 0) continue;
+    ctx.strokeStyle = cv[1]; ctx.lineWidth = cv[2] === '当前' ? 2.2 : 1.4; ctx.beginPath();
+    for(let i = 0; i <= 120; i++){ const d = Math.pow(10, LX0 + (LX1 - LX0)*i/120), a = Math.min(echoAmp(cv[0], 1, d), 1e5); const x = lx(d), yy = ly(a); if(i) ctx.lineTo(x, yy); else ctx.moveTo(x, yy); }
+    ctx.stroke();
+  }
+  L(ctx, l2, ly(c.thr), r2, ly(c.thr), COL.c2, 1.2, [6,4]);
+  L(ctx, l2, ly(SAT), r2, ly(SAT), COL.muted, 1, [2,3]);
+  ctx.restore();
+  T(ctx, '阈值', l2 + 4, ly(c.thr) + 13, {size:10.5, color:COL.c2});
+  T(ctx, '饱和', l2 + 4, ly(SAT) - 4, {size:10.5, color:COL.muted});
+  let k = 0;
+  for(const cv of curves){
+    const m = maxRange(cv[0], c.thr); if(!(m > 0) || m > 150) continue;
+    const x = lx(m), yy = ly(c.thr);
+    ctx.fillStyle = cv[1]; ctx.beginPath(); ctx.arc(x, yy, 4, 0, TAU); ctx.fill();
+    T(ctx, cv[2] + ' ' + fx(m, 1) + ' m', clamp(x, l2 + 40, r2 - 40), yy - 10 - (k++)*13, {size:11, align:'center', color:cv[1], mono:true});
+  }
+  const tg = c.dets[c.dets.length - 1];
+  if(R.dist >= 0.1){ const x = lx(R.dist), yy = ly(clamp(tg.a, 0.35, 2.9e4)); ctx.strokeStyle = tg.ok ? COL.c3 : COL.c2; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, yy, 6, 0, TAU); ctx.stroke(); }
+}
+function std(a){ if(a.length < 2) return NaN; const m = a.reduce((s,v) => s + v, 0)/a.length; return Math.sqrt(a.reduce((s,v) => s + (v - m)*(v - m), 0)/(a.length - 1)); }
+function rReadouts(){
+  const c = R.cyc, tg = c.dets[c.dets.length - 1], cosT = Math.cos(R.ang*DEG);
+  const st = tg.ok ? '有效点' : tg.why === '盲区' ? '盲区，不出点' : '太弱，不出点';
+  return [
+    ['目标距离 d', fd(R.dist) + ' m'],
+    ['往返时间 2d/c', fx(2*R.dist/V_MNS, 2) + ' ns'],
+    ['目标回波幅度', fx(tg.a, 1) + ' σ', tg.ok ? 'g' : 'r'],
+    ['检测阈值', fx(c.thr, 1) + ' σ'],
+    ['本次结果', st, tg.ok ? 'g' : 'r'],
+    ['测得距离', tg.ok ? fd(tg.dm) + ' m' : '—', 'g'],
+    ['30 次测量 σ', fx(std(R.hist)*100, 1) + ' cm'],
+    ['累计噪点', String(R.nFa), R.nFa ? 'r' : ''],
+    ['当前 ρ·cosθ 量程', fx(maxRange(R.refl/100*cosT*(OCC[R.occ]?.tr ?? 1)**2, c.thr), 1) + ' m', 'y'],
+    ['10% 反射率量程', fx(maxRange(0.1, c.thr), 1) + ' m'],
+    ['80% 反射率量程', fx(maxRange(0.8, c.thr), 1) + ' m'],
+    ['规格书量程', '40 m@10% · 70 m@80%', 'y'],
+    ['最近测距', '0.1 m'],
+    ['激光波长', '905 nm'],
+    ['点频', '20 万点/秒'],
+    ['测距精度', '2 cm（噪声示例）']
+  ];
+}
+
+// =====================================================================
+//                       ② 非重复扫描与视场
+// =====================================================================
+const MAP_W = 720, MAP_H = 144, MAP_EL0 = 56, MAP_ELS = 72;   // 底图 0.5°/像素，俯仰 −16°~56°
+const SC_OUT = [0, 0, 0, 0];
+const L16 = []; for(let e = -15; e <= 15; e += 2) L16.push(e);   // 16 线机械雷达：±15°，间隔 2°
+let accCv = null, accCtx = null, accImg = null;
+const CURVES = {};
+function cellIdx(az, el, r, gw, gh){ const i = Math.min(gw - 1, (az/r)|0), j = clamp(((el - SPEC.elMin)/r)|0, 0, gh - 1); return j*gw + i; }
+// 预计算：从 t=0 起 1 s 内 Mid-360（示意轨迹）覆盖率曲线，以及 16 线在同一视场里的覆盖率
+function sCurve(res){
+  if(CURVES[res]) return CURVES[res];
+  const gw = Math.round(360/res), gh = Math.round(59/res), g = new Uint8Array(gw*gh), m = new Float32Array(101);
+  const per = SPEC.rate/100, o = [0, 0, 0, 0]; let cov = 0;
+  for(let s = 1; s <= 100; s++){
+    for(let k = (s - 1)*per; k < s*per; k++){ scanAt(k/SPEC.rate, o); const q = cellIdx(o[0], o[1], res, gw, gh); if(!g[q]){ g[q] = 1; cov++; } }
+    m[s] = cov/(gw*gh);
+  }
+  const rows = new Set(); L16.forEach(e => { if(e >= SPEC.elMin && e <= SPEC.elMax) rows.add(clamp(((e - SPEC.elMin)/res)|0, 0, gh - 1)); });
+  return (CURVES[res] = {m, c16: rows.size/gh});
+}
+function sRestart(){
+  if(!accCv){ accCv = document.createElement('canvas'); accCv.width = MAP_W; accCv.height = MAP_H; accCtx = accCv.getContext('2d'); accImg = accCtx.createImageData(MAP_W, MAP_H); }
+  accImg.data.fill(0); accCtx.putImageData(accImg, 0, 0);
+  S.k = 0; S.e = 0; S.hold = 0; S.imgDirty = false;
+  S.gw = Math.round(360/S.res); S.gh = Math.round(59/S.res); S.grid = new Uint8Array(S.gw*S.gh); S.covN = 0; S.cov = 0;
+}
+function sUpdate(dt){
+  if(S.hold > 0){ S.hold -= dt; if(S.hold <= 0){ S.t0 += S.integ; sRestart(); } return; }
+  const e2 = Math.min(S.integ, S.e + dt*S.speed), K = Math.floor(e2*SPEC.rate + 1e-6), tot = S.integ*SPEC.rate, d = accImg.data;
+  for(let k = S.k; k < K; k++){
+    scanAt(S.t0 + k/SPEC.rate, SC_OUT);
+    const px = Math.min(MAP_W - 1, (SC_OUT[0]*2)|0), py = clamp(((MAP_EL0 - SC_OUT[1])*2)|0, 0, MAP_H - 1), o = (py*MAP_W + px)*4;
+    const col = TURBO[30 + ((k/tot)*215|0)];   // 颜色 = 本帧内的时间先后（蓝 → 红）
+    d[o] = col[0]; d[o+1] = col[1]; d[o+2] = col[2]; d[o+3] = 255;
+    const q = cellIdx(SC_OUT[0], SC_OUT[1], S.res, S.gw, S.gh); if(!S.grid[q]){ S.grid[q] = 1; S.covN++; }
+  }
+  if(K > S.k){ S.k = K; S.imgDirty = true; S.lastAz = SC_OUT[0]; S.lastEl = SC_OUT[1]; }
+  S.e = e2; S.cov = S.covN/(S.gw*S.gh);
+  if(S.e >= S.integ - 1e-9) S.hold = 1.2;
+}
+function sChanged(){ sRestart(); }
+function drawMapAxes(ctx, l, r, tp, b, title, fov){
+  const ax = az => l + az/360*(r - l), ey = el => tp + (MAP_EL0 - el)/MAP_ELS*(b - tp);
+  ctx.fillStyle = '#0b1016'; ctx.fillRect(l, tp, r - l, b - tp);
+  ctx.fillStyle = 'rgba(139,152,165,0.10)';
+  ctx.fillRect(l, tp, r - l, ey(fov[1]) - tp); ctx.fillRect(l, ey(fov[0]), r - l, b - ey(fov[0]));
+  for(let a = 0; a <= 360; a += 45){ const x = ax(a); L(ctx, x, b, x, b + 4, COL.muted); T(ctx, a + '°', x, b + 14, {size:10, align:'center', color:COL.muted, mono:true}); }
+  for(const e of [-7, 0, 15, 30, 52]){ const yy = ey(e); L(ctx, l - 4, yy, l, yy, COL.muted); T(ctx, e + '°', l - 6, yy + 4, {size:10, align:'right', color:COL.muted, mono:true}); }
+  L(ctx, l, ey(SPEC.elMax), r, ey(SPEC.elMax), 'rgba(210,153,34,0.6)', 1, [4,3]); L(ctx, l, ey(SPEC.elMin), r, ey(SPEC.elMin), 'rgba(210,153,34,0.6)', 1, [4,3]);
+  ctx.strokeStyle = COL.border; ctx.lineWidth = 1; ctx.strokeRect(l, tp, r - l, b - tp);
+  T(ctx, title, l, tp - 6, {size:12, color:COL.c1});
+  return {ax, ey};
+}
+function drawSLeft(ctx, w, h){
+  const l = 44, r = w - 12;
+  const t1 = 26, b1 = S.show16 ? h*0.47 : h*0.78;
+  if(S.imgDirty){ accCtx.putImageData(accImg, 0, 0); S.imgDirty = false; }
+  const m1 = drawMapAxes(ctx, l, r, t1, b1, 'Mid-360（非重复扫描，示意）· 已积分 ' + fx(S.e, 3) + ' / ' + fx(S.integ, 2) + ' s · ' + S.k.toLocaleString() + ' 点', [SPEC.elMin, SPEC.elMax]);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(accCv, l, t1, r - l, b1 - t1);
+  T(ctx, '视场 −7°～52°', r - 4, m1.ey(SPEC.elMax) - 4, {size:10.5, align:'right', color:COL.c4});
+  if(S.k > 0 && S.hold <= 0){ const x = m1.ax(S.lastAz), yy = m1.ey(S.lastEl); glow(ctx, x, yy, 10, '255,255,255', 0.9); }
+  if(S.hold > 0) T(ctx, '一帧积分完成，覆盖率 ' + fx(S.cov*100, 1) + '%', (l + r)/2, (t1 + b1)/2, {size:15, align:'center', bold:true, color:COL.c3});
+  let y = b1 + 30;
+  if(S.show16){
+    const t2 = h*0.56, b2 = h*0.80;
+    const m2 = drawMapAxes(ctx, l, r, t2, b2, '对比：16 线机械雷达（±15°，每圈扫同样的 16 条线）', [-15, 15]);
+    const sw = S.e*360*SCAN.rot, full = sw >= 360;
+    ctx.save(); ctx.beginPath(); ctx.rect(l, t2, r - l, b2 - t2); ctx.clip();
+    for(const e of L16){ const yy = m2.ey(e); L(ctx, l, yy, full ? r : m2.ax(sw), yy, e >= SPEC.elMin ? COL.c4 : 'rgba(210,153,34,0.45)', 1.2); }
+    if(S.hold <= 0){ const x = m2.ax(sw % 360); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x - 3, m2.ey(16), 6, m2.ey(-16) - m2.ey(16)); }
+    ctx.restore();
+    y = b2 + 30;
+  }
+  y = wrapT(ctx, '点频同为每秒 20 万点：机械雷达每圈走同样的线，线间空隙永远补不上；非重复扫描每一帧轨迹都错开，静止越久点越密。', 14, y, w - 28, 16, {size:12, color:COL.text}, h - 4);
+  wrapT(ctx, '颜色 = 本帧内的时间先后（蓝早红晚）。轨迹为示意（玫瑰线 + 旋转），非 Mid-360 真实图样。', 14, y, w - 28, 16, {size:12, color:COL.muted}, h - 4);
+}
+function drawSRight(ctx, w, h){
+  const cv = sCurve(S.res);
+  // ---- 覆盖率曲线 ----
+  const l = 46, r = w - 14, tp = 30, b = h*0.50;
+  const tx = t => l + t*(r - l), vy = p => b - p*(b - tp);
+  T(ctx, '视场覆盖率 vs 积分时间（统计格 ' + S.res + '°×' + S.res + '°）', 8, 15, {size:12, color:COL.c1});
+  for(let i = 0; i <= 4; i++){ const yy = vy(i/4); L(ctx, l, yy, r, yy, 'rgba(139,152,165,0.12)'); T(ctx, (i*25) + '%', l - 4, yy + 4, {size:10, align:'right', color:COL.muted, mono:true}); }
+  for(let i = 0; i <= 10; i++){ const x = tx(i/10); L(ctx, x, b, x, b + 4, COL.muted); if(i % 2 === 0) T(ctx, fx(i/10, 1) + ' s', x, b + 14, {size:10, align:'center', color:COL.muted, mono:true}); }
+  ctx.strokeStyle = COL.c1; ctx.lineWidth = 2; ctx.beginPath();
+  for(let i = 0; i <= 100; i++){ const x = tx(i/100), yy = vy(cv.m[i]); if(i) ctx.lineTo(x, yy); else ctx.moveTo(x, yy); } ctx.stroke();
+  ctx.strokeStyle = COL.c4; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx(0), vy(0)); ctx.lineTo(tx(0.1), vy(cv.c16)); ctx.lineTo(tx(1), vy(cv.c16)); ctx.stroke();
+  T(ctx, 'Mid-360 非重复扫描', tx(0.62), vy(cv.m[62]) + 16, {size:11.5, color:COL.c1});
+  T(ctx, '16 线：一圈后不再增加', tx(0.55), vy(cv.c16) - 6, {size:11.5, color:COL.c4});
+  L(ctx, tx(S.integ), tp, tx(S.integ), b, COL.c3, 1, [5,4]);
+  T(ctx, '积分时间 T', tx(S.integ) + 4, tp + 10, {size:11, color:COL.c3});
+  ctx.fillStyle = COL.text; ctx.beginPath(); ctx.arc(tx(S.e), vy(S.cov), 4.5, 0, TAU); ctx.fill();
+  T(ctx, '实时 ' + fx(S.cov*100, 1) + '%', clamp(tx(S.e) + 8, l, r - 60), vy(S.cov) - 8, {size:11, mono:true});
+  L(ctx, l, b, r, b, COL.muted); L(ctx, l, tp, l, b, COL.muted);
+  // ---- 积分时间对照表 ----
+  const y0 = h*0.60, rowH = Math.min(30, (h - y0 - 14)/5), bx = 8, bw = w*0.56;
+  T(ctx, '积分时间 → 点数 / 覆盖率', bx, y0 - 8, {size:12, color:COL.c1});
+  const rows = [[0.1, cv.m[10]], [0.2, cv.m[20]], [0.5, cv.m[50]], [1.0, cv.m[100]]];
+  rows.forEach((q, i) => {
+    const yy = y0 + i*rowH + 4, on = Math.abs(q[0] - S.integ) < 0.026;
+    T(ctx, 'T=' + fx(q[0], 1) + 's', bx, yy + 12, {size:11.5, mono:true, color:on ? COL.c3 : COL.text});
+    T(ctx, (q[0]*20) + ' 万点', bx + 52, yy + 12, {size:11, color:COL.muted});
+    const x0 = bx + 104, ww = Math.max(10, bw - 104 - 40);
+    ctx.fillStyle = 'rgba(78,161,255,0.15)'; ctx.fillRect(x0, yy + 2, ww, rowH*0.55);
+    ctx.fillStyle = on ? COL.c3 : COL.c1; ctx.fillRect(x0, yy + 2, ww*q[1], rowH*0.55);
+    T(ctx, fx(q[1]*100, 0) + '%', x0 + ww + 4, yy + 12, {size:11, mono:true});
+  });
+  const yy16 = y0 + 4*rowH + 4;
+  T(ctx, '16 线', bx, yy16 + 12, {size:11.5, color:COL.c4});
+  T(ctx, '任意 T', bx + 52, yy16 + 12, {size:11, color:COL.muted});
+  { const x0 = bx + 104, ww = Math.max(10, bw - 104 - 40); ctx.fillStyle = 'rgba(210,153,34,0.15)'; ctx.fillRect(x0, yy16 + 2, ww, rowH*0.55); ctx.fillStyle = COL.c4; ctx.fillRect(x0, yy16 + 2, ww*cv.c16, rowH*0.55); T(ctx, fx(cv.c16*100, 0) + '%', x0 + ww + 4, yy16 + 12, {size:11, mono:true}); }
+  // ---- 玫瑰线小图 ----
+  const rcx = w*0.80, rcy = (y0 + h)/2 + 4, rad = Math.max(16, Math.min(w*0.17, (h - y0)/2 - 18));
+  T(ctx, '局部玫瑰线（示意）', rcx, y0 - 8, {size:12, align:'center', color:COL.c1});
+  ctx.strokeStyle = 'rgba(139,152,165,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(rcx, rcy, rad, 0, TAU); ctx.stroke();
+  const tNow = S.t0 + S.e, o = [0, 0, 0, 0];
+  ctx.lineWidth = 1.2;
+  for(let j = 0; j < 260; j++){
+    const t1 = tNow - j*4e-5, t2 = t1 - 4e-5;
+    scanAt(t1, o); const x1 = rcx + rad*o[2], y1 = rcy - rad*o[3];
+    scanAt(t2, o); const x2 = rcx + rad*o[2], y2 = rcy - rad*o[3];
+    ctx.strokeStyle = 'rgba(78,161,255,' + (1 - j/260).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  scanAt(tNow, o); glow(ctx, rcx + rad*o[2], rcy - rad*o[3], 7, '255,255,255', 1);
+  T(ctx, 'r = cos(kφ)，k = ' + fx(SCAN.k, 3) + '（无理数）', rcx, rcy + rad + 14, {size:10.5, align:'center', color:COL.muted, mono:true});
+}
+function sReadouts(){
+  const cv = sCurve(S.res);
+  return [
+    ['积分时间 T', fx(S.integ, 2) + ' s'],
+    ['已积分', fx(S.e, 3) + ' s'],
+    ['点频', '20 万点/秒'],
+    ['本帧点数', S.k.toLocaleString()],
+    ['Mid-360 覆盖率', fx(S.cov*100, 1) + ' %', 'g'],
+    ['16 线覆盖率', fx(cv.c16*Math.min(1, S.e/0.1)*100, 1) + ' %', 'y'],
+    ['1 s 覆盖率(曲线)', fx(cv.m[100]*100, 1) + ' %'],
+    ['统计格', S.res + '° × ' + S.res + '°'],
+    ['水平视场', '360°'],
+    ['垂直视场', '−7° ～ 52°'],
+    ['默认帧率', '10 Hz（0.1 s/帧）'],
+    ['仿真速度', fx(S.speed, 2) + ' ×'],
+    ['轨迹', '示意（玫瑰线）', 'y']
+  ];
+}
+
+// =====================================================================
+//                       ③ 点云场景
+// =====================================================================
+// 世界坐标（与 Livox 一致）：X 前、Y 左、Z 上，地面 Z=0；走廊 X −10~24 m，宽 5 m，层高 3 m
+const CORR = {x0:-10, x1:24, yR:-2.5, yL:2.5, zc:3.0};
+const BOXES = [{lo:[3, 1.3, 0], hi:[4.2, 2.4, 0.9], rho:0.45}, {lo:[8, -2.4, 0], hi:[9.4, -1.2, 1.3], rho:0.35}, {lo:[-5, -2.4, 0], hi:[-4, -1.5, 0.6], rho:0.45}];
+const CYLS = [{cx:0, cy:2.1, r:0.3, z1:3, rho:0.55, id:6}, {cx:11, cy:-2.1, r:0.3, z1:3, rho:0.55, id:6}, {cx:17, cy:2.1, r:0.3, z1:3, rho:0.55, id:6}, {cx:5.5, cy:-0.7, r:0.22, z1:1.7, rho:0.3, id:7}];
+const SIGN = {x0:12.5, x1:13.5, z0:1.0, z1:1.6};           // 左墙上的反光标识
+const NDISP = 6000, TF = 0.1, IMU_ERR = 0.04;             // 每帧显示抽样点数（真实 2 万点）、帧周期 s、IMU 推算位姿的相对误差（示意）
+let HT = 0, HID = 0, HC = 0, HR = 0;
+const DV = [0, 0, 0], OV = [0, 0, 0];
+function castW(ox, oy, oz, dx, dy, dz){
+  let t = Infinity, id = 0, c = 0, rho = 0;
+  if(dz < -1e-9){ const tt = -oz/dz, x = ox + tt*dx, y = oy + tt*dy; if(tt < t && x >= CORR.x0 && x <= CORR.x1 && y >= CORR.yR && y <= CORR.yL){ t = tt; id = 1; c = -dz; rho = 0.25; } }
+  if(dz > 1e-9){ const tt = (CORR.zc - oz)/dz, x = ox + tt*dx, y = oy + tt*dy; if(tt < t && x >= CORR.x0 && x <= CORR.x1 && y >= CORR.yR && y <= CORR.yL){ t = tt; id = 2; c = dz; rho = 0.7; } }
+  if(dy > 1e-9){ const tt = (CORR.yL - oy)/dy, x = ox + tt*dx, z = oz + tt*dz; if(tt < t && x >= CORR.x0 && x <= CORR.x1 && z >= 0 && z <= CORR.zc){ t = tt; c = dy; if(x >= SIGN.x0 && x <= SIGN.x1 && z >= SIGN.z0 && z <= SIGN.z1){ id = 8; rho = 0.95; } else { id = 3; rho = 0.6; } } }
+  if(dy < -1e-9){ const tt = (CORR.yR - oy)/dy, x = ox + tt*dx, z = oz + tt*dz; if(tt < t && x >= CORR.x0 && x <= CORR.x1 && z >= 0 && z <= CORR.zc){ t = tt; id = 3; c = -dy; rho = 0.6; } }
+  if(dx > 1e-9){ const tt = (CORR.x1 - ox)/dx, y = oy + tt*dy, z = oz + tt*dz; if(tt < t && y >= CORR.yR && y <= CORR.yL && z >= 0 && z <= CORR.zc){ t = tt; id = 4; c = dx; rho = 0.6; } }
+  if(dx < -1e-9){ const tt = (CORR.x0 - ox)/dx, y = oy + tt*dy, z = oz + tt*dz; if(tt < t && y >= CORR.yR && y <= CORR.yL && z >= 0 && z <= CORR.zc){ t = tt; id = 4; c = -dx; rho = 0.6; } }
+  // 箱子（slab 法）
+  DV[0] = dx; DV[1] = dy; DV[2] = dz; OV[0] = ox; OV[1] = oy; OV[2] = oz;
+  for(const B of BOXES){
+    let tmin = -Infinity, tmax = Infinity, ax = -1;
+    for(let a = 0; a < 3; a++){
+      const d = DV[a], o = OV[a];
+      if(Math.abs(d) < 1e-12){ if(o < B.lo[a] || o > B.hi[a]){ tmin = Infinity; break; } continue; }
+      let t1 = (B.lo[a] - o)/d, t2 = (B.hi[a] - o)/d; if(t1 > t2){ const q = t1; t1 = t2; t2 = q; }
+      if(t1 > tmin){ tmin = t1; ax = a; } if(t2 < tmax) tmax = t2;
+    }
+    if(ax >= 0 && tmin <= tmax && tmin > 0 && tmin < t){ t = tmin; id = 5; c = Math.abs(DV[ax]); rho = B.rho; }
+  }
+  // 竖直圆柱（柱子、人）
+  for(const C of CYLS){
+    const A = dx*dx + dy*dy; if(A < 1e-12) continue;
+    const ex = ox - C.cx, ey = oy - C.cy, Bq = 2*(dx*ex + dy*ey), Cq = ex*ex + ey*ey - C.r*C.r, disc = Bq*Bq - 4*A*Cq;
+    if(disc <= 0) continue;
+    const tt = (-Bq - Math.sqrt(disc))/(2*A), z = oz + tt*dz;
+    if(tt > 0 && tt < t && z >= 0 && z <= C.z1){ t = tt; id = C.id; c = -(dx*(ex + tt*dx) + dy*(ey + tt*dy))/C.r; rho = C.rho; }
+  }
+  HT = t; HID = id; HC = Math.max(0, c); HR = rho;
+}
+// 生成一帧（0.1 s）：每个点在自己的时刻 t_i、以当时的位姿发射；存局部坐标与时间，显示时再决定是否去畸变
+function genFrame(){
+  const N = NDISP, vx = P.dir*P.v, w = P.w*DEG, x0 = P.x, yaw0 = P.yaw, hh = P.h, t0 = P.t;
+  const fr = {x0, vx, yaw0, w, h:hh, n:0, nNo:0, nTot:N, lx:new Float32Array(N), ly:new Float32Array(N), lz:new Float32Array(N), tau:new Float32Array(N), inten:new Float32Array(N), rng:new Float32Array(N), wx:new Float32Array(N), wy:new Float32Array(N), wz:new Float32Array(N)};
+  for(let i = 0; i < N; i++){
+    const tau = TF*i/N; scanAt(t0 + tau, SC_OUT);
+    const az = SC_OUT[0]*DEG, el = SC_OUT[1]*DEG, ce = Math.cos(el);
+    const lx = ce*Math.cos(az), ly = ce*Math.sin(az), lz = Math.sin(el);
+    const yaw = yaw0 + w*tau, cy = Math.cos(yaw), sy = Math.sin(yaw);
+    castW(x0 + vx*tau, 0, hh, cy*lx - sy*ly, sy*lx + cy*ly, lz);
+    if(!HID || HT < SPEC.rMin || echoAmp(HR, HC, HT) + randn() < THR0){ fr.nNo++; continue; }
+    const r = HT + SPEC.sigma*randn(), k = fr.n++;
+    fr.lx[k] = r*lx; fr.ly[k] = r*ly; fr.lz[k] = r*lz; fr.tau[k] = tau; fr.inten[k] = HR; fr.rng[k] = r;
+  }
+  P.t += TF; P.x = x0 + vx*TF; P.yaw = yaw0 + w*TF;
+  if(P.x > 14) P.dir = -1; else if(P.x < -2) P.dir = 1;
+  P.frames.push(fr); while(P.frames.length > P.nFr) P.frames.shift();
+}
+// 放到世界坐标：未去畸变 = 全部当成帧末位姿测的；去畸变 = 用 IMU 推算的 T(t_i) 逐点变换
+function placeFrame(fr){
+  const xe = fr.x0 + fr.vx*TF, ye = fr.yaw0 + fr.w*TF;
+  for(let k = 0; k < fr.n; k++){
+    let px = xe, yaw = ye;
+    if(P.deskew){ const back = TF - fr.tau[k]; px = xe - fr.vx*back*(1 - IMU_ERR); yaw = ye - fr.w*back*(1 - IMU_ERR); }
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    fr.wx[k] = px + c*fr.lx[k] - s*fr.ly[k]; fr.wy[k] = s*fr.lx[k] + c*fr.ly[k]; fr.wz[k] = fr.h + fr.lz[k];
+  }
+}
+function pUpdate(dt){ P.acc += dt; while(P.acc >= TF){ P.acc -= TF; genFrame(); } }
+function pColor(fr, k){
+  let v;
+  if(P.colorBy === 'height') v = fr.wz[k]/CORR.zc;
+  else if(P.colorBy === 'inten') v = fr.inten[k];
+  else if(P.colorBy === 'range') v = fr.rng[k]/20;
+  else v = fr.tau[k]/TF;
+  return 20 + Math.round(clamp(v, 0, 1)*230);
+}
+const blindR = () => P.h/Math.tan(-SPEC.elMin*DEG);
+function viewProj(w, h){
+  const cyw = Math.cos(P.vyaw), syw = Math.sin(P.vyaw), cp = Math.cos(P.vpitch), sp = Math.sin(P.vpitch);
+  const Fv = Math.min(w, h*1.3)*0.9, tx0 = P.x + 3, tz0 = 1.0, D0 = P.vdist;
+  return (X, Y, Z) => {
+    const x = -Y, y = -(Z - tz0), z = X - tx0;          // 世界(X前 Y左 Z上) → 视图(右、下、前)
+    const x1 = cyw*x - syw*z, z1 = syw*x + cyw*z;
+    const y2 = cp*y - sp*z1, z2 = sp*y + cp*z1;
+    const zz = z2 + D0; if(zz < 0.3) return null;
+    return [w/2 + Fv*x1/zz, h/2 + Fv*y2/zz, zz];
+  };
+}
+function drawPLeft(ctx, w, h){
+  const pr = viewProj(w, h);
+  const seg = (a, b, col, lw, n) => {
+    n = n || 1;
+    for(let i = 0; i < n; i++){
+      const f0 = i/n, f1 = (i + 1)/n;
+      const p = pr(a[0] + (b[0] - a[0])*f0, a[1] + (b[1] - a[1])*f0, a[2] + (b[2] - a[2])*f0), q = pr(a[0] + (b[0] - a[0])*f1, a[1] + (b[1] - a[1])*f1, a[2] + (b[2] - a[2])*f1);
+      if(p && q) L(ctx, p[0], p[1], q[0], q[1], col, lw || 1);
+    }
+  };
+  const gridC = 'rgba(139,152,165,0.14)';
+  for(let x = CORR.x0; x <= CORR.x1; x += 2) seg([x, CORR.yR, 0], [x, CORR.yL, 0], gridC);
+  for(let y = CORR.yR; y <= CORR.yL + 1e-6; y += 1.25) seg([CORR.x0, y, 0], [CORR.x1, y, 0], gridC, 1, 34);
+  if(P.showScene){
+    const wc = 'rgba(139,152,165,0.38)', oc = 'rgba(230,237,243,0.30)';
+    for(const y of [CORR.yR, CORR.yL]) for(const z of [0, CORR.zc]) seg([CORR.x0, y, z], [CORR.x1, y, z], wc, 1, 34);
+    for(const x of [CORR.x0, CORR.x1]){ seg([x, CORR.yR, 0], [x, CORR.yL, 0], wc); seg([x, CORR.yR, CORR.zc], [x, CORR.yL, CORR.zc], wc); seg([x, CORR.yR, 0], [x, CORR.yR, CORR.zc], wc); seg([x, CORR.yL, 0], [x, CORR.yL, CORR.zc], wc); }
+    for(const B of BOXES){
+      const v = i => [i & 1 ? B.hi[0] : B.lo[0], i & 2 ? B.hi[1] : B.lo[1], i & 4 ? B.hi[2] : B.lo[2]];
+      [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]].forEach(e => seg(v(e[0]), v(e[1]), oc));
+    }
+    for(const C of CYLS){
+      for(const z of [0, C.z1]){ for(let k = 0; k < 16; k++){ const a0 = k/16*TAU, a1 = (k + 1)/16*TAU; seg([C.cx + C.r*Math.cos(a0), C.cy + C.r*Math.sin(a0), z], [C.cx + C.r*Math.cos(a1), C.cy + C.r*Math.sin(a1), z], C.id === 7 ? 'rgba(188,140,255,0.5)' : oc); } }
+      for(let k = 0; k < 4; k++){ const a = k/4*TAU + 0.4; seg([C.cx + C.r*Math.cos(a), C.cy + C.r*Math.sin(a), 0], [C.cx + C.r*Math.cos(a), C.cy + C.r*Math.sin(a), C.z1], C.id === 7 ? 'rgba(188,140,255,0.5)' : oc, 1, 3); }
+    }
+    const sc = 'rgba(210,153,34,0.8)';
+    seg([SIGN.x0, CORR.yL, SIGN.z0], [SIGN.x1, CORR.yL, SIGN.z0], sc); seg([SIGN.x0, CORR.yL, SIGN.z1], [SIGN.x1, CORR.yL, SIGN.z1], sc);
+    seg([SIGN.x0, CORR.yL, SIGN.z0], [SIGN.x0, CORR.yL, SIGN.z1], sc); seg([SIGN.x1, CORR.yL, SIGN.z0], [SIGN.x1, CORR.yL, SIGN.z1], sc);
+  }
+  // 行驶轨迹
+  seg([-2, 0, 0.01], [14, 0, 0.01], 'rgba(78,161,255,0.35)', 1, 16);
+  // 地面盲区（视场下边界 −7°）
+  const Rb = blindR(), ox = P.x;
+  if(P.showBlind){
+    const pts = [];
+    for(let k = 0; k <= 48; k++){ const a = k/48*TAU; const p = pr(ox + Rb*Math.cos(a), clamp(Rb*Math.sin(a), CORR.yR, CORR.yL), 0.005); if(p) pts.push(p); }
+    if(pts.length > 2){ ctx.fillStyle = 'rgba(255,123,114,0.12)'; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,123,114,0.6)'; ctx.lineWidth = 1; ctx.stroke(); }
+    for(const a of [0, Math.PI]) seg([ox, 0, P.h], [ox + Rb*Math.cos(a), 0, 0], 'rgba(255,123,114,0.55)', 1, 4);
+    const lp = pr(ox + Rb, 0, 0);
+    if(lp) T(ctx, '−7° 地面盲区 R≈' + fx(Rb, 1) + ' m', lp[0] + 4, lp[1] + 14, {size:11, color:COL.c2});
+  }
+  // 点云
+  const buckets = [];
+  for(const fr of P.frames){
+    placeFrame(fr);
+    for(let k = 0; k < fr.n; k++){
+      const p = pr(fr.wx[k], fr.wy[k], fr.wz[k]); if(!p) continue;
+      const ci = pColor(fr, k);
+      (buckets[ci] || (buckets[ci] = [])).push(p[0] - 0.8, p[1] - 0.8);
+    }
+  }
+  for(let i = 0; i < buckets.length; i++){
+    const b = buckets[i]; if(!b) continue;
+    ctx.fillStyle = TURBO_CSS[i];
+    for(let j = 0; j < b.length; j += 2) ctx.fillRect(b[j], b[j+1], 1.7, 1.7);
+  }
+  // 雷达与坐标轴
+  const o = pr(P.x, 0, P.h);
+  if(o){
+    const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw);
+    [[cy, sy, 0, COL.axX, 'X 前'], [-sy, cy, 0, COL.axY, 'Y 左'], [0, 0, 1, COL.axZ, 'Z 上']].forEach(a => { const q = pr(P.x + a[0]*1.2, a[1]*1.2, P.h + a[2]*1.2); if(q){ L(ctx, o[0], o[1], q[0], q[1], a[3], 2.5); T(ctx, a[4], q[0] + 3, q[1] - 3, {size:11.5, color:a[3]}); } });
+    const flash = strip.i === 2 && !strip.booting;
+    glow(ctx, o[0], o[1], flash ? 16 : 10, flash ? '255,123,114' : '78,161,255', 0.9);
+    T(ctx, 'Mid-360', o[0] - 8, o[1] + 18, {size:11, align:'right', color:COL.c1});
+  }
+  // 叠加文字
+  T(ctx, '点云视图：拖动旋转 · 滚轮缩放 · 双击复位', 10, 18, {size:12, color:COL.muted});
+  T(ctx, 'Livox 坐标系：X 前 · Y 左 · Z 上，原点 = 雷达中心；显示最近 ' + P.frames.length + ' 帧', 10, 36, {size:12, color:COL.text});
+  const moving = P.v > 0 || P.w > 0;
+  box(ctx, 8, h - 58, Math.min(w - 16, 500), 50, 'rgba(15,20,25,0.85)', COL.border);
+  T(ctx, '去畸变：p′ = T(t_end)⁻¹ · T(t_i) · p_i（T(t) 由 200 Hz IMU 积分）', 16, h - 39, {size:12, color:COL.c4, mono:true});
+  T(ctx, !moving ? '平台静止：帧内位姿不变，没有运动畸变' : P.deskew ? '已用 IMU 去畸变：点按各自时刻的位姿还原，墙面对齐' : '原始点云：帧内运动被忽略 → 墙面拉长 / 错位（运动畸变）', 16, h - 19, {size:12, color:!moving ? COL.muted : P.deskew ? COL.c3 : COL.c2});
+}
+function drawPRight(ctx, w, h){
+  // ---- 俯视图 BEV ----
+  const hb = h*0.62, cxs = w/2, cys = 20 + (hb - 20)/2;
+  const sc = Math.min((w - 16)/26, (hb - 40)/7.2);
+  const bx = x => cxs + (x - P.x - 2)*sc, by = y => cys - y*sc;
+  T(ctx, '俯视图（BEV）· 灰线 = 真实墙/物体轮廓', 8, 15, {size:12, color:COL.c1});
+  ctx.save(); ctx.beginPath(); ctx.rect(4, 22, w - 8, hb - 22); ctx.clip();
+  ctx.fillStyle = '#0b1016'; ctx.fillRect(4, 22, w - 8, hb - 22);
+  for(let x = Math.ceil(P.x - 16); x <= P.x + 16; x++){ if(x % 2) continue; L(ctx, bx(x), by(CORR.yL), bx(x), by(CORR.yR), 'rgba(139,152,165,0.10)'); }
+  if(P.showBlind){ ctx.fillStyle = 'rgba(255,123,114,0.12)'; ctx.beginPath(); ctx.arc(bx(P.x), by(0), blindR()*sc, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(255,123,114,0.5)'; ctx.lineWidth = 1; ctx.stroke(); }
+  const gc = 'rgba(200,210,220,0.55)';
+  L(ctx, bx(CORR.x0), by(CORR.yL), bx(CORR.x1), by(CORR.yL), gc, 1.2); L(ctx, bx(CORR.x0), by(CORR.yR), bx(CORR.x1), by(CORR.yR), gc, 1.2);
+  L(ctx, bx(CORR.x0), by(CORR.yL), bx(CORR.x0), by(CORR.yR), gc, 1.2); L(ctx, bx(CORR.x1), by(CORR.yL), bx(CORR.x1), by(CORR.yR), gc, 1.2);
+  ctx.strokeStyle = gc; ctx.lineWidth = 1;
+  for(const B of BOXES) ctx.strokeRect(bx(B.lo[0]), by(B.hi[1]), (B.hi[0] - B.lo[0])*sc, (B.hi[1] - B.lo[1])*sc);
+  for(const C of CYLS){ ctx.strokeStyle = C.id === 7 ? 'rgba(188,140,255,0.8)' : gc; ctx.beginPath(); ctx.arc(bx(C.cx), by(C.cy), C.r*sc, 0, TAU); ctx.stroke(); }
+  L(ctx, bx(SIGN.x0), by(CORR.yL) + 1, bx(SIGN.x1), by(CORR.yL) + 1, COL.c4, 3);
+  for(const fr of P.frames){
+    for(let k = 0; k < fr.n; k++){
+      if(fr.wz[k] < 0.08 || fr.wz[k] > CORR.zc - 0.08) continue;   // 去掉地面和天花板，看墙与物体
+      ctx.fillStyle = TURBO_CSS[pColor(fr, k)]; ctx.fillRect(bx(fr.wx[k]) - 0.8, by(fr.wy[k]) - 0.8, 1.6, 1.6);
+    }
+  }
+  { const x = bx(P.x), y = by(0), a = -P.yaw; ctx.fillStyle = COL.c1; ctx.beginPath(); ctx.moveTo(x + 10*Math.cos(a), y + 10*Math.sin(a)); ctx.lineTo(x + 6*Math.cos(a + 2.4), y + 6*Math.sin(a + 2.4)); ctx.lineTo(x + 6*Math.cos(a - 2.4), y + 6*Math.sin(a - 2.4)); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  T(ctx, '（已去掉地面和天花板点）', w - 8, 15, {size:10.5, align:'right', color:COL.muted});
+  // ---- 距离分布 ----
+  const l = 40, r = w - 12, tp = hb + 28, b = h - 22, NB = 40, BW = 0.5;
+  const hist = new Array(NB).fill(0);
+  for(const fr of P.frames) for(let k = 0; k < fr.n; k++){ const i = (fr.rng[k]/BW)|0; if(i < NB) hist[i]++; }
+  let mx = 1; hist.forEach(v => { if(v > mx) mx = v; });
+  T(ctx, '距离分布（每 0.5 m 一格，点数）', 8, tp - 8, {size:12, color:COL.c1});
+  const bw = (r - l)/NB;
+  for(let i = 0; i < NB; i++){ const hh = hist[i]/mx*(b - tp); ctx.fillStyle = TURBO_CSS[20 + Math.round(clamp(i*BW/20, 0, 1)*230)]; ctx.fillRect(l + i*bw, b - hh, Math.max(1, bw - 1), hh); }
+  L(ctx, l, b, r, b, COL.muted);
+  for(let d = 0; d <= 20; d += 5){ const x = l + d/BW*bw; L(ctx, x, b, x, b + 4, COL.muted); T(ctx, d + ' m', x, b + 14, {size:10, align:'center', color:COL.muted, mono:true}); }
+  const sl = P.h/Math.sin(-SPEC.elMin*DEG);
+  if(sl < 20){ const x = l + sl/BW*bw; L(ctx, x, tp, x, b, COL.c2, 1, [4,3]); T(ctx, '地面最近点 h/sin7° ≈ ' + fx(sl, 1) + ' m', Math.min(x + 4, r - 150), tp + 10, {size:10.5, color:COL.c2}); }
+}
+function pReadouts(){
+  let n = 0, nNo = 0, tot = 0;
+  for(const fr of P.frames){ n += fr.n; nNo += fr.nNo; tot += fr.nTot; }
+  const moving = P.v > 0 || P.w > 0, dist10 = P.w*DEG*TF*10 + P.v*TF;
+  return [
+    ['平台速度', fx(P.v, 1) + ' m/s'],
+    ['转向角速度', fx(P.w, 0) + ' °/s'],
+    ['帧内平移 v·0.1s', fx(P.v*TF*100, 0) + ' cm'],
+    ['帧内转角 ω·0.1s', fx(P.w*TF, 1) + '°'],
+    ['10 m 处最大错位', fx(dist10*100, 0) + ' cm', dist10 > 0.05 ? 'r' : 'g'],
+    ['IMU 去畸变', P.deskew ? '开' : '关', P.deskew ? 'g' : (moving ? 'r' : '')],
+    ['帧内 IMU 样本', '20 个（200 Hz）'],
+    ['安装高度 h', fx(P.h, 2) + ' m'],
+    ['地面盲区半径', fx(blindR(), 2) + ' m', 'y'],
+    ['显示点数', n.toLocaleString() + '（' + P.frames.length + ' 帧）'],
+    ['无回波/超量程', tot ? fx(100*nNo/tot, 1) + ' %' : '—'],
+    ['真实点频', '20 万点/秒 · 10 Hz'],
+    ['坐标系', 'X前 Y左 Z上'],
+    ['着色', {height:'按高度', inten:'按强度', range:'按距离', time:'按时间戳'}[P.colorBy]]
+  ];
+}
+
+// =====================================================================
+//                       运行逻辑条
+// =====================================================================
+const STEP_DUR = 0.6;
+const STEPS = [
+  ['上电自检', () => 'M12 接口供电 9～27 V；自检激光器、APD、扫描电机和内置 6 轴 IMU，网口上线。'],
+  ['电机/扫描启动', () => '扫描电机转速稳定后开始出点；非重复扫描轨迹开始覆盖 水平 360° × 垂直 −7°～52°。'],
+  ['发射脉冲', () => '905 nm 激光器发出纳秒级短脉冲，每秒约 20 万次。'],
+  ['接收回波计时', () => 'APD 接收回波，超过阈值即记录往返时间 t → d = c·t/2，同时记录回波强度（反射率）。'],
+  ['组包（UDP）', () => '把点（x, y, z, 反射率, 时间戳）打包，经百兆以太网用 UDP 发出；IMU 数据（默认 200 Hz）另发。'],
+  ['PTP 时间同步', () => '用 PTP/gPTP 或 GPS（PPS + GPRMC）把雷达时钟对齐系统时钟，点与 IMU、相机的时间戳才能对得上。'],
+  ['主机驱动', () => 'Livox-SDK2 + livox_ros_driver2（ROS 2 Humble）接收 UDP，按 10 Hz 组帧发布点云与 IMU 话题。'],
+  ['应用', () => '应用：SLAM 建图（点云 + IMU 紧耦合）、避障、定位与导航。']
+];
+const strip = {i:0, t:0, booting:true, reset(){ this.i = 0; this.t = 0; this.booting = true; this.drawn = -1; }, drawn:-1};
+function buildStrip(){
+  const el = $('steps'); let html = '<span class="tt">运行逻辑：</span>';
+  STEPS.forEach((s, k) => { html += (k ? '<span class="arr">→</span>' : '') + '<span class="step" id="st' + k + '">' + s[0] + '</span>'; });
+  el.innerHTML = html;
+}
+function stripUpdate(dt){
+  strip.t += dt;
+  if(strip.t >= STEP_DUR){ strip.t = 0; strip.i++; if(strip.i >= STEPS.length){ strip.i = 2; strip.booting = false; } }
+}
+function stripRender(){
+  if(strip.drawn === strip.i + (strip.booting ? 100 : 0)) return;
+  strip.drawn = strip.i + (strip.booting ? 100 : 0);
+  for(let k = 0; k < STEPS.length; k++){
+    const e = $('st' + k); e.classList.toggle('act', k === strip.i);
+    e.classList.toggle('done', strip.booting ? k < strip.i : (k < 2 || k < strip.i));
+  }
+  $('stepDesc').innerHTML = '<b>第 ' + (strip.i + 1) + ' 步 · ' + STEPS[strip.i][0] + '</b>：' + STEPS[strip.i][1]();
+}
+
+// =====================================================================
+//                       控 制 面 板
+// =====================================================================
+function el(tag, cls, html){ const e = document.createElement(tag); if(cls) e.className = cls; if(html !== undefined) e.innerHTML = html; return e; }
+function grp(parent, title){ const g = el('div', 'grp'); if(title) g.appendChild(el('h4', '', title)); parent.appendChild(g); return g; }
+function slider(parent, obj, key, label, min, max, step, unit, dec, on){
+  const row = el('div', 'row');
+  row.innerHTML = '<div class="lab"><span>' + label + '</span><b></b></div><input type="range" min="' + min + '" max="' + max + '" step="' + step + '">';
+  const inp = row.querySelector('input'), val = row.querySelector('b');
+  const show = () => { val.textContent = Number(obj[key]).toFixed(dec) + ' ' + unit; };
+  inp.value = obj[key]; show();
+  inp.addEventListener('input', () => { obj[key] = parseFloat(inp.value); show(); if(on) on(); });
+  parent.appendChild(row); return inp;
+}
+function check(parent, obj, key, label, on){
+  const lab = el('label', 'chk'); lab.innerHTML = '<input type="checkbox"><span>' + label + '</span>';
+  const inp = lab.querySelector('input'); inp.checked = !!obj[key];
+  inp.addEventListener('change', () => { obj[key] = inp.checked; if(on) on(); });
+  parent.appendChild(lab); return inp;
+}
+function segBtns(parent, obj, key, opts, on){
+  const s = el('div', 'seg');
+  opts.forEach(o => { const b = el('button', 'btn sm' + (obj[key] === o[0] ? ' on' : ''), o[1]); b.addEventListener('click', () => { obj[key] = o[0]; [...s.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); if(on) on(); }); s.appendChild(b); });
+  parent.appendChild(s); return s;
+}
+function btn(parent, label, fn){ const b = el('button', 'btn sm', label); b.addEventListener('click', fn); parent.appendChild(b); return b; }
+function buildControls(){
+  const root = $('ctrl'); root.innerHTML = '';
+  const g0 = grp(root, '运行');
+  const bs = el('div', 'btns'); g0.appendChild(bs);
+  const pb = btn(bs, paused ? '继续 (空格)' : '暂停 (空格)', togglePause); pb.id = 'pauseBtn';
+  btn(bs, '重置（全部恢复默认）', () => { resetAll(); });
+  if(tab === 0){
+    const g = grp(root, '测距参数');
+    slider(g, R, 'dist', '目标距离 d', 0.05, 100, 0.05, 'm', 2, rChanged);
+    slider(g, R, 'refl', '目标反射率 ρ', 1, 100, 1, '%', 0, rChanged);
+    slider(g, R, 'ang', '入射角 θ（斜照）', 0, 85, 1, '°', 0, rChanged);
+    slider(g, R, 'thr', '检测阈值（噪声 σ 的倍数）', 2, 10, 0.1, 'σ', 1, rChanged);
+    slider(g, R, 'amb', '环境光（日光）', 0, 100, 1, 'klux', 0, rChanged);
+    g.appendChild(el('div', 'lab', '<span>光路上的遮挡物（多回波）</span>'));
+    segBtns(g, R, 'occ', [['none', '无'], ['leaf', '树叶'], ['glass', '玻璃']], rChanged);
+    g.appendChild(el('div', 'note', '遮挡物放在目标前方约 45% 距离处；光斑一部分被它反射、其余穿过去打到目标。'));
+    const g2 = grp(root, '场景');
+    const b2 = el('div', 'btns'); g2.appendChild(b2);
+    const base = {dist:15, refl:50, ang:0, thr:4.5, amb:100, occ:'none'};
+    const sc = v => () => { Object.assign(R, base, v); rChanged(); buildControls(); };
+    btn(b2, '默认 15 m', sc({}));
+    btn(b2, '10% @ 40 m 极限', sc({dist:40, refl:10}));
+    btn(b2, '80% @ 70 m 极限', sc({dist:70, refl:80}));
+    btn(b2, '黑色目标 10% @ 50 m', sc({dist:50, refl:10}));
+    btn(b2, '斜面 75°', sc({dist:20, ang:75}));
+    btn(b2, '室内弱光对照', sc({dist:30, refl:20, amb:1}));
+    btn(b2, '阈值过低 → 噪点', sc({dist:30, thr:2.6}));
+    btn(b2, '过近 0.05 m 盲区', sc({dist:0.05, refl:80}));
+    btn(b2, '穿过树叶 → 双回波', sc({dist:12, occ:'leaf'}));
+    btn(b2, '隔着玻璃', sc({dist:8, occ:'glass'}));
+    grp(root, '本页参数说明').appendChild(el('div', 'note', '视场、量程（40 m@10%、70 m@80%）、最近 0.1 m、905 nm、20 万点/秒来自规格书；回波衰减系数、噪声、脉宽和测距精度约 2 cm 为示意，以官方规格为准。'));
+  } else if(tab === 1){
+    const g = grp(root, '扫描参数');
+    slider(g, S, 'integ', '积分时间 T（静止累积）', 0.1, 1, 0.05, 's', 2, sChanged);
+    slider(g, S, 'speed', '仿真速度（慢放倍率）', 0.02, 1, 0.02, '×', 2);
+    g.appendChild(el('div', 'lab', '<span>覆盖率统计格</span>'));
+    segBtns(g, S, 'res', [[1, '1°'], [0.5, '0.5°'], [0.25, '0.25°']], sChanged);
+    check(g, S, 'show16', '对比 16 线机械雷达');
+    g.appendChild(el('div', 'note', '仿真速度 1× = 真实时间（每秒 20 万点）；默认 0.1× 慢放，便于看轨迹逐渐铺开。'));
+    const g2 = grp(root, '场景');
+    const b2 = el('div', 'btns'); g2.appendChild(b2);
+    const sc = v => () => { Object.assign(S, v); sRestart(); buildControls(); };
+    btn(b2, '重新开始积分', () => sRestart());
+    btn(b2, '单帧 0.1 s', sc({integ:0.1, speed:0.05}));
+    btn(b2, '0.5 s 积分', sc({integ:0.5, speed:0.2}));
+    btn(b2, '静止 1 s 积分', sc({integ:1.0, speed:0.3}));
+    grp(root, '说明').appendChild(el('div', 'note', '扫描轨迹是“玫瑰线 + 旋转”的教学示意，用来说明非重复扫描的思想，不代表 Mid-360 的真实扫描图样和真实覆盖率数值。'));
+  } else {
+    const g = grp(root, '平台运动');
+    slider(g, P, 'v', '前进速度 v', 0, 3, 0.1, 'm/s', 1);
+    slider(g, P, 'w', '转向角速度 ω', 0, 120, 5, '°/s', 0);
+    check(g, P, 'deskew', 'IMU 去畸变（逐点按时间戳补偿）');
+    g.appendChild(el('div', 'note', '一帧 0.1 s 内平台在动；不补偿时整帧当成同一时刻测的，就会产生运动畸变。'));
+    const g1 = grp(root, '安装与显示');
+    slider(g1, P, 'h', '雷达安装高度 h', 0.2, 1.5, 0.05, 'm', 2, () => { P.frames = []; });
+    slider(g1, P, 'nFr', '叠加显示帧数', 1, 4, 1, '帧', 0, () => { while(P.frames.length > P.nFr) P.frames.shift(); });
+    g1.appendChild(el('div', 'lab', '<span>点云着色</span>'));
+    segBtns(g1, P, 'colorBy', [['height', '按高度'], ['inten', '按强度'], ['range', '按距离'], ['time', '按时间戳']]);
+    check(g1, P, 'showScene', '显示真实场景线框');
+    check(g1, P, 'showBlind', '显示 −7° 地面盲区');
+    const g2 = grp(root, '场景');
+    const b2 = el('div', 'btns'); g2.appendChild(b2);
+    const sc = v => () => { const hh = P.h; Object.assign(P, v); if(P.h !== hh) P.frames = []; while(P.frames.length > P.nFr) P.frames.shift(); buildControls(); };
+    btn(b2, '静止（4 帧叠加）', sc({v:0, w:0, nFr:4}));
+    btn(b2, '直行 2 m/s', sc({v:2, w:0, nFr:1}));
+    btn(b2, '原地转向 90°/s', sc({v:0, w:90, nFr:1, deskew:false}));
+    btn(b2, '行进 + 转向', sc({v:1.5, w:60, nFr:1, deskew:false}));
+    btn(b2, '打开 IMU 去畸变', sc({deskew:true}));
+    btn(b2, '装高到 1.2 m', sc({h:1.2}));
+    grp(root, '说明').appendChild(el('div', 'note', '为保证流畅，每帧只显示 6000 个抽样点（真实约 2 万点）。IMU 推算误差取 4%（示意），所以去畸变后仍有极小残差。'));
+  }
+}
+
+// =====================================================================
+//                       讲 解 要 点
+// =====================================================================
+const NOTES = [
+  {t:'① 脉冲测距', pts:[
+    'Mid-360 是脉冲式（直接飞行时间）激光雷达：905 nm 激光器发出纳秒级短脉冲，物体漫反射后由 APD（雪崩光电二极管）接收并计时，<code>d = c·t/2</code>，往返 1 ns ≈ 15 cm。',
+    '第一回波标称点频 20 万点/秒，弱回波可能没有有效点；同时输出回波强度，经标定后叫“反射率”。',
+    '回波强度 <code>P ∝ ρ·cosθ / d²</code>（再乘大气等衰减）：反射率低、斜着照、距离远，回波都会变弱。回波必须超过检测阈值才出点 → 量程与反射率有关：规格书为 10% 反射率 40 m、80% 反射率 70 m。',
+    '阈值是取舍：调低能看得更远更暗，但噪声越过阈值会产生“噪点”（虚警）；强日光抬高噪声，同样的阈值倍数对应更高门限，量程缩短。',
+    '近处盲区：0.1 m 以内回波与发射串扰挤在一起、接收电路还没恢复，不输出点。',
+    '多回波：激光光斑有一定大小，可能一部分打到树叶/玻璃、一部分穿过去打到后面的物体 → 一个脉冲出现两个回波。Mid-360 输出哪种回波模式以官方文档为准。'],
+   steps:[
+    '默认 15 m：看左侧红色脉冲飞出、蓝色回波返回，下方计时 t 跑到约 100 ns；右侧波形在该处出现峰并超过阈值 → 出点。',
+    '点“10% @ 40 m 极限” → 右下角蓝线与阈值线正好相交在约 40 m；再点“80% @ 70 m 极限” → 讲量程与反射率的关系。',
+    '点“斜面 75°” → cosθ 变小、回波变弱；解释为什么远处斜着的地面常常没有点。',
+    '点“室内弱光对照”，再调到 100 klux 比较示意量程；点“阈值过低 → 噪点”，波形上出现紫色 × 噪点。',
+    '点“过近 0.05 m 盲区” → 回波落在发射串扰里，不出点。',
+    '点“穿过树叶 → 双回波” → 波形上先出现树叶回波，后出现被削弱的目标回波；“隔着玻璃”时玻璃回波很弱。']},
+  {t:'② 非重复扫描与视场', pts:[
+    '传统机械式多线雷达（如 16 线）：一排激光器整体旋转，每一圈都扫同样的线 → 线与线之间的空隙永远是空的，静止再久也不会更密。',
+    'Mid-360 采用非重复扫描：光束轨迹每一帧都和上一帧错开，积分时间越长，视场覆盖率越高——“静止时间越长点云越密”。',
+    '视场：水平 360°、垂直 −7°～52°，偏向上方；适合装在机器人上看四周和上方，但看不到正下方附近的地面（见第③页）。',
+    '点频固定约 20 万点/秒：0.1 s（默认 10 Hz 一帧）≈ 2 万点，1 s ≈ 20 万点。点数一样，非重复扫描把点撒到不同位置，覆盖率才会持续上升。',
+    '本页轨迹是“玫瑰线 + 旋转”的示意，不是 Mid-360 真实图样；覆盖率数值也依赖统计格大小，只看趋势。'],
+   steps:[
+    '默认 0.3 s、0.1× 慢放：看方位×俯仰图里点逐渐铺开，颜色由蓝到红代表时间先后。',
+    '对比下方 16 线：0.1 s 扫完一圈后线条不再变化，右侧黄色覆盖率曲线变成水平线。',
+    '点“静止 1 s 积分” → 蓝色曲线持续上升；讲“静止时间越长点云越密”，适合静态建图、标定。',
+    '看右下角玫瑰线：k 取无理数，花瓣每圈错开一点，所以轨迹永不精确重复。',
+    '把统计格切到 0.25° → 格子越细，要填满越久；切到 1° → 很快接近填满。']},
+  {t:'③ 点云场景', pts:[
+    'Livox 坐标系：X 前、Y 左、Z 上，原点在雷达中心；livox_ros_driver2 默认 10 Hz 发布一帧点云（每点带 x, y, z、反射率、时间戳），另发 200 Hz IMU 数据。',
+    '视场下边界 −7°：安装高度为 h 时，地面上半径 <code>R = h / tan7° ≈ 8.1·h</code> 以内看不到（h = 0.5 m → 约 4 m）。近处避障要靠深度相机、超声波等补盲，或把雷达倾斜安装。',
+    '运动畸变：一帧 0.1 s 内的点是在不同时刻、不同位姿下测得的；如果当成同一时刻处理，平移会把点拉长，转动会让远处的墙在帧首尾接缝处错开。',
+    '去畸变：用 IMU（陀螺仪 + 加速度计）积分出帧内每个时刻的位姿 T(t_i)，把每个点变换到帧末：<code>p′ = T(t_end)⁻¹·T(t_i)·p_i</code>。逐点时间戳是前提，所以要做好 PTP/GPS 时间同步。',
+    '强度着色：反光标识（高反射率）最亮，可用作定位标志；地面、黑色物体偏暗。'],
+   steps:[
+    '默认 1 m/s 直行：按高度着色，看走廊墙、柱子、箱子和人；雷达脚下有一圈没有点的红色地面盲区。',
+    '把安装高度拉到 1.2 m → 盲区半径变成约 9.8 m，右下角距离分布的起点也右移。',
+    '点“原地转向 90°/s” → 墙面出现错位和重影；切“按时间戳”着色，错位正好在时间首尾相接处。',
+    '勾选“IMU 去畸变” → 墙面重新对齐；右侧俯视图里的点回到灰色墙线上。',
+    '点“静止（4 帧叠加）” → 点云明显变密，呼应第②页的非重复扫描。',
+    '切“按强度” → 左墙上的反光标识最亮。']}
+];
+function renderNotes(){
+  const n = NOTES[tab];
+  let html = '<button class="btn sm x" id="notesClose">收起 ✕</button><h3>讲解要点 · ' + n.t + '</h3><h4>要点</h4><ul>';
+  n.pts.forEach(p => html += '<li>' + p + '</li>');
+  html += '</ul><h4>建议演示脚本</h4><ol>';
+  n.steps.forEach((s, k) => html += '<li>第' + (k + 1) + '步：' + s + '</li>');
+  html += '</ol><h4>运行逻辑（底部状态条）</h4><p style="margin:0;color:var(--muted)">上电自检（9～27 V）→ 扫描电机启动 → 发射 905 nm 脉冲 → APD 接收回波并计时 → 点与时间戳组成 UDP 包经百兆以太网发出 → PTP/gPTP 或 GPS（PPS+GPRMC）时间同步 → 主机 Livox-SDK2 / livox_ros_driver2（ROS 2 Humble）发布点云与 IMU → 应用（SLAM 建图、避障）。</p>';
+  html += '<p style="color:var(--muted);font-size:12px">说明：本页为纯仿真。视场、量程、最近距离、波长、点频、IMU 频率来自规格书；回波衰减系数、噪声、脉宽、扫描轨迹、IMU 误差为示意，测距精度约 2 cm 以官方规格为准。</p>';
+  $('notes').innerHTML = html;
+  $('notesClose').addEventListener('click', toggleNotes);
+}
+function toggleNotes(){ const n = $('notes'); n.classList.toggle('open'); $('btnNotes').textContent = n.classList.contains('open') ? '讲解要点 ▾' : '讲解要点 ▸'; }
+
+// =====================================================================
+//                       主 循 环 / 事 件
+// =====================================================================
+const SUBS = [['脉冲测距：激光脉冲飞行慢放', '接收波形 · 回波强度与量程'], ['扫描轨迹累积（方位 × 俯仰）', '覆盖率 vs 积分时间 · 玫瑰线'], ['3D 点云场景（可旋转）', '俯视图（BEV）· 距离分布']];
+function setTab(t){
+  tab = t;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', +b.dataset.t === t));
+  $('leftSub').textContent = SUBS[t][0]; $('rightSub').textContent = SUBS[t][1];
+  $('leftHint').textContent = t === 2 ? '拖动旋转 · 滚轮缩放' : '';
+  $('leftCv').style.cursor = t === 2 ? 'grab' : 'default';
+  buildControls(); renderNotes(); roTimer = 1;
+}
+function togglePause(){ paused = !paused; const b = $('pauseBtn'); if(b) b.textContent = paused ? '继续 (空格)' : '暂停 (空格)'; }
+const VIEW0 = {vyaw:-0.55, vpitch:0.5, vdist:15};
+function resetAll(){
+  R = Object.assign({}, DEF.r, {hist:[], nCyc:0, nFa:0}); rNewCycle();
+  S = Object.assign({}, DEF.s, {t0:0}); sRestart();
+  P = Object.assign({}, DEF.p, VIEW0, {x:-2, yaw:0, dir:1, t:0, acc:0, frames:[]}); genFrame();
+  strip.reset(); buildControls(); roTimer = 1;
+}
+let roTimer = 0;
+function renderReadouts(list){
+  $('readouts').innerHTML = list.map(r => '<div class="ro"><span>' + r[0] + '</span><b class="' + (r[2] || '') + '">' + r[1] + '</b></div>').join('');
+}
+let last = performance.now();
+function frame(now){
+  let dt = Math.min(0.05, (now - last)/1000); last = now;
+  const run = !paused;
+  if(run){ gt += dt; stripUpdate(dt); }
+  if(tab === 0 && run) rUpdate(dt);
+  if(tab === 1 && run) sUpdate(dt);
+  if(tab === 2){ if(run) pUpdate(dt); if(!P.frames.length) genFrame(); }
+  const lc = prep($('leftCv')), rc = prep($('rightCv'));
+  if(tab === 0){ drawRLeft(lc.ctx, lc.w, lc.h); drawRRight(rc.ctx, rc.w, rc.h); }
+  else if(tab === 1){ drawSLeft(lc.ctx, lc.w, lc.h); drawSRight(rc.ctx, rc.w, rc.h); }
+  else { drawPLeft(lc.ctx, lc.w, lc.h); drawPRight(rc.ctx, rc.w, rc.h); }
+  stripRender();
+  roTimer -= dt;
+  if(roTimer <= 0){ roTimer = 0.2; renderReadouts(tab === 0 ? rReadouts() : tab === 1 ? sReadouts() : pReadouts()); }
+  requestAnimationFrame(frame);
+}
+
+// 事件
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(+b.dataset.t)));
+$('btnNotes').addEventListener('click', toggleNotes);
+window.addEventListener('keydown', e => { if(e.code === 'Space'){ e.preventDefault(); if(!e.repeat) togglePause(); } });
+window.addEventListener('keyup', e => { if(e.code === 'Space') e.preventDefault(); });
+document.addEventListener('click', e => { const t = e.target.closest('button'); if(t) t.blur(); });
+document.addEventListener('change', e => { if(e.target.blur) e.target.blur(); });
+// 点云旋转
+const lcv = $('leftCv'); let drag = null;
+lcv.addEventListener('mousedown', e => { if(tab !== 2) return; drag = {x:e.clientX, y:e.clientY}; lcv.style.cursor = 'grabbing'; });
+window.addEventListener('mousemove', e => { if(!drag) return; P.vyaw += (e.clientX - drag.x)*0.008; P.vpitch = clamp(P.vpitch + (e.clientY - drag.y)*0.008, -0.2, 1.45); drag = {x:e.clientX, y:e.clientY}; });
+window.addEventListener('mouseup', () => { if(drag){ drag = null; lcv.style.cursor = tab === 2 ? 'grab' : 'default'; } });
+lcv.addEventListener('wheel', e => { if(tab !== 2) return; e.preventDefault(); P.vdist = clamp(P.vdist*(e.deltaY > 0 ? 1.08 : 1/1.08), 4, 40); }, {passive:false});
+lcv.addEventListener('dblclick', () => { if(tab !== 2) return; Object.assign(P, VIEW0); });
+
+buildStrip();
+resetAll();
+setTab(0);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
