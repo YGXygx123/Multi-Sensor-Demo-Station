@@ -36,6 +36,7 @@ var webFS embed.FS
 var lastPing atomic.Int64
 
 func main() {
+	live := flag.Bool("mid360", false, "打开 Mid-360 实机页面")
 	serverOnly := flag.Bool("server", false, "只启动本机服务，调试用")
 	kiosk := flag.Bool("kiosk", false, "全屏展示模式")
 	useBrowser := flag.Bool("browser", false, "用默认浏览器打开")
@@ -56,7 +57,7 @@ func main() {
 	})
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"app":"multi-sensor-demo-bench","version":"0.2.0","source":"simulation+mid360","os":"%s"}`, runtime.GOOS)
+		fmt.Fprintf(w, `{"app":"multi-sensor-demo-bench","version":"0.2.1","source":"simulation+mid360","os":"%s"}`, runtime.GOOS)
 	})
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
@@ -69,6 +70,9 @@ func main() {
 		log.Fatal(http.Serve(ln, mux))
 	}
 	go http.Serve(ln, mux)
+	if *live {
+		url += "mid360.html"
+	}
 
 	var cmd *exec.Cmd
 	if !*useBrowser {

@@ -19,6 +19,24 @@ func packet(kind byte, data []byte) []byte {
 	le.PutUint32(b[24:], crc32.ChecksumIEEE(b[28:]))
 	return b
 }
+
+// Real v0, type 1 sample: 96 records, zero CRC, first return (-204,-166,162).
+func TestZeroCRC96(t *testing.T) {
+	b := make([]byte, 1380)
+	copy(b, []byte{0, 0x64, 5, 0x8e, 0x12, 96, 0, 0x4d, 0x14, 0, 1})
+	copy(b[36:], []byte{0x34, 255, 255, 255, 0x5a, 255, 255, 255, 0xa2, 0, 0, 0, 2, 0})
+	if out, ok := decodePoints(nil, b); !ok || !bytes.Equal(out, b[36:50]) {
+		t.Fatal("valid zero CRC stream rejected")
+	}
+	b[24] = 1
+	if _, ok := decodePoints(nil, b); ok {
+		t.Fatal("bad nonzero CRC accepted")
+	}
+	if _, ok := decodePoints(nil, make([]byte, 36)); ok {
+		t.Fatal("empty packet accepted")
+	}
+}
+
 func TestPoints(t *testing.T) {
 	for _, tc := range []struct {
 		k       byte

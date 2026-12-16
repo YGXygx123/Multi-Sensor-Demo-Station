@@ -23,7 +23,10 @@ func decodePoints(dst, p []byte) ([]byte, bool) {
 	}
 	width := [4]int{0, 14, 8, 10}[p[10]]
 	count := int(le.Uint16(p[5:]))
-	if count == 0 || len(p) != 36+count*width || le.Uint32(p[24:]) != crc32.ChecksumIEEE(p[28:]) {
+	// Some Mid-360 streams leave the point CRC field zero. Accept only
+	// the observed full-size packets in that case, and count them separately.
+	sum := le.Uint32(p[24:])
+	if count == 0 || len(p) != 36+count*width || (sum == 0 && count != 96) || (sum != 0 && sum != crc32.ChecksumIEEE(p[28:])) {
 		return dst, false
 	}
 	for b := p[36:]; len(b) > 0; b = b[width:] {
@@ -120,6 +123,7 @@ type receiver struct {
 	mu                  sync.Mutex
 	latest              []byte
 	frame, packets, bad int
+	unchecked           int
 	last                time.Time
 	note                string
 }
@@ -156,6 +160,9 @@ func (s *receiver) read(device net.IP) {
 			}
 			s.last = now
 			s.packets++
+			if le.Uint32(buf[24:]) == 0 {
+				s.unchecked++
+			}
 			if now.Sub(start) >= 100*time.Millisecond {
 				s.latest = append([]byte(nil), block...)
 				s.frame++
@@ -263,6 +270,7 @@ func registerMid360(mux *http.ServeMux) {
 			}
 			s.mu.Lock()
 			data := s.latest
+			unchecked := s.unchecked
 			num, packets, bad, last, note := s.frame, s.packets, s.bad, s.last, s.note
 			s.mu.Unlock()
 			age := time.Since(last).Milliseconds()
@@ -273,6 +281,7 @@ func registerMid360(mux *http.ServeMux) {
 			w.Header().Set("X-Frame", fmt.Sprint(num))
 			w.Header().Set("X-Packets", fmt.Sprint(packets))
 			w.Header().Set("X-Bad", fmt.Sprint(bad))
+			w.Header().Set("X-Unchecked", fmt.Sprint(unchecked))
 			w.Header().Set("X-Age", fmt.Sprint(age))
 			w.Header().Set("X-Note", url.PathEscape(note))
 			w.Write(data)

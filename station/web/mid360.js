@@ -92,7 +92,7 @@ async function poll(){
     $('bad').textContent=header('Bad');$('packets').textContent=header('Packets');
     $('age').textContent=+header('Packets')?age+' ms':'—';
     $('state').textContent=(loopback?'本机测试 · ':'')+(frozen?'已冻结 · ':'')+(alive?'收包中':+header('Packets')?'信号中断':'等待点云');
-    $('notice').textContent=alive?'来源 '+$('device').value+' · UDP 56300':+header('Packets')?'超过 1 秒未收到有效包，请检查连接。':decodeURIComponent(header('Note'));
+    $('notice').textContent=alive?'来源 '+$('device').value+' · UDP 56300'+(+header('Unchecked')?' · '+header('Unchecked')+' 包 CRC 为零，未校验':''):+header('Packets')?'超过 1 秒未收到有效包，请检查连接。':decodeURIComponent(header('Note'));
     if(frozen)return;
     if(!alive){$('empty').textContent=+header('Packets')?'点云已中断':'尚未收到有效数据包';if(points.length){points=[];draw()}return}
     if(n===last)return;
