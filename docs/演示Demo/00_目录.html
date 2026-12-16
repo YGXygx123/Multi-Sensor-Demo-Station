@@ -63,6 +63,16 @@ footer{padding:14px 40px;color:var(--muted);font-size:13px;border-top:1px solid 
 <span class="q">怎样从一次测距得到三维点云？</span>
 <span class="desc">脉冲测距、回波强度、非重复扫描、地面盲区与运动补偿。此页为教学仿真。</span>
 </a>
+<a class="card" href="07_单目相机.html" style="--accent:var(--c3)">
+<span class="no">07</span><span class="name">单目相机（Gemini 彩色镜头）</span>
+<span class="q">一个镜头能看出东西有多远吗？</span>
+<span class="desc">针孔成像与内参、镜头畸变与棋盘格标定、尺度不确定与卷帘快门。参数取自本台 Gemini 彩色镜头实测。</span>
+</a>
+<a class="card" href="08_双目相机.html" style="--accent:var(--c4)">
+<span class="no">08</span><span class="name">双目相机（Gemini 双目结构光）</span>
+<span class="q">两只眼睛怎样算出距离？</span>
+<span class="desc">双目三角测量与视差、激光散斑与立体匹配、误差随距离平方增长、深度图与点云。基线 40 mm 取自厂家尺寸图。</span>
+</a>
 </main>
 <div class="pdfs"><b>配套资料（PDF）：</b>
 <a href="Demo文档/01_IMU惯性测量单元.pdf">01 IMU 惯性测量单元</a>
@@ -78,7 +88,7 @@ footer{padding:14px 40px;color:var(--muted);font-size:13px;border-top:1px solid 
 <a href="Demo文档/数据手册/05_VL53L5CX_数据手册_ST_DS13754_Rev2.pdf">VL53L5CX 数据手册</a>
 <a href="Demo文档/数据手册/05_VL53L5CX_用户手册ULD_ST_UM2884_Rev7.pdf">VL53L5CX 用户手册</a><br>
 各页「器件资料」中的参数已对照官方数据手册核对，并注明了手册编号与版本。</div>
-<div class="order"><b>建议讲解顺序：</b>01 IMU → 02 磁力计 → 03 GPS 罗盘 → 04 气压计 → 05 3D ToF → 06 Mid-360。前三个共用一套姿态数学，气压计补上高度，ToF 把视角从「自己」转向「周围环境」。配套原理文档见 <b>docs\学习资料\传感器原理与运行逻辑（IMU·GPS罗盘·磁力计·气压计·3D ToF）.md</b>。</div>
+<div class="order"><b>建议讲解顺序：</b>01 IMU → 02 磁力计 → 03 GPS 罗盘 → 04 气压计 → 05 3D ToF → 06 Mid-360 → 07 单目 → 08 双目。前三个共用一套姿态数学，气压计补上高度，ToF 把视角从「自己」转向「周围环境」。配套原理文档见 <b>docs\学习资料\传感器原理与运行逻辑（IMU·GPS罗盘·磁力计·气压计·3D ToF）.md</b>。</div>
 <footer>多传感器演示台 · 教学 Demo · 纯仿真</footer>
 </body>
 </html>

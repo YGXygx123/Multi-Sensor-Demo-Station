@@ -1,0 +1,68 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemini 实机 | 多传感器演示台</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#09121f;color:#d9e7f7;font:14px/1.6 "Microsoft YaHei",sans-serif;--line:#24374b;--accent:#46decd;--muted:#a9bed5}
+header,nav,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:14px 22px;border-bottom:1px solid var(--line);background:#101d2c;gap:18px}
+h1{font-size:19px;margin:0}a,strong{color:var(--accent)}a{text-decoration:none}a:hover{text-decoration:underline}
+#state{margin-left:auto;color:#ffce74;font-weight:bold}#state.live{color:var(--accent)}
+#state:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 324px;gap:14px;padding:14px;height:calc(100dvh - 64px);min-height:620px}
+article,aside{border:1px solid var(--line);border-radius:12px;background:#101d2c;overflow:hidden}
+article{display:flex;flex-direction:column}nav,footer{padding:12px 16px}aside{overflow:auto;padding:0 18px 14px}
+button{font:inherit;background:#14283b;color:inherit;border:1px solid #354c64;padding:6px 12px;border-radius:6px;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#103139}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible{outline:2px solid #ffce74;outline-offset:2px}
+#connect{background:var(--accent);color:#132133;font-weight:bold;flex:1}
+#hold{margin-left:auto}#save{color:var(--accent)}
+#view{position:relative;flex:1;min-height:320px;overflow:hidden;background:radial-gradient(ellipse at center,#12273b,#070f1a);display:grid;place-items:center}
+#picture,#cloud{position:absolute;touch-action:none}#cloud{width:100%;height:100%;cursor:grab}#cloud:active{cursor:grabbing}
+#picture.depth{cursor:crosshair}
+#target{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:19px;height:19px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 2px #000b,inset 0 0 0 1px #000a}
+#target:after{content:"";display:block;background:white;box-shadow:0 0 0 1px black;border-radius:50%;margin:6px;width:3px;height:3px}
+#empty{position:absolute;max-width:88%;width:max-content;background:#0e1a2ae8;padding:16px 24px;border:1px solid #37536b;border-radius:8px;text-align:center;overflow-wrap:anywhere}
+#badge{position:absolute;top:14px;left:14px;border-radius:6px;background:#091423db;color:#ffce74;padding:4px 10px;pointer-events:none}
+footer,p,dt,small,.note{font-size:13px;color:var(--muted)}
+footer{justify-content:space-between;min-height:64px}#legend{min-width:190px}
+#legend:before{content:"";display:block;background:linear-gradient(90deg,#ff655a,#ffda63,#2bd7ca,#537eff);height:6px;border-radius:4px;margin-bottom:4px}
+p{margin:8px 0;overflow-wrap:anywhere}h2{font-size:15px;padding-top:13px;margin:14px 0 9px;border-top:1px solid var(--line)}h2:first-child{border:0;padding-top:0}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px;margin:8px 0}dd{margin:0;color:#80e5dc;font:15px/1.5 Consolas,monospace}
+#value{font:bold 29px/1.45 Consolas,"Microsoft YaHei",sans-serif;color:#ffce74}
+#picked{white-space:pre-line;font:15px/1.65 Consolas,"Microsoft YaHei",sans-serif;color:#ffd486}
+#chart{width:100%;height:115px;display:block;margin-top:6px}
+#notice{color:#ffce74}#result{color:var(--accent);user-select:all;padding:8px 16px;margin:0;border-top:1px solid var(--line)}#result:empty{display:none}#result.error{color:#ffce74}
+#reset,#yolo{margin-left:auto;padding:3px 10px;font-size:13px}
+#yoloPick summary{cursor:pointer;color:var(--accent);margin:4px 0}#yoloClasses{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;max-height:220px;overflow:auto;font-size:13px}#yoloClasses label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#yoloList{margin:6px 0;padding-left:20px;font:14px/1.7 Consolas,"Microsoft YaHei",sans-serif;color:#ffd486}#yoloList:empty{display:none}
+@media(max-width:900px){main{display:block;height:auto}article{height:78dvh;min-height:500px;margin-bottom:12px}header{gap:10px}#chart{max-width:420px}}
+</style></head><body>
+<header><a href="index.html">‹ 演示台</a><h1>Gemini 实机</h1><a href="pcd.html">PCD 查看器 ›</a><span id="state" role="status">正在连接</span></header>
+<main><article>
+<nav aria-label="相机视图"><button data-view="color">单目彩色</button><button data-view="ir">双目红外</button><button data-view="depth">双目深度</button><button data-view="cloud">三维点云</button>
+<button id="hold" disabled>定格画面</button><button id="save" disabled>保存深度 PNG</button></nav>
+<div id="view">
+<canvas id="picture" aria-label="相机画面"></canvas><canvas id="cloud" aria-label="可旋转的三维点云" hidden></canvas>
+<div id="target" hidden></div><div id="badge" hidden>已定格</div><div id="empty" role="status">正在连接 Gemini…</div>
+</div>
+<footer><span id="hint"></span><div id="legend">近 0.25 m　　　　远 2.5 m</div></footer><p id="result" role="status"></p>
+</article><aside>
+<h2>相机连接</h2><div class="row"><button id="connect" disabled>连接相机</button><button id="disconnect" disabled>断开</button></div>
+<p id="notice" role="status"></p>
+<dl><dt>设备</dt><dd id="device">—</dd><dt>连接方式</dt><dd id="usb">—</dd><dt>当前画面</dt><dd id="mode">—</dd><dt>采集帧率</dt><dd id="fps">—</dd></dl>
+<div id="depthPanel">
+<h2 class="row">轴向深度 Z <button id="reset">回到中心</button></h2>
+<div id="value">—</div><div class="note" id="pixel"></div>
+<p>点击深度图选点。取周围最多 11×11 像素的中位数，有效值不超过一半时显示「未测到」。</p>
+<div class="note">最近 10 秒 · 米</div><canvas id="chart" width="560" height="230" aria-label="测点最近十秒的深度曲线"></canvas>
+</div>
+<div id="cloudPanel" hidden><h2>三维测点</h2><div class="row"><button id="home">复位视角</button><button id="side">侧面看</button></div>
+<p id="points"></p><p id="picked">单击一个点，定格并读取 XYZ 和斜距。</p><p>X 向右，Y 向下，Z 向前。颜色表示轴向深度，仅保留 0.25～2.5 m 内的点。</p></div>
+<div id="colorPanel" hidden><h2 class="row">目标识别 <button id="yolo" aria-pressed="false">开启识别</button></h2><p id="yoloState">在彩色画面上框出人、杯子、椅子、手机等 80 类常见物体。单目能认出“是什么、在哪”，但不知道“有多远”。</p><div class="row" style="gap:8px;margin:6px 0"><label for="yoloScore" class="note">置信度阈值</label><input id="yoloScore" type="range" min="0.1" max="0.9" step="0.05" value="0.35" style="flex:1"><b id="yoloScoreText" style="color:#80e5dc;min-width:42px">35%</b></div><details id="yoloPick"><summary id="yoloPickText">识别类别：全部 80 类</summary><div class="row" style="gap:6px;margin:8px 0"><button data-pick="all">全部</button><button data-pick="common">常用</button><button data-pick="none">清空</button></div><div id="yoloClasses"></div></details><ul id="yoloList"></ul><p class="note">YOLOX-nano 模型，在本机运行，不联网。框和标签只画在屏幕上，保存的彩色图不含标记。</p></div>
+<div id="irPanel" hidden><h2>观察散斑</h2><p>让哑光白板正对相机，在 0.5～1.5 m 之间缓慢移动。亮点是红外纹理，灰度表示信号强弱。</p><p>设备输出一路红外图。显示时增强暗部，保存时保留原始灰度。</p></div>
+<div id="params"><h2 id="paramTitle">深度出厂内参 · 像素</h2>
+<dl><dt>焦距 fx / fy</dt><dd id="focal">—</dd><dt>主点 cx / cy</dt><dd id="center">—</dd></dl>
+<p id="description"></p></div>
+<h2>保存当前帧</h2><p id="saveInfo"></p>
+</aside></main><script src="yolo/ort.wasm.min.js"></script><script src="gemini_yolo.js"></script><script src="gemini.js"></script></body></html>

@@ -37,6 +37,7 @@ var lastPing atomic.Int64
 
 func main() {
 	live := flag.Bool("mid360", false, "打开 Mid-360 实机页面")
+	camera := flag.Bool("gemini", false, "打开 Gemini 实机页面")
 	serverOnly := flag.Bool("server", false, "只启动本机服务，调试用")
 	kiosk := flag.Bool("kiosk", false, "全屏展示模式")
 	useBrowser := flag.Bool("browser", false, "用默认浏览器打开")
@@ -50,6 +51,8 @@ func main() {
 	mux := http.NewServeMux()
 	maps := registerMid360(mux)
 	defer maps.finish("退出保存")
+	gemini := registerGemini(mux)
+	defer gemini.stop("", true)
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		lastPing.Store(time.Now().UnixNano())
@@ -72,7 +75,9 @@ func main() {
 	}
 	go http.Serve(ln, mux)
 	if *live {
-		url += "mid360.html"
+		url += "live.html#mid360"
+	} else if *camera {
+		url += "live.html#gemini-depth"
 	}
 
 	var cmd *exec.Cmd

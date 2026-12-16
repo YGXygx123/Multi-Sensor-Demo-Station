@@ -1,0 +1,115 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>传感器资料 07 · 单目相机（奥比中光 Gemini 彩色镜头）</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#262626;background:#eee;font:11pt/1.75 "Microsoft YaHei",sans-serif}
+section{width:210mm;height:297mm;background:white;padding:18mm 17mm;position:relative;margin:auto;break-after:page;counter-increment:pageNo;overflow:hidden}
+section:last-child{break-after:auto}section:after,section:not(:first-child):before{position:absolute;color:#888;font-size:9pt}
+section:after{bottom:5mm;left:0;width:100%;text-align:center;content:counter(pageNo)" / 7"}
+section:not(:first-child):before{top:6mm;right:17mm;content:"多传感器演示台  ·  传感器资料 07 单目相机"}
+@media screen{section{margin:16px auto;box-shadow:0 2px 10px #aaa}}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+header{background:linear-gradient(90deg,#e2f1ea,white 80%);padding:18px 30px;border-left:6px solid #1f7a55}
+header b,h2,a{color:#1d6e4d}header b{letter-spacing:2px}h1{font-size:26pt;margin:4px 0;line-height:1.38}small,figcaption{font-size:10pt;color:#555}
+em{font-style:normal;background:#22805a;color:white;border-radius:10px;display:inline-block;padding:4px 15px}
+nav{margin:24px 0;border:1px solid #ddd;border-radius:6px;columns:2;padding:12px 20px;line-height:1.62;font-size:10pt}
+nav a{display:block;color:inherit;text-decoration:none}h2{font-size:15pt;line-height:1.6;margin:24px 0 13px;border-bottom:1px solid #5cb48c;padding-bottom:4px}
+h2:first-child,h3:first-child{margin-top:0}h3{font-size:12pt;margin:19px 0 6px}p{margin:9px 0;text-align:justify}
+table{border-collapse:collapse;width:100%;margin:13px 0;font-size:10.5pt;line-height:1.62}th,td{border:1px solid #d4d4d4;padding:8px 10px;text-align:left;vertical-align:top}th,aside{background:#e5f2ec}td:first-child{width:24%}
+aside,pre{margin:16px 0;padding:11px 15px;border-radius:4px}pre{background:#f4f6f9;border-left:3px solid #26875f;font:11pt/1.7 "Cambria Math","Microsoft YaHei";white-space:pre-wrap}
+figure{margin:18px 0;text-align:center}svg{width:100%;font:14px "Microsoft YaHei";fill:#303030}figcaption{text-align:center}li{margin:8px 0}ol{padding-left:23px}a{text-underline-offset:3px}
+</style><body><section><header><b>传感器资料 07 / 08</b><h1>单目相机</h1>针孔成像、镜头畸变与单张图像的尺度问题<p><small><strong>示例器件</strong>　奥比中光 Gemini 彩色镜头　　 <strong>配套平台</strong>　演示台 Demo 07　　 2026 年 12 月</small></p><em>核心问题　只用一个镜头，能看出东西离我们多远吗？</em></header>
+<nav><a href="#s1">1 概述与应用场景</a><a href="#s2">2 物理原理</a><a href="#s3">3 器件结构与信号链</a><a href="#s4">4 示例器件关键参数</a><a href="#s5">5 数学模型与关键公式</a><a href="#s6">6 接口与运行逻辑</a><a href="#s7">7 误差来源与校准补偿</a><a href="#s8">8 与其他传感器的融合</a><a href="#s9">9 选型与使用要点</a><a href="#s10">10 对应 Demo 演示要点</a><a href="#ref">参考资料</a></nav>
+<h2 id="s1">1 概述与应用场景</h2>
+<p>手机拍下停车场的一张照片，画面右下角有一辆小车。它是停在 30 m 外的真车，还是放在镜头前 30 cm 的玩具？只看这张照片，答案并不确定。相机把三维世界压成二维图像时，每个像素只保留了方向，距离信息丢掉了。</p>
+<p>单目相机只有一个镜头、一个视角。它擅长回答“画面里有什么、在哪个方向”，单张图像回答不了“有多远”。本演示台用奥比中光 Gemini 上的彩色镜头作单目，同一台设备的红外双目部分见资料 08。</p>
+<table><tr><th>应用场景</th><th>单目做什么</th><th>还缺什么</th></tr>
+<tr><td>目标识别</td><td>框出人、杯子、椅子，给出类别和图像位置</td><td>目标离相机多远</td></tr>
+<tr><td>视觉测量</td><td>已知标志尺寸时，由像素大小反推距离</td><td>尺寸未知的物体无法直接测</td></tr>
+<tr><td>视觉里程计</td><td>跟踪特征点，估计相机转了多少、往哪个方向移动</td><td>平移的绝对长度（尺度）</td></tr>
+<tr><td>给点云上色</td><td>为雷达或深度相机的三维点提供颜色</td><td>两台设备的内外参与时间对齐</td></tr></table>
+<aside><b>本节任务</b>　先在仿真中看清一个三维点怎样落到像素上，再用实机彩色画面观察近大远小。最后用两块大小不同的方框验证：单张图像分不清“大而远”和“小而近”。</aside></section>
+<section><h2 id="s2">2 物理原理</h2><h3>2.1 小孔成像：三维点怎样变成像素</h3>
+<p>把相机看成一个不透光的盒子，正面一个小孔，背面是感光芯片。物体上每一点发出的光，只有穿过小孔的那一束落到芯片上，形成倒立的像。真实相机用镜头代替小孔，镜头中心叫<b>光心</b>。为了作图方便，常把成像平面画到光心前方，像变成正立的，几何关系不变。</p>
+<figure><svg viewBox="0 0 660 198"><path d="M40 140L620 140" stroke="#bbb"/><circle cx="330" cy="140" r="5" fill="#1d6e4d"/><text x="296" y="128">光心</text><path d="M440 50V140" stroke="#999" stroke-width="2"/><text x="400" y="44">成像平面</text><path d="M330 140L600 30" stroke="#22805a" stroke-width="2"/><circle cx="600" cy="30" r="7" fill="#d24a3a"/><text x="560" y="20">P（远、大）</text><circle cx="520" cy="62.6" r="4" fill="#e8913a"/><text x="530" y="80" fill="#a45a12">Q（近、小）</text><circle cx="440" cy="95.2" r="5" fill="#2a64a8"/><text x="334" y="92">同一个像点</text><path d="M330 152H440M330 147V157M440 147V157" stroke="#777"/><text x="381" y="168" fill="#555">f</text><path d="M330 176H600M330 171V181M600 171V181" stroke="#777"/><text x="460" y="194" fill="#555">Z</text><text x="44" y="112" fill="#555">u = fx·X/Z + cx</text></svg><figcaption>图 1　P 和 Q 在同一条射线上，落到同一个像点。只看图像，分不清它是远处的大物体还是近处的小物体。</figcaption></figure>
+<h3>2.2 近大远小</h3>
+<p>由相似三角形，物体在图像上的高度与距离成反比：<b>图像高度 = fy × 实际高度 ÷ 距离</b>。本机 640×480 时 fy ≈ 455 像素，一个 1.7 m 高的人：</p>
+<table><tr><th>距离 Z</th><th>2.5 m</th><th>5 m</th><th>10 m</th></tr><tr><td>图像高度</td><td>约 309 像素</td><td>约 155 像素</td><td>约 77 像素</td></tr></table>
+<h3>2.3 为什么单张图像测不出距离</h3>
+<p>公式里除以了 Z。把一个物体的尺寸和距离同时放大一倍，比值不变，成像完全一样。所以 4 m 长的车停在 20 m 外，与 0.4 m 长的玩具车放在 2 m 处，拍出来可以分毫不差，这叫<b>尺度不确定</b>。</p>
+<aside><b>课堂口算</b>　10 cm 方框放在 50 cm 处，20 cm 方框放在 100 cm 处，两者在图上都约 91 像素宽（455 × 0.1 ÷ 0.5）。只看彩色画面无法区分，资料 08 的深度图会给出相差一倍的读数。</aside></section>
+<section><h2 id="s3">3 器件结构与信号链</h2>
+<p>Gemini 正面从左到右依次是左红外相机、红外泛光灯、激光保护传感器、激光投射模组、<b>彩色相机（RGB）</b>和右红外相机。单目只用 RGB 这一个镜头，它位于中线右侧 10 mm 处。其余部件属于双目测距，见资料 08。</p>
+<table><tr><th>环节</th><th>输入与处理</th><th>输出</th></tr>
+<tr><td>镜头</td><td>把场景的光会聚到芯片上，同时引入少量畸变</td><td>芯片上的光学像</td></tr>
+<tr><td>图像传感器</td><td>每个像素把光变成电荷，按行读出</td><td>原始 Bayer 数据</td></tr>
+<tr><td>图像处理</td><td>去马赛克、白平衡、降噪、自动曝光</td><td>彩色图像</td></tr>
+<tr><td>压缩与传输</td><td>MJPG 编码，按 UVC 标准经 USB 发送</td><td>电脑收到的视频流</td></tr>
+<tr><td>主机</td><td>解码、显示；按需去畸变、识别或测量</td><td>画面、检测框、测量结果</td></tr></table>
+<aside><b>两个“设备”</b>　插上 Gemini 后，电脑里出现两个 USB 设备。彩色相机 <b>2BC5:0511</b> 是免驱 UVC 摄像头，本身为 USB 2.0 模组；深度传感器 2BC5:0614 需要另装驱动。单目只用前者，系统自带的「相机」应用就能打开。</aside>
+<h2 id="s4">4 示例器件关键参数</h2>
+<table><tr><th>项目</th><th>Gemini 彩色镜头</th><th>课堂解读</th></tr>
+<tr><td>分辨率与帧率</td><td>最高 1920×1080 @ 30 fps<br>演示用 640×480 MJPG @ 30 fps</td><td>分辨率越高细节越多，内参也按比例变大</td></tr>
+<tr><td>视场角</td><td>水平 71.5°，垂直 56.7°（规格书）</td><td>与手机主摄相近；按 4:3 画面给出</td></tr>
+<tr><td>出厂内参<br>640×480 实测</td><td>fx = fy = 454.74 px<br>cx = 326.17，cy = 246.52</td><td>主点偏离图像中心 (320, 240) 约 6～7 像素，属正常</td></tr>
+<tr><td>畸变系数<br>实测</td><td>k1 = 0.042，k2 = −0.064<br>p1 = 0.0003，p2 = −0.0004</td><td>径向、切向系数都很小，画面边缘的直线基本不弯</td></tr>
+<tr><td>接口</td><td>USB UVC，免驱</td><td>与深度部分共用一根 USB 3.0 Type-C 线</td></tr>
+<tr><td>快门类型</td><td>规格书未写</td><td>可用转动的风扇实测，见第 10 节</td></tr></table></section>
+<section><h3>4.1 规格书推算与实测</h3>
+<p>由视场角可以估算焦距：fx = 320 ÷ tan(71.5° ÷ 2) ≈ 445 像素。SDK 读出的实测值为 454.74 像素，大约 2%。反推实际水平视场约 70.3°，比标称值略小。估算只能给出大概，精确计算要用出厂参数或自行标定。</p>
+<h2 id="s5">5 数学模型与关键公式</h2>
+<h3>5.1 投影模型</h3>
+<p>以光心为原点，X 向右、Y 向下、Z 沿光轴向前。空间点 (X, Y, Z) 投到像素 (u, v)：</p>
+<pre>u = fx · X / Z + cx　　　 v = fy · Y / Z + cy
+写成矩阵：Z · [u v 1]ᵀ = K · [X Y Z]ᵀ，K = [[fx 0 cx] [0 fy cy] [0 0 1]]</pre>
+<p>fx、fy 是以像素为单位的焦距，等于物理焦距除以像元尺寸；cx、cy 是主点。换分辨率而视场不变时，四个数按比例缩放：640×480 换到 1280×960，内参都乘以 2。</p>
+<h3>5.2 视场角与焦距</h3>
+<pre>fx = (W / 2) / tan(HFOV / 2)　　　 一个像素在距离 Z 处对应的宽度 ≈ Z / fx</pre>
+<p>本机在 2 m 处，一个像素约对应 4.4 mm。想看清更小的细节，就要提高分辨率或靠近目标。</p>
+<h3>5.3 镜头畸变</h3>
+<p>常用 Brown–Conrady 模型。先算归一化坐标 x = X/Z、y = Y/Z，r² = x² + y²：</p>
+<pre>x′ = x (1 + k1 r² + k2 r⁴) + 2 p1 x y + p2 (r² + 2x²)
+y′ = y (1 + k1 r² + k2 r⁴) + p1 (r² + 2y²) + 2 p2 x y
+再代入 u = fx · x′ + cx，v = fy · y′ + cy</pre>
+<p>k1 &lt; 0 为桶形（直线向外鼓），k1 &gt; 0 为枕形。畸变在中心几乎为零，越往边角越大。代入本机系数，画面四角的像点偏移约 2 像素，肉眼很难察觉。</p>
+<aside><b>系数顺序</b>　奥比中光 SDK 按 k1、k2、k3、k4、k5、k6、p1、p2 给出，OpenCV 按 k1、k2、p1、p2、k3、k4、k5、k6 读取。拿去用之前要重排，否则校正结果会出错。</aside></section>
+<section><h2 id="s6">6 接口与运行逻辑</h2>
+<h3>6.1 从插线到出图</h3>
+<ol><li>用支持 USB 3.0 的 Type-C 线把 Gemini 直插电脑 USB 3.0 口，不经过集线器。彩色部分免驱，设备管理器「照相机」下出现 USB Camera 即可。</li>
+<li>关闭其他占用摄像头的程序。打开系统「相机」应用并切到外接摄像头，能看到画面就说明单目已通。</li>
+<li>在演示台上位机把顶部数据源切到「实机」，左侧选「单目相机」，进入「单目彩色」视图，右侧显示彩色出厂内参。点「开启识别」可用 YOLOX-nano 框出人、杯子、椅子等常见物体。「保存彩色 PNG」把当前画面存到 exe 同级的 Gemini 文件夹。</li></ol>
+<h3>6.2 读取出厂内参</h3>
+<p>奥比中光 SDK v1.10.37 启动彩色流后，调用 <b>ob_pipeline_get_camera_param</b> 读出内参和畸变。内参与分辨率绑定，换分辨率要重新读取。第 4 节表中数据就是这样得到的，两次开流读数一致。</p>
+<h3>6.3 自己标定（张正友法）</h3>
+<table><tr><th>步骤</th><th>做法</th><th>注意</th></tr>
+<tr><td>准备棋盘</td><td>打印棋盘格贴在硬板上，量准格子边长</td><td>板面要平，边长单位决定外参单位</td></tr>
+<tr><td>拍照</td><td>从不同角度、位置拍 15～20 张</td><td>倾斜约 ±30°，走遍四角和边缘</td></tr>
+<tr><td>检测与求解</td><td>OpenCV 找亚像素角点，求单应矩阵和内参初值，再做非线性优化</td><td>使用实际演示的分辨率</td></tr>
+<tr><td>检查</td><td>看重投影误差</td><td>小于 0.5 像素为好</td></tr></table>
+<aside><b>常见失误</b>　所有照片都正对相机拍，焦距会算不准；棋盘只出现在画面中央，边缘的畸变就标不出来。演示页第②视图取消「姿态多样」后，能看到误差收敛明显变慢。</aside></section>
+<section><h2 id="s7">7 误差来源与校准补偿</h2>
+<table><tr><th>现象</th><th>可能原因</th><th>对照方法</th></tr>
+<tr><td>边缘直线弯曲</td><td>镜头畸变</td><td>把门框移到画面边缘，比较去畸变前后</td></tr>
+<tr><td>按像素估距离偏差大</td><td>内参用错分辨率，或物体尺寸不准</td><td>核对当前分辨率对应的 fx，重量物体尺寸</td></tr>
+<tr><td>地面测距远处跳动</td><td>俯仰角误差或相机颠簸</td><td>相机高 0.95 m 时，约 21 m 处 1 个像素就对应约 1 m</td></tr>
+<tr><td>快速运动时竖杆歪斜</td><td>卷帘快门逐行曝光</td><td>对着转动的风扇拍，看扇叶是否弯曲</td></tr>
+<tr><td>暗处画面拖影</td><td>自动曝光拉长了曝光时间</td><td>补光，或限制最长曝光</td></tr></table>
+<p><b>模糊和果冻是两件事。</b> 模糊由曝光时间决定，果冻由逐行读出的时间差决定。演示页第③视图「暗光长曝光」和「明显果冻」分别对应这两种现象。</p>
+<h2 id="s8">8 与其他传感器的融合</h2>
+<p><b>双目与深度（资料 08）</b>　单目负责识别“这是什么”，深度负责“有多远”。两者的镜头位置不同，彩色图上的像素坐标不能直接拿去深度图取值，要先用两个镜头之间的外参做深度对齐彩色。</p>
+<p><b>IMU（资料 01）</b>　单目视觉里程计缺尺度，加速度计提供真实的米制尺度，组成视觉惯性里程计（VIO）。前提是相机与 IMU 时间同步、外参标定。</p>
+<p><b>激光雷达（资料 06）</b>　雷达点投影到图像上可获得颜色，图像上的检测框可在点云中找到对应目标的三维位置。</p>
+<h2 id="s9">9 选型与使用要点</h2>
+<p>只需识别和记录时，单目最便宜、数据量最小。需要距离时，优先选双目或深度相机，而不是靠单目推测。快速运动场景注意快门类型和曝光时间。标定要在实际使用的分辨率下做，标完不要再调焦或拆装镜头。</p></section>
+<section><h2 id="s10">10 对应 Demo 演示要点</h2>
+<h3>10.1 仿真实验　先预测，再操作</h3>
+<p>打开 <a href="../07_单目相机.html">07_单目相机.html</a>。用空格键暂停或继续，右上角「器件资料」可查看本机参数。</p>
+<table><tr><th>Demo 页面</th><th>操作</th><th>请学生解释</th></tr>
+<tr><td>① 针孔成像与内参</td><td>勾选「箱子自动前后移动」；依次点「长焦 30°」「广角 120°」；分辨率切到 640×480</td><td>箱子像素宽为什么随 1/Z 变化？焦距变长时视野怎样变？</td></tr>
+<tr><td>② 镜头畸变与标定</td><td>比较「桶形（广角）」「枕形（长焦）」「切向（镜片装歪）」；勾选「自动连拍」，再取消「姿态多样」并「清空重来」</td><td>畸变为什么集中在边角？姿态单一时为什么焦距难以确定？</td></tr>
+<tr><td>③ 单目的局限</td><td>「尺度不确定」中勾选「自动轮换真实候选」，再勾选「加入地面假设」；切到「卷帘/全局快门」，点「明显果冻」和「暗光长曝光」</td><td>为什么四个候选成像相同？地面假设怎样消除歧义？</td></tr></table>
+<h3>10.2 实机实验　大而远还是小而近</h3>
+<ol><li><b>近大远小。</b> 在上位机「实机」中选「单目相机」。把画有 10 cm 方框的板从 50 cm 推到 100 cm，观察方框缩小约一半。</li>
+<li><b>尺度不确定。</b> 10 cm 方框放在 50 cm 处，20 cm 方框放在 100 cm 处，在「单目彩色」中比较两者大小，再切到「双目深度」分别点选两块板读深度。</li>
+<li><b>畸变与快门。</b> 把门框移到画面边缘看直线是否弯曲；对着转动的风扇拍，判断彩色镜头是卷帘还是全局快门。</li></ol>
+<p><b>课后记录</b>　10 cm 框@50 cm 像素宽 ______　　20 cm 框@100 cm 像素宽 ______<br>边缘直线是否弯曲 □ 是　□ 否　　扇叶是否弯曲 □ 是　□ 否　　快门类型 __________</p>
+<h3 id="ref">参考资料</h3>
+<small>[1] 维特智能　<a href="https://wit-motion.yuque.com/wumwnr/wf4p82/nwvx9ewlr8g27z6g">Gemini Pro Plus 产品说明书</a>　·　结构、接口与驱动安装<br>[2] 奥比中光　<a href="https://github.com/orbbec/OrbbecSDK/releases/tag/v1.10.37">OrbbecSDK v1.10.37</a>　·　出厂内参读取（2026-12-15 实测）<br>[3] Z. Zhang. A Flexible New Technique for Camera Calibration. IEEE TPAMI, 22(11), 2000<br>[4] OpenCV　<a href="https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html">Camera Calibration 教程</a>　·　畸变模型与标定流程</small></section>
+</body></html>

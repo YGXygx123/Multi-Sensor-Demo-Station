@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实机 | 多传感器演示台</title>
+<link rel="stylesheet" href="style.css">
+<style>
+#live{flex:1;display:flex;min-height:0}
+#frameWrap{flex:1;min-width:0;position:relative;background:#09121f}
+#frameWrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#09121f}
+#welcome{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:40px;color:var(--sub);text-align:center}
+#welcome h2{margin:0;color:var(--ink);font-size:22px}
+#welcome .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,260px));gap:14px;justify-content:center;width:100%;max-width:900px}
+#welcome button{display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px 18px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);cursor:pointer}
+#welcome button:hover{border-color:#155E75;background:#0E2A3A}
+#welcome button b{font-size:16px}
+#welcome button span{font-size:13px;color:var(--sub);line-height:1.6}
+.nav{cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="none" stroke="#22D3EE" stroke-width="2"/><circle cx="14" cy="14" r="5" fill="none" stroke="#22D3EE" stroke-width="2"/><path d="M14 2v6M14 20v6M2 14h6M20 14h6" stroke="#22D3EE" stroke-width="2"/></svg>
+      <div><b>多传感器演示台</b><small>MULTI-SENSOR DEMO BENCH</small></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px"><span class="lab">数据源</span><div class="segc" id="srcseg"><button id="toSim">仿真</button><button class="on" aria-pressed="true">实机</button></div></div>
+    <span class="lab">在左侧选择要连接的设备，同一时间只连接一台。</span>
+  </header>
+  <div id="live">
+    <nav class="side" aria-label="实机设备">
+      <div class="grp">感知类</div>
+      <button class="nav" data-dev="gemini-color"><span class="badge">CAM</span><span class="nm">单目相机</span></button>
+      <button class="nav" data-dev="gemini-depth"><span class="badge">STR</span><span class="nm">双目相机</span></button>
+      <button class="nav" data-dev="mid360"><span class="badge">LDR</span><span class="nm">激光雷达</span></button>
+      <div class="grp">工具</div>
+      <button class="nav" data-dev="pcd"><span class="badge">PCD</span><span class="nm">PCD 查看器</span></button>
+      <div class="navnote">实机页直接读取设备数据。切换设备会断开当前设备并释放占用；仿真不受影响，可随时点顶部「仿真」返回。</div>
+    </nav>
+    <div id="frameWrap">
+      <div id="welcome">
+        <h2>选择一台实机设备</h2>
+        <div>相机用 USB 3.0 线直连电脑；激光雷达用网线直连并配置好网卡地址。</div>
+        <div class="cards">
+          <button data-dev="gemini-color"><b>单目 · Gemini 彩色</b><span>实时彩色画面与出厂内参</span></button>
+          <button data-dev="gemini-depth"><b>双目 · Gemini 深度</b><span>深度图测距、三维点云、红外散斑</span></button>
+          <button data-dev="mid360"><b>激光雷达 · Mid-360</b><span>三维点云、固定机位与移动建图</span></button>
+          <button data-dev="pcd"><b>PCD 查看器</b><span>打开保存的点云，裁剪与两点测距</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// 实机总入口：左侧选设备，右侧用同源 iframe 载入各设备原有页面，不改动这些页面本身。
+const PAGES = {
+  'gemini-color': {src: 'gemini.html#color', view: 'color'},
+  'gemini-depth': {src: 'gemini.html#depth', view: 'depth'},
+  'mid360': {src: 'mid360.html'},
+  'pcd': {src: 'pcd.html'},
+};
+const wrap = document.getElementById('frameWrap');
+const welcome = document.getElementById('welcome');
+let frame = null, current = '';
+
+// 设备页自带"返回演示台 / 跳转其他页"的链接，嵌在这里时隐藏，标题和连接状态保留。
+function trimInner() {
+  try {
+    const doc = frame.contentDocument;
+    if (!doc || doc.getElementById('live-embed')) return;
+    const st = doc.createElement('style');
+    st.id = 'live-embed';
+    st.textContent = 'body>header>a{display:none!important}';
+    doc.head.appendChild(st);
+  } catch (e) { /* 同源页面，正常不会走到这里 */ }
+}
+
+function open(dev) {
+  const page = PAGES[dev];
+  if (!page) return;
+  document.querySelectorAll('nav.side .nav').forEach(b => b.classList.toggle('on', b.dataset.dev === dev));
+  if (location.hash !== '#' + dev) history.replaceState(null, '', '#' + dev);
+  // 同一台 Gemini 只切换视图，不重新连接相机。
+  const sameGemini = frame && current.startsWith('gemini') && dev.startsWith('gemini');
+  current = dev;
+  if (sameGemini) {
+    const btn = frame.contentDocument && frame.contentDocument.querySelector('button[data-view="' + page.view + '"]');
+    if (btn) { btn.click(); return; }
+  }
+  welcome.hidden = true;
+  if (frame) frame.remove();
+  frame = document.createElement('iframe');
+  frame.title = '实机设备页面';
+  frame.addEventListener('load', trimInner);
+  frame.src = page.src;
+  wrap.appendChild(frame);
+}
+
+document.querySelectorAll('[data-dev]').forEach(b => b.addEventListener('click', () => open(b.dataset.dev)));
+document.getElementById('toSim').onclick = () => { location.href = 'index.html'; };
+const start = location.hash.slice(1);
+if (PAGES[start]) open(start);
+// 宿主程序靠心跳判断窗口是否还开着。
+setInterval(() => fetch('/api/ping').catch(() => {}), 2000);
+</script>
+</body>
+</html>

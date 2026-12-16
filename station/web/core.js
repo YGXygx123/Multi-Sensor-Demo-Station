@@ -196,7 +196,12 @@ function mountPage(code){
       <div class="tabs" role="group" aria-label="视图">${tabs.map((t,i)=>`<button data-v="${keys[i]}">${t}</button>`).join('')}</div></div>`));
     if(code==='LDR'){
       const link=h('<button class="ibtn" style="width:auto;padding:0 14px;color:#22d3ee">Mid-360 三维实机 →</button>');
-      link.onclick=()=>location.href='mid360.html'; main.querySelector('.tt>div').appendChild(link);
+      link.onclick=()=>location.href='live.html#mid360'; main.querySelector('.tt>div').appendChild(link);
+    }
+    if(code==='CAM'||code==='STR'){
+      const link=h('<button class="ibtn" style="width:auto;padding:0 14px;color:#22d3ee">Gemini 实机 →</button>');
+      link.onclick=()=>location.href=code==='CAM'?'live.html#gemini-color':'live.html#gemini-depth';
+      main.querySelector('.tt>div').appendChild(link);
     }
     const z=h(`<div class="zones"></div>`);
     z.appendChild(h(`<section class="pn za"><div class="ph"><span class="lt">A</span><h2>原理演示</h2><span class="h">${mod.hintA||''}</span></div><div class="cv grow" data-k="A"></div></section>`));
@@ -220,13 +225,12 @@ function buildNav(){
   nav.appendChild(h(`<button class="nav" data-code="HOME"><span class="badge">ALL</span><span class="nm">总览</span></button>`));
   groups.forEach(([g,codes])=>{ nav.appendChild(h(`<div class="grp">${g}</div>`)); codes.forEach(c=>{ const m=App.mods[c]; nav.appendChild(h(`<button class="nav" data-code="${c}"><span class="badge">${c}</span><span class="nm">${m.navName}</span><span class="dot"></span></button>`)); }); });
   nav.appendChild(h(`<div class="grp">融合（第二阶段）</div>`)); nav.appendChild(h(`<button class="nav" data-code="FUS"><span class="badge">FUS</span><span class="nm">多传感器融合</span><span class="lab" style="font-size:11px">规划中</span></button>`));
-  nav.appendChild(h(`<div class="navnote">各模块默认展示仿真数据。点击顶部「Mid-360 实机」接入以太网三维点云。</div>`));
+  nav.appendChild(h(`<div class="navnote">各模块默认展示仿真数据。点击顶部「实机」连接 Gemini 相机、Mid-360 激光雷达等真实设备。</div>`));
   nav.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.code==='FUS'){toast('融合页规划在第二阶段');return;} mountPage(b.dataset.code); }));
 }
 function buildTop(){
   const seg=document.getElementById('srcseg');
-  seg.children[1].onclick=()=>location.href='mid360.html';
-  seg.children[2].onclick=()=>location.href='pcd.html';
+  seg.children[1].onclick=()=>location.href='live.html';
   document.getElementById('btnReset').onclick=()=>{ App.t=0; App.order.forEach(k=>App.mods[k].reset&&App.mods[k].reset()); toast('已重置仿真'); };
   const bp=document.getElementById('btnPlay'); bp.onclick=()=>{ App.running=!App.running; bp.innerHTML=App.running?ICON.pause:ICON.play; bp.setAttribute('aria-label',App.running?'暂停':'播放'); };
   document.getElementById('btnStep').onclick=()=>{ App.running=false; bp.innerHTML=ICON.play; stepAll(0.1); };

@@ -1,0 +1,162 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>传感器资料 08 · 双目相机（奥比中光 Gemini）</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#262626;background:#eee;font:11pt/1.75 "Microsoft YaHei",sans-serif}
+section{width:210mm;height:297mm;background:white;padding:18mm 17mm;position:relative;margin:auto;break-after:page;counter-increment:pageNo}
+section:last-child{break-after:auto}section:after,section:not(:first-child):before{position:absolute;color:#888;font-size:9pt}
+section:after{bottom:5mm;left:0;width:100%;text-align:center;content:counter(pageNo)" / 8"}
+section:not(:first-child):before{top:6mm;right:17mm;content:"多传感器演示台  ·  传感器资料 08 双目相机"}
+@media screen{section{margin:16px auto;box-shadow:0 2px 10px #aaa}}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+header{background:linear-gradient(90deg,#e0f2ef,white 80%);padding:18px 30px;border-left:6px solid #00796f}
+header b,h2,a{color:#00695f}header b{letter-spacing:2px}h1{font-size:26pt;margin:4px 0;line-height:1.38}small,figcaption{font-size:10pt;color:#555}
+em{font-style:normal;background:#00796f;color:white;border-radius:10px;display:inline-block;padding:4px 15px}
+nav{margin:24px 0;border:1px solid #ddd;border-radius:6px;columns:2;padding:12px 20px;line-height:1.62;font-size:10pt}
+nav a{display:block;color:inherit;text-decoration:none}h2{font-size:15pt;line-height:1.6;margin:24px 0 13px;border-bottom:1px solid #52afa3;padding-bottom:4px}
+h2:first-child,h3:first-child{margin-top:0}h3{font-size:12pt;margin:19px 0 6px}p{margin:9px 0;text-align:justify}
+table{border-collapse:collapse;width:100%;margin:13px 0;font-size:10.5pt;line-height:1.62}th,td{border:1px solid #d4d4d4;padding:8px 10px;text-align:left;vertical-align:top}th,aside{background:#e4f3f0}td:first-child{width:24%}
+aside,pre{margin:16px 0;padding:11px 15px;border-radius:4px}pre{background:#f4f6f9;border-left:3px solid #00796f;font:11pt/1.7 "Cambria Math","Microsoft YaHei";white-space:pre-wrap}
+figure{margin:18px 0;text-align:center}svg{width:100%;font:14px "Microsoft YaHei";fill:#303030}figcaption{text-align:center}li{margin:8px 0}ol{padding-left:23px}a{text-underline-offset:3px}
+section:nth-child(4) th:nth-child(2){width:31%}section:nth-child(4) td:first-child{width:21%}
+</style><body><section><header><b>传感器资料 08 / 08</b><h1>双目相机</h1>从红外散斑到深度图，再把每个有效像素还原成三维点。<p><small><strong>示例器件</strong>　奥比中光 Gemini　　 <strong>配套平台</strong>　多传感器演示台　　 2026 年 12 月</small></p><em>核心问题　正对一面墙，为什么斜着量更远，深度读数却差不多？</em></header>
+<nav><a href="#s1">1 概述与应用场景</a><a href="#s2">2 物理原理</a><a href="#s3">3 器件结构与信号链</a><a href="#s4">4 示例器件关键参数</a><a href="#s5">5 数学模型与关键公式</a><a href="#s6">6 接口与运行逻辑</a><a href="#s7">7 误差来源与校准补偿</a><a href="#s8">8 与其他传感器的融合</a><a href="#s9">9 选型与使用要点</a><a href="#s10">10 对应 Demo 演示要点</a><a href="#ref">参考资料</a></nav>
+<h2 id="s1">1 概述与应用场景</h2>
+<p>让相机正对一面平墙。用卷尺从镜头附近量到正前方，再斜着量到墙上靠右的一点，第二次量得更长。可在深度图上依次点击这两处，读数却很接近。卷尺量的是两点间的直线距离，相机给出的是沿正前方的分量，叫作<b>深度 Z</b>。</p>
+<p>资料 07 和本讲用的是同一台 Gemini。彩色镜头拍下物体的颜色和轮廓，两个红外镜头和散斑投射器组成<b>主动双目结构光</b>系统。相机在内部算好深度，电脑再把有效像素换算成三维坐标。把这些点画在一起，就得到了点云。</p>
+<p>读深度图时，先选一个像素看数值，再看相邻区域的变化。例如让相机从正上方俯拍桌面上的书，沿着图像从桌面移到书封面，读数会在书的边缘附近突然变小。</p>
+<table><tr><th>应用场景</th><th>从深度图能读出什么</th><th>还要确认什么</th></tr>
+<tr><td>桌面分拣</td><td>哪个纸箱更靠近相机</td><td>抓取点在机械臂坐标系中的位置</td></tr>
+<tr><td>室内避障</td><td>前方桌腿和墙面相隔多远</td><td>没有读数的地方是否存在障碍物</td></tr>
+<tr><td>物体扫描</td><td>可见表面的起伏和轮廓</td><td>背面需换个角度采集，再拼接各帧</td></tr></table>
+<aside><b>本节任务</b>　先用仿真看同一个点在左右图中相差多少像素，再用实机测一面墙。最后定格一帧点云，从侧面看纸箱和墙之间的空隙。</aside></section>
+<section><h2 id="s2">2 物理原理</h2>
+<h3>2.1 两个视角怎样给出深度</h3>
+<p>伸出拇指，头保持不动，交替闭上左右眼。看拇指相对远处门框跳了多远。再把拇指移近一点，重复一次。拇指越近，它相对门框的横向跳动就越明显。</p>
+<p>把两台相机水平排开，两个光心的间距叫<b>基线 B</b>。在校正后的平行双目模型里，同一点落在左右图的同一行。两图主点重合时，横坐标之差 uL − uR 叫作<b>视差 d</b>，单位是像素（px）。</p>
+<figure><svg viewBox="0 0 660 216" role="img" aria-label="俯视两条视线，近点的夹角大。右边将左右图的同一行叠在一起，近点视差更大。">
+<path d="M58 174V16M252 174V16M155 174V16" stroke="#a2acaf" stroke-dasharray="5 4"/>
+<path d="M58 174L155 18L252 174" fill="none" stroke="#3768aa" stroke-width="2.5"/><path d="M58 174L155 96L252 174" fill="none" stroke="#00796f" stroke-width="2.5"/>
+<circle cx="155" cy="18" r="5" fill="#3768aa"/><circle cx="155" cy="96" r="5" fill="#00796f"/><text x="170" y="23">远点</text><text x="170" y="101">近点</text>
+<circle cx="58" cy="174" r="5"/><circle cx="252" cy="174" r="5"/><text x="14" y="179">左眼</text><text x="268" y="179">右眼</text>
+<path d="M58 184v16m0 -8H252m0 -8v16" stroke="#555"/><text x="155" y="211" text-anchor="middle">基线 B</text>
+<text x="486" y="24" text-anchor="middle">把左右图的同一行叠在一起</text>
+<path d="M354 76H634M354 154H634M494 42V182" stroke="#a2acaf" stroke-dasharray="5 3"/>
+<text x="312" y="81">远点</text><text x="312" y="159">近点</text>
+<path d="M448 76H540" stroke="#3768aa" stroke-width="3"/><path d="M402 154H586" stroke="#00796f" stroke-width="3"/>
+<g fill="#3768aa"><circle cx="448" cy="76" r="5"/><circle cx="540" cy="76" r="5"/></g><g fill="#00796f"><circle cx="402" cy="154" r="5"/><circle cx="586" cy="154" r="5"/></g>
+<g text-anchor="middle"><text x="448" y="63">uR</text><text x="540" y="63">uL</text><text x="402" y="141">uR</text><text x="586" y="141">uL</text><text x="494" y="101" fill="#3768aa">视差小</text><text x="494" y="179" fill="#00796f">视差大</text></g>
+</svg><figcaption>图 1　基线固定，目标沿中线移到原来两倍远处，视差减半。</figcaption></figure>
+<p><b>课堂口算</b>　目标在 1 m 处时，两个像点相差 38 px。保持两台相机不动，把目标移到 0.5 m 处。先猜视差会变成多少，再用第 5 节的公式验证。</p>
+<h3>2.2 白墙上哪里是同一个点</h3>
+<p>在两张白墙照片上各截取一小块，向左或向右挪几格，看起来都一样。现在给墙面投上一片疏密不一的红外亮点，也就是<b>散斑</b>。比较一小块亮点的排列，就容易找到对应位置。这一步称为匹配。主动投射的光给物体补上了可供匹配的纹理。</p>
+<table><tr><th>只改变一项</th><th>图案会怎样变化</th><th>对匹配的影响</th></tr>
+<tr><td>关闭模拟投射器</td><td>白墙上只剩很弱的灰度变化</td><td>好几个位置都像，难以选定一个</td></tr>
+<tr><td>给白墙贴上海报</td><td>文字和图案提供了自然纹理</td><td>仿真中即使关掉投射器也能匹配部分区域</td></tr>
+<tr><td>增强环境红外光</td><td>散斑和背景的亮度差变小</td><td>可能出现错配或没有读数的空洞</td></tr></table>
+<aside><b>和飞行时间法的区别</b>　资料 05、06 用光往返的时间信息测距。本讲根据图案的位置变化做三角测量。投射器让图案更清楚，亮度本身不能直接换算成距离。</aside></section>
+<section><h3>2.3 课本模型和 Gemini 的实现</h3>
+<p>仿真把左右红外图并排显示，让一个小窗口沿同一行滑动。每移一格，就把对应像素的灰度差取绝对值再求和。这个数叫匹配代价，越小表示两块图案越像。曲线低谷的位置给出候选视差。</p>
+<p>按维特智能 Gemini Pro Plus 说明书的描述，机内 MX6000 芯片把<b>当前红外散斑图与出厂存储的参考散斑图</b>匹配，求出偏移量，再按三角法计算深度。参考图有自己的标定条件，不能把这个偏移量直接当作左右图视差代入课本公式。</p>
+<aside><b>课堂分工</b>　本机驱动只提供一路红外图。用仿真讲左右图怎样找对应点，用实机看深度图和点云。仿真中的搜索窗口、代价函数和判定阈值都是教学示例。</aside>
+<h2 id="s3">3 器件结构与信号链</h2>
+<p>面对模组，从左到右辨认六个部件。量基线时找最外侧两个红外镜头的中心，投射器在二者中间，彩色镜头在投射器右侧。</p>
+<figure><svg viewBox="0 0 660 168" role="img" aria-label="模组正面依次为左红外相机、红外泛光灯、激光保护传感器、激光投射模组、彩色相机和右红外相机。基线 40 毫米。">
+<rect x="17" y="48" width="626" height="78" rx="14" fill="#edf2f4" stroke="#8d9ba4"/>
+<path d="M90 62V12M570 62V12M90 21H264M396 21H570" stroke="#00796f" stroke-width="1.5"/><path d="M90 21l10 -4v8zM570 21l-10 -4v8z" fill="#00796f"/>
+<g text-anchor="middle"><text x="330" y="26" fill="#00695f">基线 B = 40 mm</text>
+<g stroke="#00796f" fill="#d2eae6" stroke-width="2"><circle cx="90" cy="87" r="26"/><circle cx="570" cy="87" r="26"/><rect x="308" y="65" width="44" height="44" rx="7"/></g>
+<g fill="#205950"><circle cx="90" cy="87" r="15"/><circle cx="570" cy="87" r="15"/><circle cx="330" cy="87" r="11"/></g>
+<circle cx="181" cy="87" r="16" fill="#fff" stroke="#76899a" stroke-width="2"/><rect x="247" y="78" width="18" height="18" rx="4" fill="#617381"/><circle cx="450" cy="87" r="25" fill="#e0e9f6" stroke="#3768aa" stroke-width="2"/><circle cx="450" cy="87" r="14" fill="#3768aa"/>
+<text x="90" y="149">IR</text><text x="181" y="149">IR FLOOD</text><text x="256" y="149">LDP</text><text x="330" y="149">LDM</text><text x="450" y="149">RGB</text><text x="570" y="149">IR</text></g>
+</svg><figcaption>图 2　Gemini 模组正面示意，部件大小与外壳轮廓未按比例绘制。</figcaption></figure>
+<table><tr><th>环节</th><th>器件</th><th>作用</th></tr>
+<tr><td>照明与投射</td><td>IR FLOOD、LDM</td><td>泛光灯均匀补光，激光投射模组投出散斑</td></tr>
+<tr><td>近距离保护</td><td>LDP</td><td>感知过近的物体，触发激光保护</td></tr>
+<tr><td>采集图像</td><td>两侧 IR、独立 RGB</td><td>红外相机采集散斑图，彩色镜头采集颜色</td></tr>
+<tr><td>计算深度</td><td>MX6000</td><td>完成匹配和三角测量，输出深度图</td></tr>
+<tr><td>传输与显示</td><td>USB、电脑</td><td>电脑读取深度和内参，显示测点读数或点云</td></tr></table>
+<p><b>一根线，两个设备。</b> 模组内部通过 USB 集线器连接深度和彩色两路。Windows 能看到彩色画面，只能说明彩色一路在工作。还要单独检查深度设备和深度帧。</p></section>
+<section><h2 id="s4">4 示例器件关键参数</h2>
+<p>本台相机的核心模组是奥比中光 Gemini。轮趣科技称它为 Gemini Pro，维特智能称它为 Gemini Pro Plus。SDK 读到的内部型号是 SV1301S_U3，固件为 RD3018。核对设备时，可同时查看型号和第 6 节的 USB 设备号。</p>
+<table><tr><th>项目</th><th>Gemini 标称值 [1]</th><th>课堂解读</th></tr>
+<tr><td>基线</td><td>40 mm</td><td>两个红外相机的光心间距，实机固定</td></tr>
+<tr><td>工作范围</td><td>0.25～2.5 m</td><td>先把平板放在约 1 m 处，再移近或移远</td></tr>
+<tr><td>深度精度</td><td>1 m 处 ±5 mm</td><td>这一指标只对应指定距离，远处要另测</td></tr>
+<tr><td>深度视场角</td><td>水平 67.9°，垂直 45.3°</td><td>按视场角估算，1 m 处覆盖约 1.35 m 宽</td></tr>
+<tr><td>USB 3.0 深度</td><td>1280×800，30 fps<br>640×400，60 fps</td><td>前者每帧像素多，后者支持更高帧率。fps 表示每秒的帧数</td></tr>
+<tr><td>USB 2.0 深度</td><td>1280×800，7 fps<br>640×400，30 fps</td><td>高分辨率时，连续两帧相隔约 0.14 秒，移动物体看起来会跳动</td></tr>
+<tr><td>接口与供电</td><td>USB 3.0 Type-C</td><td>一根线传数据并供电，线材也要支持 USB 3.0</td></tr></table>
+<h3>4.1 本台设备的记录</h3>
+<p>2026 年 12 月 15 日，USB 3.0 直连测试。深度 640×400 约 29.6 fps，另测 1280×800 约 29.5 fps。当前 Windows 演示程序请求深度 640×400、彩色 640×480，两路均为 30 fps。看到约 30 fps，符合程序设置。</p>
+<h3>4.2 计算点云用哪组内参</h3>
+<p>下表是 SDK v1.10.37 从这台设备读到的出厂标定值，单位均为像素。fx、fy 分别是水平和竖直方向的焦距，cx、cy 是光轴穿过图像的位置，称为主点。</p>
+<table><tr><th>图像</th><th>焦距 fx，fy</th><th>主点 cx，cy</th></tr>
+<tr><td>深度 640×400</td><td>477.48，477.48</td><td>324.73，200.89</td></tr>
+<tr><td>彩色 640×480</td><td>454.74，454.74</td><td>326.17，246.52</td></tr></table>
+<aside><b>计算前先核对图像。</b> 原始深度图转点云用第一行。换相机、换分辨率或改变对齐方式后，要重新读取对应的内参。仿真页按视场角估算焦距，结果会略有差异。</aside></section>
+<section><h2 id="s5">5 数学模型与关键公式</h2>
+<h3>5.1 从视差到深度</h3>
+<p>以左光心为原点，右光心在右侧 B 处。两图的水平焦距 f 和主点横坐标 cx 相同。用资料 07 的针孔模型投影，再把两式相减，X 和 cx 就消去了。</p>
+<pre>uL = f × X / Z + cx　　　　uR = f × (X − B) / Z + cx
+d = uL − uR = f × B / Z　　　所以　Z = f × B / d</pre>
+<p>仿真默认图宽 1280 px，按水平视场角估算 f = 640 / tan(67.9° / 2) ≈ 950.6 px。取 B = 0.040 m，目标在 1 m 处时 d ≈ 38.0 px。移到 2 m 处，d 只剩约 19.0 px。</p>
+<h3>5.2 为什么远处更容易量错</h3>
+<p>对 Z = fB / d 求导，得到 −fB / d²。视差估大，深度偏小。小误差的近似关系为</p>
+<pre>|ΔZ| ≈ Z² × |Δd| / (f × B)</pre>
+<p>固定 f、B 和视差误差，深度翻倍，误差约为原来的四倍。以 1 m 处 5 mm 为例，推算 2 m 处约 20 mm，2.5 m 处约 31 mm。后两项仍需实测。</p>
+<h3>5.3 从深度图到点云</h3>
+<p>以深度相机光心为原点，X 向右，Y 向下，Z 向前。由像素 (u, v) 和深度 Z 反推空间位置，叫作反投影。把 Z 换成米后，X、Y 和斜距 R 也以米计。</p>
+<pre>X = (u − cx) × Z / fx　　　　Y = (v − cy) × Z / fy
+R = √(X² + Y² + Z²)</pre>
+<figure><svg viewBox="0 0 660 140" role="img" aria-label="俯视相机正对的墙。到正前方和偏右一点的轴向深度都是一米，到右侧点的斜距约为一点一二米。">
+<path d="M306 9V131" stroke="#555" stroke-width="6"/><path d="M122 26H306V118Z" fill="#e4f3f0"/><path d="M122 26H306" stroke="#00796f" stroke-width="2.5"/><path d="M122 26L306 118" stroke="#3768aa" stroke-width="2.5"/><path d="M292 26v14h14" fill="none" stroke="#777"/>
+<circle cx="122" cy="26" r="5"/><circle cx="306" cy="26" r="5" fill="#00796f"/><circle cx="306" cy="118" r="5" fill="#3768aa"/><text x="76" y="32">光心</text><text x="182" y="18" fill="#00695f">Z = 1 m</text><text x="146" y="64" fill="#3768aa" transform="rotate(26.6 146 64)">R ≈ 1.12 m</text>
+<text x="325" y="31">正前方的墙面</text><text x="325" y="78">横向偏移约 0.50 m</text><text x="325" y="123">墙上偏右的点</text>
+<text x="484" y="31">右侧点 (564, 201)</text><text x="484" y="60">Z = 1.000 m</text><text x="484" y="89">X ≈ 0.501 m</text><text x="484" y="118">Y ≈ 0.000 m</text>
+</svg><figcaption>图 3　俯视示意。代入第 4 节的深度内参，偏右的点沿光轴仍在 1 m 处。</figcaption></figure>
+<aside><b>回答封面的问题</b>　平墙垂直于光轴时，各点的 Z 相同。越往两边，横向偏移越大，从光心到该点的直线距离 R 就越长。</aside></section>
+<section><h2 id="s6">6 接口与运行逻辑</h2>
+<h3>6.1 在 Windows 实训机上启动</h3>
+<ol><li>用支持 USB 3.0 的 Type-C 线直连电脑的 USB 3.0 口。设备管理器里，深度设备为 ORBBEC Depth Sensor（2BC5:0614），彩色摄像头为 2BC5:0511。</li>
+<li>深度设备若报代码 28，先安装奥比中光 OpenNI 驱动。本机验证过的驱动版本是 4.3.0.22，配套 SDK 为 v1.10.37。SDK 的 DLL 放在 exe 同级的 <b>OrbbecSDK</b> 文件夹。</li>
+<li>关闭系统相机和 OrbbecViewer。双击演示台 exe，把顶部数据源切到「实机」，左侧选「双目相机」。页面自动连接，右上角显示「实机在线」后再操作。</li></ol>
+<h3>6.2 四个视图</h3>
+<table><tr><th>视图</th><th>操作</th><th>能读到什么</th></tr>
+<tr><td>单目彩色</td><td>直接观察</td><td>640×480 彩色原图，右侧列出彩色出厂内参</td></tr>
+<tr><td>双目深度</td><td>单击选点，「回到中心」复位</td><td>测点深度 Z 和最近 10 秒曲线</td></tr>
+<tr><td>三维点云</td><td>左键旋转，右键平移，滚轮缩放；「复位视角」「侧面看」</td><td>点击某点自动定格，显示 XYZ 和斜距</td></tr>
+<tr><td>双目红外</td><td>让白板在 0.5～1.5 m 缓慢移动</td><td>一路红外图上的散斑，亮度不代表距离</td></tr></table>
+<p>「定格画面」冻结显示，后台仍在采集，深度和点云共用定格的同一帧。保存按钮把彩色 PNG、16 位深度 PNG（毫米）、红外 PNG 或点云 PCD 写到 exe 同级的 <b>Gemini</b> 文件夹，PCD 可在「PCD 查看器」中打开。</p>
+<h3>6.3 读懂屏幕上的数字</h3>
+<p>彩色图和深度图没有做空间对齐，<b>测距只在深度图上取点</b>。程序按深度帧的单位比例把 16 位读数换成毫米。测点周围最多取 11×11 个像素，有效值超过一半才显示中位数，否则显示「未测到」。</p>
+<p>深度图近红远蓝，黑色表示没有深度。色标覆盖 0.25～2.5 m，范围外的读数保留并提示。点云只保留这一范围内的点。</p>
+<aside><b>详细说明</b>　连接排查、保存格式和本机接口见 docs/上位机/Gemini接入.md。</aside></section>
+<section><h2 id="s7">7 误差来源与校准补偿</h2>
+<p>先固定相机，把一块哑光白板放在约 1 m 处，选板面中央作对照。遇到空洞，先找出为什么没有有效深度。能连续读到数值后，再检查读数的波动和偏差。</p>
+<table><tr><th>现象</th><th>可能原因</th><th>只改变一个条件来验证</th></tr>
+<tr><td>靠近时整块变黑</td><td>目标太近，超出可匹配范围</td><td>退回 0.5 m，观察读数能否恢复</td></tr>
+<tr><td>窗边空洞变多</td><td>环境红外光降低散斑对比度</td><td>保持板和相机不动，拉上窗帘再测</td></tr>
+<tr><td>黑布上没有点</td><td>材料吸收较多红外光</td><td>同位置换哑光白板，比较有效区域</td></tr>
+<tr><td>玻璃处读到背景</td><td>光穿过玻璃，或被镜面反射到别处</td><td>在玻璃表面贴一张纸，比较贴纸和周围的深度</td></tr>
+<tr><td>箱子边缘跳数</td><td>遮挡或测量窗口同时覆盖箱子和背景</td><td>把测点移到箱面中央，比较两处曲线</td></tr></table>
+<h3>7.1 用已知位移检查读数</h3>
+<p>让板面垂直于光轴。在近处记下 5 次中心读数，再沿光轴把板移远 0.50 m，停稳后再记 5 次。分别求两组均值，两者之差应接近 0.50 m。每组的最大值减最小值，可以粗看这一组的波动。重复几次，检查偏差方向是否一致。</p>
+<p>差值能抵消固定的零点偏差。检查绝对精度还要确定光心到板面的真实距离，在多个距离重复测量。若一直偏大或偏小，先核对测量起点、板面倾角和单位，再用另一组数据验证补偿效果。</p>
+<h2 id="s8">8 与其他传感器的融合</h2>
+<p><b>彩色相机（资料 07）</b>　纸箱边缘在两幅图中的位置可能不同。给点云贴上真实颜色时，先把深度像素反投影成三维点，用两镜头之间的旋转和平移变换到彩色相机坐标系，再用彩色内参投影取色。这叫深度对齐到彩色（D2C）。第 10 节用仿真比较对齐前后的效果。</p>
+<p><b>激光雷达（资料 06）</b>　用雷达看周围环境，用 Gemini 看前方近处。要合并两组点，先标定相对位置和朝向，再按时间戳选取相近的帧。可以用同一个箱角检查两组点是否重合。</p>
+<h2 id="s9">9 选型与使用要点</h2>
+<p>先写下工作距离和允许误差，再用真实材料、现场光照做验证。拍桌面细节可优先比较高分辨率模式。观察快速移动的手，先确认实际帧率。目标比 0.25 m 更近，或必须识别透明隔板时，应另选测量方式，不能把空洞当成可通行的空地。</p></section>
+<section><h2 id="s10">10 对应 Demo 演示要点</h2>
+<h3>10.1 仿真实验　先预测，再操作</h3>
+<p>打开 <a href="../08_双目相机.html">08_双目相机.html</a>，用「讲解要点」查看各视图的操作提示。开始前点「重置（全部恢复默认）」。以下三个视图只需浏览器，设置不会改变实机。</p>
+<table><tr><th>Demo 页面</th><th>按顺序操作</th><th>请学生解释</th></tr>
+<tr><td>① 双目三角测量</td><td>点「默认 1 m」「最近 0.25 m」「最远 2.5 m」，最后点「太近 0.18 m」</td><td>前三次视差约为 38、152、15 px。最后一次约 211 px，超出模拟上限 192 px，能测到吗？</td></tr>
+<tr><td>② 散斑与立体匹配</td><td>选「白墙」，依次点「默认（投射器开）」「关投射器 → 白墙失败」「关投射器 + 海报 → 被动双目」</td><td>比较代价曲线的低谷。关掉投射器后，为什么贴上海报又能找到部分对应点？</td></tr>
+<tr><td>③ 深度图与点云</td><td>悬停在深度图上读坐标，再点「未对齐 + 彩色点云」「D2C + 彩色点云」</td><td>看纸箱边缘的颜色落在哪里。直接把两张图缩到一样大，为什么还会错位？</td></tr></table>
+<h3>10.2 实机实验　同一面墙上的两个点</h3>
+<ol><li><b>预测。</b> 相机正对约 1 m 外的平墙，在正前方和向右约 0.5 m 处各贴一小片纸。用卷尺从镜头附近同一位置分别量到两处，记录哪一段更长。</li>
+<li><b>测量。</b> 按第 6 节进入「实机 → 双目相机」。在深度图上选画面中心和同一行靠右的墙面，避开轮廓和空洞。先记下第一个读数再换点。若读数从左到右持续增大，检查相机是否斜对墙面。</li>
+<li><b>看点云。</b> 在墙前放一个纸箱，点「定格画面」，切到「三维点云」后点「侧面看」。找出箱面和墙面之间的间隔，再看箱子遮住的那一块墙有没有点。</li></ol>
+<aside><b>预期结果</b>　两处墙面的 Z 接近，斜量的卷尺读数更大。转动定格点云只改变观察方向，原来被纸箱挡住的墙仍然缺点。要补上这块墙，需要移动相机或纸箱再采集。</aside>
+<p><b>课后记录</b>　中心 Z ______ m　　靠右 Z ______ m　　两处卷尺读数 ______ m、______ m<br>深度翻倍，视差变为原来的 ______，同样的视差误差使深度误差变为原来的 ______ 倍。</p>
+<h3 id="ref">参考资料</h3>
+<small>[1] 奥比中光　<a href="https://orbbec.com.cn/index.php/index/Product/info.html?cate=38&amp;id=16">Gemini 模组技术参数</a>　·　维特智能《Gemini Pro Plus 说明书》及模组尺寸图<br>[2] 奥比中光　<a href="https://www.orbbec.com/developers/openni-sdk/">OpenNI 驱动下载</a>　·　<a href="https://github.com/orbbec/OrbbecSDK/releases/tag/v1.10.37">Orbbec SDK v1.10.37</a><br>[3] 演示台实测记录　sensor-platform/演示Demo/相机实测/README.md　·　2026 年 12 月 15 日</small></section></body></html>
