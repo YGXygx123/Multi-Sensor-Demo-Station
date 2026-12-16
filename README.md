@@ -4,10 +4,10 @@
 
 ## 下载 Windows 上位机
 
-**[下载 v0.5.0 免安装版（Windows x64，13.4 MB）](https://github.com/YGXygx123/Multi-Sensor-Demo-Station/releases/download/v0.5.0/MultiSensor-Station-Windows-v0.5.0.zip)**　·　[查看最新发布与更新说明](https://github.com/YGXygx123/Multi-Sensor-Demo-Station/releases/latest)
+**[下载 v0.6.0 免安装版（Windows x64，21.7 MB）](https://github.com/YGXygx123/Multi-Sensor-Demo-Station/releases/download/v0.6.0/MultiSensor-Station-Windows-v0.6.0.zip)**　·　[查看最新发布与更新说明](https://github.com/YGXygx123/Multi-Sensor-Demo-Station/releases/latest)
 
 1. 下载上方 ZIP，完整解压到有写入权限的文件夹。请保留原有目录结构。
-2. 确认电脑已安装 Microsoft Edge 或 Google Chrome，双击 `SensorDemoBench-v050.exe` 启动。无需安装 Go。
+2. 确认电脑已安装 Microsoft Edge 或 Google Chrome，双击 `SensorDemoBench-v060.exe` 启动。无需安装 Go。
 3. 从顶部选择「仿真」或「实机」。「实机」左侧可选单目相机、双目相机、激光雷达和 PCD 查看器。第一次使用且没有硬件时，建议从「仿真」开始。
 4. 使用 Gemini 相机前，按压缩包内 `OrbbecSDK/README.txt` 放好奥比中光 SDK 动态库并安装深度驱动（发布包不含 SDK）。
 
