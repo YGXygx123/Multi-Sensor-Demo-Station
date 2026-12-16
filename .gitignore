@@ -14,9 +14,13 @@ __pycache__/
 # 现场点云和本地上位机构建
 /maps/
 /SensorDemoBench-Mid360*.exe
+/SensorDemoBench-v*.exe
+/OrbbecSDK/
+/Gemini/
 /station/maps/
 
 # 本地采集数据、临时地图与发布包
 *.pcd
 *.partial
 /Mid360-Station-Windows-*.zip
+/MultiSensor-Station-Windows-*.zip

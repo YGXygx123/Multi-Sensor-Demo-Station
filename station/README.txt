@@ -1,11 +1,12 @@
-多传感器演示台 · 上位机 v0.4.3
-按仓库根目录 README.md 构建，实机配置和 PCD 查看器操作见 docs/上位机/Mid-360接入.md。
-顶部可切换七种传感器仿真、Mid-360 实机和 PCD 查看器。仿真及本地点云查看无需连接雷达。
+多传感器演示台 · 上位机 v0.5.0
+按仓库根目录 README.md 构建。实机配置见 docs/上位机/Mid-360接入.md 和 docs/上位机/Gemini接入.md。
+顶部切换「仿真」与「实机」：仿真含七种传感器；实机含 Gemini 单目 / 双目相机、Mid-360 激光雷达和 PCD 查看器。
+仿真及本地点云查看无需连接硬件。Gemini 需在 exe 同级放 OrbbecSDK 目录（见 Gemini接入.md）。
 ==========================================
 
 运行
 ----
-双击 SensorDemoBench-Mid360-v043.exe 即可。程序会用 Windows 自带的 Edge（或已安装的 Chrome）
+双击 SensorDemoBench-v050.exe 即可。程序会用 Windows 自带的 Edge（或已安装的 Chrome）
 以「应用窗口」打开界面（无地址栏），关闭窗口后程序自动退出。
 
 · 首次运行如出现 SmartScreen「已保护你的电脑」提示：点「更多信息」→「仍要运行」
@@ -36,10 +37,14 @@
 main.go        Go 宿主程序（内嵌 web/，本地 HTTP + 应用窗口 + 心跳退出）
 web/core.js    公共框架：数学库、画布、控件、页面路由、主循环
 web/m_*.js     每个传感器一个模块文件（仿真 + 算法 + 绘制）
-重新编译：GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" -o SensorDemoBench-Mid360-v043.exe .
+重新编译：GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" -o SensorDemoBench-v050.exe .
 开发调试可运行 go run . --server --port 8080，然后访问 http://127.0.0.1:8080/。
 
 mid360.go 接入 Mid-360 UDP，web/mid360.html 和 web/mid360.js 提供实时点云视图。
 map.go、motion.go、odometry.go 负责地图写入、跟踪和纯激光 ICP。
 pcd.go、web/pcd.html 和 web/pcd.js 提供地图列表、点云查看、裁剪和测距。
 web/katex/ 包含离线公式排版库、字体和授权说明。
+live.html 是「实机」总入口，左侧选设备，右侧载入对应设备页。
+gemini.go、gemini_windows_amd64.go 经 syscall 调用 OrbbecSDK v1.10.37（DLL 放在 exe 同级 OrbbecSDK 目录，不随仓库），
+web/gemini.html、gemini.js 提供单目彩色、双目红外、双目深度、三维点云四个视图。
+web/gemini_yolo.js 与 web/yolo/ 为单目目标识别（YOLOX-nano，Apache-2.0；onnxruntime-web，MIT），本机推理。

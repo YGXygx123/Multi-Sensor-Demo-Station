@@ -1,14 +1,15 @@
 # 多传感器演示台 · Multi-Sensor Demo Station
 
-多传感器演示台面向课堂教学和实验室实训。无需硬件即可运行七种传感器仿真，也可以连接 Livox Mid-360 采集点云、移动建图，并在 PCD 查看器中测量两点距离。
+多传感器演示台面向课堂教学和实验室实训。无需硬件即可运行七种传感器仿真，也可以连接奥比中光 Gemini 相机（单目识别、双目深度与点云）和 Livox Mid-360（采集点云、移动建图），并在 PCD 查看器中测量两点距离。
 
 ## 下载 Windows 上位机
 
-**[下载 v0.4.3 免安装版（Windows x64，4.23 MB）](https://github.com/YGXygx123/Multi-Sensor-Demo-Station/releases/download/v0.4.3/Mid360-Station-Windows-v0.4.3.zip)**　·　[查看最新发布与更新说明](https://github.com/YGXygx123/Multi-Sensor-Demo-Station/releases/latest)
+**[下载 v0.5.0 免安装版（Windows x64，13.4 MB）](https://github.com/YGXygx123/Multi-Sensor-Demo-Station/releases/download/v0.5.0/MultiSensor-Station-Windows-v0.5.0.zip)**　·　[查看最新发布与更新说明](https://github.com/YGXygx123/Multi-Sensor-Demo-Station/releases/latest)
 
 1. 下载上方 ZIP，完整解压到有写入权限的文件夹。请保留原有目录结构。
-2. 确认电脑已安装 Microsoft Edge 或 Google Chrome，双击 `SensorDemoBench-Mid360-v043.exe` 启动。无需安装 Go。
-3. 从顶部选择「仿真」「Mid-360 实机」或「PCD 查看器」。第一次使用且没有雷达时，建议从「仿真」开始。
+2. 确认电脑已安装 Microsoft Edge 或 Google Chrome，双击 `SensorDemoBench-v050.exe` 启动。无需安装 Go。
+3. 从顶部选择「仿真」或「实机」。「实机」左侧可选单目相机、双目相机、激光雷达和 PCD 查看器。第一次使用且没有硬件时，建议从「仿真」开始。
+4. 使用 Gemini 相机前，按压缩包内 `OrbbecSDK/README.txt` 放好奥比中光 SDK 动态库并安装深度驱动（发布包不含 SDK）。
 
 ## 使用说明
 
@@ -19,11 +20,19 @@
 ### 连接 Mid-360 并保存地图
 
 1. 通过网线连接雷达，确认电脑有线网卡与雷达的 IPv4 地址不同且位于同一网段。关闭占用雷达的其他接收程序。
-2. 进入「Mid-360 实机」，选择有线网卡并填入雷达地址。若设备已向本机推流，点「开始接收」。首次配置时，勾选「设置点云目标并启动采样」后点「配置并采集」。这会更改雷达的推流目标。
+2. 进入「实机」，左侧选「激光雷达」，选择有线网卡并填入雷达地址。若设备已向本机推流，点「开始接收」。首次配置时，勾选「设置点云目标并启动采样」后点「配置并采集」。这会更改雷达的推流目标。
 3. 确认「已收数据包」持续增加。固定扫描时选「固定机位」，点「开始累积」并保持雷达静止。移动扫描时选「移动建图 · ICP」，点「开始建图」，静止约 2 秒后缓慢移动。
 4. 点「停止并保存 PCD」，等待页面显示保存完成。地图保存在 EXE 同级的 `maps/` 文件夹。
 
 移动建图适合短距离、慢速演示。当前使用纯激光 ICP，未融合 IMU，也未做闭环校正，长距离移动可能出现漂移。详见[实机接入、常见问题与接口说明](docs/上位机/Mid-360接入.md)。
+
+### 连接 Gemini 相机（单目 / 双目）
+
+1. 用 USB 3.0 数据线把 Gemini 直连电脑 USB 3.0 口，在 exe 同级放好 `OrbbecSDK` 文件夹，深度设备报代码 28 时先装奥比中光 OpenNI 驱动。
+2. 顶部切到「实机」，左侧选「单目相机」查看彩色画面，点「开启识别」用 YOLOX-nano 框出常见物体，可调置信度阈值和识别类别。
+3. 选「双目相机」后依次查看「双目红外」「双目深度」「三维点云」：单击深度图测距，点云可旋转并点选读取 XYZ。保存的 PNG 和 PCD 在 exe 同级的 `Gemini/` 文件夹。
+
+详见 [Gemini 接入说明](docs/上位机/Gemini接入.md)。
 
 ### 查看点云与两点测距
 
@@ -35,6 +44,8 @@
 
 - [激光雷达教学讲义（PDF）](docs/演示Demo/Demo文档/06_激光雷达.pdf)
 - [激光雷达交互演示（HTML）](docs/演示Demo/06_激光雷达.html)，下载后用浏览器打开。
+- [单目相机讲义（PDF）](docs/演示Demo/Demo文档/07_单目相机.pdf)、[双目相机讲义（PDF）](docs/演示Demo/Demo文档/08_双目相机.pdf)
+- [单目相机交互演示（HTML）](docs/演示Demo/07_单目相机.html)、[双目相机交互演示（HTML）](docs/演示Demo/08_双目相机.html)
 
 ## 从源码构建
 
@@ -44,7 +55,7 @@ Windows x64 使用 Go 1.24.7 或更高版本。Go 后端仅使用标准库，网
 Set-Location station
 go test ./...
 go vet ./...
-go build -trimpath -ldflags "-H windowsgui -s -w" -o ..\SensorDemoBench-Mid360-v043.exe .
+go build -trimpath -ldflags "-H windowsgui -s -w" -o ..\SensorDemoBench-v050.exe .
 ```
 
 ## 目录
@@ -55,7 +66,7 @@ go build -trimpath -ldflags "-H windowsgui -s -w" -o ..\SensorDemoBench-Mid360-v
 | `docs/演示Demo` | 每个传感器一个单文件交互演示（纯仿真、离线可用，双击 `00_目录.html` 打开）；`tools/build_devinfo.py` 生成「器件资料」内容；`Demo文档` 为 PDF 版说明 |
 | `docs/UI设计` | 屏幕框架与四区布局设计说明 |
 | `station` | 当前上位机源码、离线网页和测试 |
-| `docs/上位机` | Mid-360 操作说明及历史版 v0.1（Go 宿主 + Edge 应用窗口 + Web 前端）：可执行文件、源码包 `source.zip` 与说明 |
+| `docs/上位机` | Mid-360、Gemini 操作说明及历史版 v0.1（Go 宿主 + Edge 应用窗口 + Web 前端）：可执行文件、源码包 `source.zip` 与说明 |
 | `docs/硬件设计` | 演示台总体设计、姿态套件电路与硬件在环设计、串口协议 |
 | `docs/项目管理` | 项目索引：决策与待办 |
 
