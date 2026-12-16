@@ -1,6 +1,6 @@
 # 多传感器演示台 · Multi-Sensor Demo Station
 
-多传感器演示台面向课堂教学和实验室实训。无需硬件即可运行七种传感器仿真，也可以连接奥比中光 Gemini 相机（单目识别、双目深度与点云）和 Livox Mid-360（采集点云、移动建图），并在 PCD 查看器中测量两点距离。
+多传感器演示台面向课堂教学和实验室实训。无需硬件即可运行九种传感器仿真（含气压计、3D ToF），每个模块附讲解要点与器件资料，也可以连接奥比中光 Gemini 相机（单目识别、双目深度与点云）和 Livox Mid-360（采集点云、移动建图），并在 PCD 查看器中测量两点距离。
 
 ## 下载 Windows 上位机
 
@@ -15,7 +15,7 @@
 
 ### 离线仿真
 
-从左侧选择 IMU、磁力计、电子罗盘、GPS / RTK、单目相机、双目相机或激光雷达。切换仿真场景，观察实时数据，再点击「算法流水线」中的步骤查看公式与说明。也可直接用浏览器打开压缩包里的 `docs/演示Demo/00_目录.html`，进入单项原理演示。
+从左侧选择 IMU、磁力计、电子罗盘、GPS / RTK、气压计、单目相机、双目相机、3D ToF 相机或激光雷达。切换仿真场景，观察实时数据，再点击「算法流水线」中的步骤查看公式与说明。模块页右上角「讲解要点」（H）按问题 → 原理 → 演示 → 短板给出讲法，「器件资料」（I）列出型号、结构、原理、参数与使用，参数已对照数据手册核对；D 区滑块旁的小标签注明默认值出处。也可直接用浏览器打开压缩包里的 `docs/演示Demo/00_目录.html`，进入单项原理演示。
 
 ### 连接 Mid-360 并保存地图
 
@@ -55,7 +55,7 @@ Windows x64 使用 Go 1.24.7 或更高版本。Go 后端仅使用标准库，网
 Set-Location station
 go test ./...
 go vet ./...
-go build -trimpath -ldflags "-H windowsgui -s -w" -o ..\SensorDemoBench-v050.exe .
+go build -trimpath -ldflags "-H windowsgui -s -w" -o ..\SensorDemoBench-v060.exe .
 ```
 
 ## 目录
@@ -63,10 +63,10 @@ go build -trimpath -ldflags "-H windowsgui -s -w" -o ..\SensorDemoBench-v050.exe
 | 目录 | 内容 |
 | --- | --- |
 | `docs/学习资料` | 传感器原理、误差、算法与运行逻辑 |
-| `docs/演示Demo` | 每个传感器一个单文件交互演示（纯仿真、离线可用，双击 `00_目录.html` 打开）；`tools/build_devinfo.py` 生成「器件资料」内容；`Demo文档` 为 PDF 版说明 |
+| `docs/演示Demo` | 每个传感器一个单文件交互演示（纯仿真、离线可用，双击 `00_目录.html` 打开）；`tools/build_devinfo.py` 生成「器件资料」内容，`tools/build_station_info.py` 生成上位机的讲解要点与器件资料（`station/web/devinfo.js`）；`Demo文档/数据手册` 为核对所用的官方手册；`Demo文档` 为 PDF 版说明 |
 | `docs/UI设计` | 屏幕框架与四区布局设计说明 |
 | `station` | 当前上位机源码、离线网页和测试 |
-| `docs/上位机` | Mid-360、Gemini 操作说明及历史版 v0.1（Go 宿主 + Edge 应用窗口 + Web 前端）：可执行文件、源码包 `source.zip` 与说明 |
+| `docs/上位机` | 上位机说明（运行、界面、算法、技术方案、编译、版本历史）与 Mid-360、Gemini 接入文档 |
 | `docs/硬件设计` | 演示台总体设计、姿态套件电路与硬件在环设计、串口协议 |
 | `docs/项目管理` | 项目索引：决策与待办 |
 
