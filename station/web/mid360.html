@@ -26,11 +26,11 @@ aside select,aside input[type=text]{display:block;width:100%;margin:4px 0 10px}l
 <select id="color" aria-label="着色方式"><option>按高度</option><option>按距离</option><option>按反射率</option></select>
 <button id="hold" disabled>冻结画面</button><button id="save" disabled>单帧 CSV</button></nav>
 <div style="background:#10283a;padding:10px 16px;border-top:1px solid var(--line)">
-<section style="margin:0"><strong>固定机位地图</strong>
+<section style="margin:0"><select id="mapMode" aria-label="建图模式"><option value="fixed">固定机位</option><option value="moving">移动建图 · ICP</option></select>
 <select id="mapLimit" aria-label="地图采集时长"><option value="10">10 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option><option value="300">5 分钟</option></select>
 <button id="mapStart" disabled>开始累积</button>
 <button id="mapSave" disabled style="color:#ffce74">停止并保存 PCD</button>
-<span id="mapStats"></span></section>
+<button id="mapView" disabled>地图预览</button><span id="mapStats"></span></section>
 <div id="mapNote" role="status" style="color:#acc9dd;font-size:13px;overflow-wrap:anywhere;margin-top:6px">雷达保持静止，定时保存全部有效点。画面冻结不影响采集。</div>
 </div>
 <div class="view"><canvas id="cloud"></canvas><div id="empty">连接雷达后显示点云</div><div id="legend"></div></div>
@@ -42,7 +42,7 @@ aside select,aside input[type=text]{display:block;width:100%;margin:4px 0 10px}l
 <p>仅接收时需设备已向本网卡 UDP 56301 推流。勾选后将改变雷达推流目标。请先关闭 Viewer 和其他驱动。</p>
 <section><button id="start">开始接收</button><button id="stop" disabled>断开</button></section>
 <p id="notice" role="status"></p>
-<h2>数据监测</h2><dl><dt>有效点 / 约 100 ms</dt><dd id="count">—</dd><dt>已收数据包</dt><dd id="packets">—</dd><dt>丢弃异常包</dt><dd id="bad">—</dd><dt>距上次收包</dt><dd id="age">—</dd></dl>
+<h2>数据监测</h2><dl><dt id="countLabel">有效点 / 约 100 ms</dt><dd id="count">—</dd><dt>已收数据包</dt><dd id="packets">—</dd><dt>丢弃异常包</dt><dd id="bad">—</dd><dt>距上次收包</dt><dd id="age">—</dd></dl>
 <h2>测点读数</h2><p id="picked">点击点云查看坐标、斜距和反射率。</p>
 <p>冻结只暂停画面。断开会关闭本机接收，不会关闭雷达或恢复先前目标。</p>
 </aside></main><script src="mid360.js"></script></body></html>

@@ -9,11 +9,17 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
-// One fixed-pose scan per file. Record from the UDP decoder, not the preview.
+// Write decoded points in fixed mode or aligned scans in moving mode.
 type mapStatus struct {
+	Moving                               bool
+	Aligned, Failed                      int
+	Skipped                              int64
+	Position                             vec
+	Match, RMS                           float64
 	Recording                            bool
 	Points, Packets, Unchecked, Rejected int64
 	Seconds                              float64
@@ -21,6 +27,8 @@ type mapStatus struct {
 	Path, Message                        string
 }
 type mapWriter struct {
+	active  atomic.Pointer[tracker]
+	view    *tracker
 	mu      sync.Mutex
 	dir     string
 	state   mapStatus
@@ -36,6 +44,9 @@ func pcdHeader(n int64) string {
 }
 
 func (m *mapWriter) begin(seconds int) error {
+	return m.beginMode(seconds, false)
+}
+func (m *mapWriter) beginMode(seconds int, moving bool) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.state.Recording {
@@ -55,7 +66,11 @@ func (m *mapWriter) begin(seconds int) error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, "Mid360-"+time.Now().Format("20060102-150405")+"-*.partial")
+	prefix := "Mid360-"
+	if moving {
+		prefix = "Mid360-ICP-"
+	}
+	f, err := os.CreateTemp(dir, prefix+time.Now().Format("20060102-150405")+"-*.partial")
 	if err != nil {
 		return err
 	}
@@ -68,6 +83,15 @@ func (m *mapWriter) begin(seconds int) error {
 	m.state = mapStatus{Recording: true, Limit: seconds, Message: "采集中，请保持雷达静止"}
 	m.file = f
 	m.buf = bufio.NewWriterSize(f, 512*1024)
+	m.view = nil
+	if moving {
+		t := &tracker{scans: make(chan []byte, 2), odom: newOdom(), done: make(chan struct{})}
+		m.view = t
+		m.active.Store(t)
+		m.state.Moving = true
+		m.state.Message = "正在初始化，请保持静止"
+		go m.process(t)
+	}
 	m.timer = time.AfterFunc(time.Duration(seconds)*time.Second, func() {
 		m.mu.Lock()
 		defer m.mu.Unlock()
@@ -95,6 +119,11 @@ func (m *mapWriter) appendPacket(raw []byte, valid, unchecked bool) {
 	if unchecked {
 		m.state.Unchecked++
 	}
+	if !m.state.Moving {
+		m.writeLocked(raw)
+	}
+}
+func (m *mapWriter) writeLocked(raw []byte) {
 	out := m.scratch[:0]
 	for p := raw; len(p) >= 14; p = p[14:] {
 		for k := 0; k < 12; k += 4 {
@@ -117,6 +146,10 @@ func (m *mapWriter) finishLocked(reason string) {
 		return
 	}
 	m.timer.Stop()
+	if t := m.active.Swap(nil); t != nil {
+		close(t.done)
+		m.state.Skipped = t.drops.Load() + int64(len(t.scans))
+	}
 	st := &m.state
 	st.Seconds = time.Since(m.start).Seconds()
 	st.Recording = false
@@ -168,7 +201,10 @@ func (m *mapWriter) status() mapStatus {
 func (m *mapWriter) serve(w http.ResponseWriter, r *http.Request, s *receiver) {
 	switch r.Method + " " + r.URL.Path {
 	case "POST /api/mid360/map/start":
-		var opts struct{ Seconds int }
+		var opts struct {
+			Seconds int
+			Moving  bool
+		}
 		opts.Seconds = 10
 		if r.ContentLength != 0 && json.NewDecoder(http.MaxBytesReader(w, r.Body, 512)).Decode(&opts) != nil {
 			http.Error(w, "参数格式错误", 400)
@@ -185,13 +221,16 @@ func (m *mapWriter) serve(w http.ResponseWriter, r *http.Request, s *receiver) {
 			http.Error(w, "没有实时数据，请检查雷达连接", 409)
 			return
 		}
-		if err := m.begin(opts.Seconds); err != nil {
+		if err := m.beginMode(opts.Seconds, opts.Moving); err != nil {
 			http.Error(w, err.Error(), 409)
 			return
 		}
 	case "POST /api/mid360/map/save":
 		m.finish("手动保存")
 	case "GET /api/mid360/map/status":
+	case "GET /api/mid360/map/preview":
+		m.previewHTTP(w)
+		return
 	default:
 		http.NotFound(w, r)
 		return

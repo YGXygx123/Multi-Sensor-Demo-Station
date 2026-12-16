@@ -171,6 +171,7 @@ func (s *receiver) read(device net.IP) {
 			}
 			if now.Sub(start) >= 100*time.Millisecond {
 				s.latest = append([]byte(nil), block...)
+				s.maps.submit(s.latest)
 				s.frame++
 				block = block[:0]
 				start = now
