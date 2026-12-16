@@ -130,7 +130,7 @@ function buildControls(mod){
   const p=mod.p; const wrapEl=h('<div class="ctl"><div class="col"></div><div class="col"></div></div>'); const cols=wrapEl.querySelectorAll('.col');
   const btns=h('<div class="btns"></div>');
   mod.controls.forEach(ct=>{
-    if(ct.type==='slider'){ const el=h(`<label class="sl"><span class="row"><span>${ct.label}</span><b></b></span><input type="range" min="${ct.min}" max="${ct.max}" step="${ct.step||'any'}"></label>`);
+    if(ct.type==='slider'){ const el=h(`<label class="sl"><span class="row"><span>${ct.label}${ct.ref?`<small class="ref" title="${ct.refTip||ct.ref}">${ct.ref}</small>`:''}</span><b></b></span><input type="range" min="${ct.min}" max="${ct.max}" step="${ct.step||'any'}"></label>`);
       const inp=el.querySelector('input'), out=el.querySelector('b'); inp.value=p[ct.key]; const upd=()=>{out.textContent=ct.fmt(+inp.value);}; upd();
       inp.addEventListener('input',()=>{p[ct.key]=+inp.value; upd(); mod.onParam&&mod.onParam(ct.key);}); ct.sync=()=>{inp.value=p[ct.key];upd();}; cols[0].appendChild(el); }
     else if(ct.type==='seg'){ const el=h(`<div><div class="seglab">${ct.label}</div><div class="segc" role="group" aria-label="${ct.label}"></div></div>`); const g=el.querySelector('.segc');
@@ -189,10 +189,10 @@ function mountPage(code){
   const main=document.querySelector('main'); main.innerHTML='';
   document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('on',n.dataset.code===code));
   App.cur=code; const mod=App.mods[code];
-  if(code==='HOME'){ mod.mount(main); }
+  if(code==='HOME'){ mod.mount(main); if(window.Drawer) Drawer.attach(main,code); }
   else{
     const tabs=['全景','原理','实时数据','算法','误差与标定'], keys=['all','A','B','C','D'];
-    main.appendChild(h(`<div class="mh"><div class="tt"><div style="display:flex;align-items:center;gap:12px"><h1>${mod.title}</h1><span class="en">${mod.en}</span><span class="chip">${mod.cat}</span></div><p>${mod.summary}</p></div>
+    main.appendChild(h(`<div class="mh"><div class="tt"><div style="display:flex;align-items:center;gap:12px"><h1>${mod.title}</h1><span class="en">${mod.en}</span><span class="chip">${mod.cat}</span></div><p title="${mod.summary}">${mod.summary}</p></div>
       <div class="tabs" role="group" aria-label="视图">${tabs.map((t,i)=>`<button data-v="${keys[i]}">${t}</button>`).join('')}</div></div>`));
     if(code==='LDR'){
       const link=h('<button class="ibtn" style="width:auto;padding:0 14px;color:#22d3ee">Mid-360 三维实机 →</button>');
@@ -212,6 +212,7 @@ function mountPage(code){
     const tb=main.querySelectorAll('.tabs button'); const setView=v=>{ App.view=v; z.className='zones'+(v==='all'?'':' v-'+v); tb.forEach(b=>b.classList.toggle('on',b.dataset.v===v)); };
     tb.forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v))); setView('all');
     buildPipeline(mod,z);
+    if(window.Drawer) Drawer.attach(main,code);
     mod.set=readoutSetter(main);
     mod.mounted&&mod.mounted(main);
   }
@@ -221,7 +222,7 @@ function mountPage(code){
 }
 
 function buildNav(){
-  const nav=document.querySelector('nav.side'); const groups=[['姿态类',['IMU','MAG','CMP']],['定位类',['GNSS']],['感知类',['CAM','STR','LDR']]];
+  const nav=document.querySelector('nav.side'); const groups=[['姿态类',['IMU','MAG','CMP']],['定位类',['GNSS','BARO']],['感知类',['CAM','STR','TOF','LDR']]].map(([g,cs])=>[g,cs.filter(c=>App.mods[c])]);
   nav.appendChild(h(`<button class="nav" data-code="HOME"><span class="badge">ALL</span><span class="nm">总览</span></button>`));
   groups.forEach(([g,codes])=>{ nav.appendChild(h(`<div class="grp">${g}</div>`)); codes.forEach(c=>{ const m=App.mods[c]; nav.appendChild(h(`<button class="nav" data-code="${c}"><span class="badge">${c}</span><span class="nm">${m.navName}</span><span class="dot"></span></button>`)); }); });
   nav.appendChild(h(`<div class="grp">融合（第二阶段）</div>`)); nav.appendChild(h(`<button class="nav" data-code="FUS"><span class="badge">FUS</span><span class="nm">多传感器融合</span><span class="lab" style="font-size:11px">规划中</span></button>`));
@@ -248,7 +249,7 @@ function loop(now){
   const m=App.mods[App.cur];
   try{ m.draw&&m.draw(App.vmap,App.tick); if(App.tick%6===0){ m.readouts&&m.readouts(); m._pipeRefresh&&m._pipeRefresh(); } }catch(e){ console.error(e); }
   if(App.tick%10===0){ const s=App.t; const mm=Math.floor(s/60), ss=s%60; document.getElementById('clock').textContent=`00:${String(mm).padStart(2,'0')}:${ss.toFixed(3).padStart(6,'0')}`; }
-  if(fpsAcc>0.5){ document.getElementById('fps').textContent=`${Math.round(fpsN/fpsAcc)} FPS · 7 路仿真运行中`; fpsAcc=0; fpsN=0; }
+  if(fpsAcc>0.5){ document.getElementById('fps').textContent=`${Math.round(fpsN/fpsAcc)} FPS · ${App.order.length} 路仿真运行中`; fpsAcc=0; fpsN=0; }
   requestAnimationFrame(loop);
 }
 function start(){ buildNav(); buildTop(); mountPage('HOME'); requestAnimationFrame(loop);

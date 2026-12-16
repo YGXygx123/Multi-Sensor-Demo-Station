@@ -2,17 +2,19 @@
 /* ===== 总览页 ===== */
 (function(){
 const M={code:'HOME'};
-const LIST=[['IMU','姿态类'],['MAG','姿态类'],['CMP','姿态类'],['GNSS','定位类'],['CAM','感知类'],['STR','感知类'],['LDR','感知类']];
+const ALL=[['IMU','姿态类'],['MAG','姿态类'],['CMP','姿态类'],['GNSS','定位类'],['BARO','定位类'],['CAM','感知类'],['STR','感知类'],['TOF','感知类'],['LDR','感知类']];
+let LIST=[];
 M.mount=function(main){
-  main.appendChild(h(`<div class="mh"><div class="tt"><h1>总览</h1><p>7 个传感器模块同时在后台仿真运行。点击任一卡片进入模块，模块内按「原理 · 实时数据 · 算法 · 误差与标定」四区展示，参数改动即时生效。</p></div>
+  LIST=ALL.filter(([c])=>App.mods[c]);
+  main.appendChild(h(`<div class="mh"><div class="tt"><h1>总览</h1><p>${LIST.length} 个传感器模块同时在后台仿真运行。点击任一卡片进入模块，模块内按「原理 · 实时数据 · 算法 · 误差与标定」四区展示，参数改动即时生效。</p></div>
     <div style="display:flex;gap:8px"><button class="btn" id="hNoise">全部注入噪声</button><button class="btn" id="hReset">重置所有模块</button></div></div>`));
   const g=h('<div class="home-grid"></div>');
   LIST.forEach(([code,cat])=>{ const m=App.mods[code]; const el=h(`<button class="card"><div class="hd"><span class="badge">${code}</span><b>${m.navName}</b><span class="lab" style="font-size:12px">${cat}</span><span style="flex:1"></span><span class="dot"></span></div>
     <div class="cv" data-k="mini_${code}"></div><div class="kv">${[0,1,2].map(i=>`<div><span data-hk="${code}_${i}_k">—</span><b data-hk="${code}_${i}_v">—</b></div>`).join('')}</div>
     <div class="ft"><span>原理 · 实时数据 · 算法 · 误差与标定</span><em>进入模块 →</em></div></button>`); el.addEventListener('click',()=>mountPage(code)); g.appendChild(el); });
   g.appendChild(h(`<div class="card fus"><div class="hd"><span class="badge" style="background:#1A2640;color:var(--sub)">FUS</span><b style="color:var(--sub)">多传感器融合</b><span class="lab" style="font-size:12px">第二阶段</span></div>
-    <div class="cv" data-k="mini_FUS"></div><p class="note" style="margin:0">七个单传感器模块完成后，在此页并排对比 AHRS、组合导航、VIO、LIO 四种融合结果与真值。</p></div>`));
-  main.appendChild(g);
+    <div class="cv" data-k="mini_FUS"></div><p class="note" style="margin:0">单传感器模块完成后，在此页并排对比 AHRS、组合导航、VIO、LIO 四种融合结果与真值。</p></div>`));
+  g.style.gridTemplateColumns=`repeat(${Math.ceil((LIST.length+1)/2)},minmax(0,1fr))`; main.appendChild(g);
   main.appendChild(h(`<div class="timeline"><span class="lab">仿真时间</span><span class="mono" id="hT" style="font-size:15px">—</span><span class="note" style="flex:1">数据源：仿真（真值 + 误差模型）。顶部可暂停 / 单步 / 调速；切换「仿真场景」会同时改变 IMU、GNSS、激光雷达的运动状态。</span></div>`));
   main.querySelector('#hNoise').onclick=()=>{ const I=App.mods.IMU, Mg=App.mods.MAG, Cm=App.mods.CAM, Ld=App.mods.LDR; I.p.noise=0.04; Mg.p.noise=1.5; Cm.p.noise=6; Ld.p.noise=8; App.mods.GNSS.p.mp=0.7; toast('已提高所有模块的噪声 / 多路径'); };
   main.querySelector('#hReset').onclick=()=>{ App.order.forEach(k=>App.mods[k].reset&&App.mods[k].reset()); toast('已重置所有模块'); };

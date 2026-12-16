@@ -11,7 +11,7 @@ const M={code:'LDR',navName:'激光雷达',title:'激光雷达',en:'LiDAR',cat:'
 };
 M.controls=[
   {type:'slider',key:'lines',label:'线数',min:16,max:128,step:16,fmt:v=>v.toFixed(0)},
-  {type:'slider',key:'noise',label:'测距噪声',min:0,max:15,step:0.5,fmt:v=>v.toFixed(1)+' cm'},
+  {type:'slider',key:'noise',label:'测距噪声',ref:'手册 ±3 cm',refTip:'RPLIDAR C1 测距精度 ±30 mm（思岚官方规格页）；Livox Mid-360 ≤2 cm @10 m（1σ）',min:0,max:15,step:0.5,fmt:v=>v.toFixed(1)+' cm'},
   {type:'slider',key:'voxel',label:'体素大小',min:0,max:0.6,step:0.02,fmt:v=>v?v.toFixed(2)+' m':'关闭'},
   {type:'slider',key:'speed',label:'移动速度（运动畸变）',min:0,max:8,step:0.5,fmt:v=>v.toFixed(1)+' m/s'},
   {type:'seg',key:'view',label:'扫描显示',options:['慢放 1/20','实时 10 Hz']},

@@ -14,7 +14,7 @@ const M={code:'GNSS',navName:'GPS / RTK',title:'GPS / GNSS 与 RTK',en:'GNSS · 
 M.controls=[
   {type:'slider',key:'block',label:'额外遮挡卫星数',min:0,max:14,step:1,fmt:v=>v+' 颗'},
   {type:'slider',key:'mp',label:'多路径强度',min:0,max:1,step:0.05,fmt:v=>v.toFixed(2)},
-  {type:'slider',key:'iono',label:'电离层误差',min:0,max:10,step:0.5,fmt:v=>v.toFixed(1)+' m'},
+  {type:'slider',key:'iono',label:'电离层误差',ref:'手册 <2 m',refTip:'ATGM336H-5N 单点定位 2.5 m CEP50 / <2 m 1σ（用户手册 V1.2）。默认参数合成的测距误差 UERE ≈ 2 m，水平误差 ≈ HDOP × UERE',min:0,max:10,step:0.5,fmt:v=>v.toFixed(1)+' m'},
   {type:'slider',key:'base',label:'基线长度',min:0.1,max:30,step:0.1,fmt:v=>v.toFixed(1)+' km'},
   {type:'seg',key:'env',label:'环境',options:['开阔','城市','隧道']},
   {type:'toggle',key:'rtk',label:'基站差分（RTCM）'},

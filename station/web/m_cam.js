@@ -5,10 +5,10 @@ const IW=1280, IH=720;
 const M={code:'CAM',navName:'单目相机',title:'单目相机',en:'Monocular Camera',cat:'感知类',
   summary:'针孔模型把 3D 点投影成像素：内参决定「怎么成像」，外参决定「从哪儿看」。单目能恢复运动方向，但恢复不了绝对尺度。',
   hintA:'左：成像几何　右：算法在画面上的叠加',hintB:'30 fps · 1280×720 · 仿真',
-  p:{f:912,k1:-0.28,noise:2,maxF:500,mode:0,feat:true,match:true,epi:false,undist:false},
+  p:{f:909,k1:-0.28,noise:2,maxF:500,mode:0,feat:true,match:true,epi:false,undist:false},
 };
 M.controls=[
-  {type:'slider',key:'f',label:'焦距 f',min:300,max:1500,step:1,fmt:v=>v.toFixed(0)+' px'},
+  {type:'slider',key:'f',label:'焦距 f',ref:'≈Gemini',refTip:'Gemini 彩色 640×480 实测 fx = 454.74 px（SDK 读取）；本页画面 1280×720，按 2 倍缩放估算约 909 px',min:300,max:1500,step:1,fmt:v=>v.toFixed(0)+' px'},
   {type:'slider',key:'k1',label:'径向畸变 k1',min:-0.6,max:0.6,step:0.01,fmt:v=>fmt(v,2)},
   {type:'slider',key:'noise',label:'图像噪声',min:0,max:10,step:0.5,fmt:v=>v.toFixed(1)},
   {type:'slider',key:'maxF',label:'特征点上限',min:50,max:1000,step:10,fmt:v=>v.toFixed(0)},

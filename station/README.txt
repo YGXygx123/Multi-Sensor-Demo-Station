@@ -1,12 +1,12 @@
-多传感器演示台 · 上位机 v0.5.0
-按仓库根目录 README.md 构建。实机配置见 docs/上位机/Mid-360接入.md 和 docs/上位机/Gemini接入.md。
-顶部切换「仿真」与「实机」：仿真含七种传感器；实机含 Gemini 单目 / 双目相机、Mid-360 激光雷达和 PCD 查看器。
+多传感器演示台 · 上位机 v0.6.0
+按仓库根目录 README.md 构建。完整说明见 docs/上位机/上位机说明.md，实机配置见 docs/上位机/Mid-360接入.md 和 docs/上位机/Gemini接入.md。
+顶部切换「仿真」与「实机」：仿真含九种传感器（新增气压计、3D ToF）；实机含 Gemini 单目 / 双目相机、Mid-360 激光雷达和 PCD 查看器。
 仿真及本地点云查看无需连接硬件。Gemini 需在 exe 同级放 OrbbecSDK 目录（见 Gemini接入.md）。
 ==========================================
 
 运行
 ----
-双击 SensorDemoBench-v050.exe 即可。程序会用 Windows 自带的 Edge（或已安装的 Chrome）
+双击 SensorDemoBench-v060.exe 即可。程序会用 Windows 自带的 Edge（或已安装的 Chrome）
 以「应用窗口」打开界面（无地址栏），关闭窗口后程序自动退出。
 
 · 首次运行如出现 SmartScreen「已保护你的电脑」提示：点「更多信息」→「仍要运行」
@@ -18,8 +18,11 @@
 
 界面
 ----
-· 左侧导航：总览 + IMU / 磁力计 / 电子罗盘 / GPS·RTK / 单目 / 双目 / 激光雷达
+· 左侧导航：总览 + IMU / 磁力计 / 电子罗盘 / GPS·RTK / 气压计 / 单目 / 双目 / 3D ToF / 激光雷达
 · 每个模块四个区：A 原理演示 · B 实时数据 · C 算法流水线 · D 仿真控制
+· 模块页右上角「讲解要点」（H）与「器件资料」（I）：右侧抽屉，分 讲解 / 型号 / 结构 / 原理 / 参数 / 使用 六页，
+  1–6 切换、Esc 收起。参数已对照数据手册核对（手册在 docs\演示Demo\Demo文档\数据手册）。
+· D 区滑块旁的青色小标签是默认值的出处（如「手册 0.0028」），鼠标悬停看完整说明。
 · 右上角视图按钮可单独放大某个区；顶部可暂停 / 单步 / 调速 / 切换场景。
 
 各模块里真实在跑的算法
@@ -31,13 +34,17 @@
 · 单目：针孔投影 + 径向畸变、特征点与匹配、对极线 / 极点、棋盘格标定演示、VO 尺度漂移
 · 双目：光线追踪渲染左右图，真实 SAD 块匹配（BM）与 4 路径 SGM、左右一致性、亚像素
 · 激光雷达：2D 射线投射扫描、运动畸变与去畸变、体素滤波、ToF、点到点 ICP（SVD 闭式解）
+· 气压计：BMP280 浮点补偿公式（t_fine）、过采样噪声、IIR 滤波、气压测高公式、天气漂移与 QNH 校正
+· 3D ToF：dToF 光子直方图（按 VL53L5CX 手册量程标定）、iToF 四相位测距与折回、双频解相位、置信度与飞点过滤、反投影点云
 
 源码结构（station）
 ---------------------
 main.go        Go 宿主程序（内嵌 web/，本地 HTTP + 应用窗口 + 心跳退出）
 web/core.js    公共框架：数学库、画布、控件、页面路由、主循环
 web/m_*.js     每个传感器一个模块文件（仿真 + 算法 + 绘制）
-重新编译：GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" -o SensorDemoBench-v050.exe .
+web/drawer.js  讲解要点 / 器件资料抽屉
+web/devinfo.js 抽屉内容，由 docs/演示Demo/tools/build_station_info.py 生成，请勿手改
+重新编译：GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" -o SensorDemoBench-v060.exe .
 开发调试可运行 go run . --server --port 8080，然后访问 http://127.0.0.1:8080/。
 
 mid360.go 接入 Mid-360 UDP，web/mid360.html 和 web/mid360.js 提供实时点云视图。

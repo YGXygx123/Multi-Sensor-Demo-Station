@@ -10,7 +10,7 @@ const M={code:'MAG',navName:'磁力计',title:'磁力计',en:'Magnetometer',cat:
 M.controls=[
   {type:'slider',key:'hard',label:'硬铁偏移 |V|',min:0,max:60,step:1,fmt:v=>v.toFixed(0)+' µT'},
   {type:'slider',key:'soft',label:'软铁畸变',min:0,max:0.6,step:0.01,fmt:v=>v.toFixed(2)},
-  {type:'slider',key:'noise',label:'传感器噪声',min:0,max:3,step:0.1,fmt:v=>v.toFixed(1)+' µT'},
+  {type:'slider',key:'noise',label:'传感器噪声',ref:'手册分辨率 0.2',refTip:'QMC5883L 场分辨率 2 mG = 0.2 µT（±2 G 量程，QST V1.0）；手册未给 RMS 噪声，默认 0.4 µT 为演示取值',min:0,max:3,step:0.1,fmt:v=>v.toFixed(1)+' µT'},
   {type:'slider',key:'B',label:'本地场强',min:25,max:65,step:0.1,fmt:v=>v.toFixed(1)+' µT'},
   {type:'seg',key:'method',label:'校准方法',options:['仅硬铁','完整椭球']},
   {type:'toggle',key:'magnet',label:'虚拟磁铁干扰'},

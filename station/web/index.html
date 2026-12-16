@@ -34,16 +34,20 @@
 <div id="toast" role="status"></div>
 <script src="katex/katex.min.js"></script>
 <script src="core.js"></script>
+<script src="devinfo.js"></script>
+<script src="drawer.js"></script>
 <script src="m_imu.js"></script>
 <script src="m_mag.js"></script>
 <script src="m_cmp.js"></script>
 <script src="m_gnss.js"></script>
+<script src="m_baro.js"></script>
 <script src="m_cam.js"></script>
 <script src="m_stereo.js"></script>
+<script src="m_tof.js"></script>
 <script src="m_lidar.js"></script>
 <script src="m_home.js"></script>
 <script>
-  [MOD_IMU,MOD_MAG,MOD_CMP,MOD_GNSS,MOD_CAM,MOD_STR,MOD_LDR].forEach(register);
+  ['MOD_IMU','MOD_MAG','MOD_CMP','MOD_GNSS','MOD_BARO','MOD_CAM','MOD_STR','MOD_TOF','MOD_LDR'].map(k=>window[k]).filter(Boolean).forEach(register);
   App.mods.HOME=MOD_HOME;
   start();
 </script>

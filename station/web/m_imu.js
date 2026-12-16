@@ -5,11 +5,14 @@ const G=9.81, RATE=200;
 const M={code:'IMU',navName:'IMU',title:'IMU 惯性测量单元',en:'Inertial Measurement Unit',cat:'姿态类',
   summary:'陀螺仪测角速度、加速度计测比力。陀螺积分短期准、长期漂；加速度计长期准、短期噪——姿态算法就是让二者取长补短。',
   hintA:'三种姿态算法同时跑同一组数据，看谁漂（虚线 = 真值）',hintB:'200 Hz · 仿真',
-  p:{bias:0.5,noise:0.01,alpha:0.98,beta:0.1,scen:1,truth:true,temp:false,biasComp:false},
+  p:{bias:0.5,noise:0.0028,alpha:0.98,beta:0.1,scen:1,truth:true,temp:false,biasComp:false},
 };
+/* 默认值对齐 ICM-42688-P（TDK DS-000347 Rev 1.6）：初始零偏 ±0.5 °/s，陀螺噪声密度 0.0028 °/s/√Hz，
+   加速度噪声 0.65–0.70 mg-rms（100 Hz 带宽）≈ 0.007 m/s² */
+const ACC_SIG=0.007;
 M.controls=[
-  {type:'slider',key:'bias',label:'陀螺零偏 bg',min:0,max:3,step:0.05,fmt:v=>v.toFixed(2)+' °/s'},
-  {type:'slider',key:'noise',label:'陀螺噪声密度',min:0,max:0.08,step:0.002,fmt:v=>v.toFixed(3)+' °/s/√Hz'},
+  {type:'slider',key:'bias',label:'陀螺零偏 bg',ref:'手册 ±0.5',refTip:'ICM-42688-P 初始零偏 ±0.5 °/s（DS-000347）；温漂 ±0.005 °/s/°C',min:0,max:3,step:0.05,fmt:v=>v.toFixed(2)+' °/s'},
+  {type:'slider',key:'noise',label:'陀螺噪声密度',ref:'手册 0.0028',refTip:'ICM-42688-P 陀螺噪声密度 0.0028 °/s/√Hz（DS-000347）；向右拖可模拟更差的器件',min:0,max:0.08,step:0.0002,fmt:v=>v.toFixed(4)+' °/s/√Hz'},
   {type:'slider',key:'alpha',label:'互补系数 α',min:0.8,max:0.999,step:0.001,fmt:v=>v.toFixed(3)},
   {type:'slider',key:'beta',label:'Madgwick β',min:0,max:0.5,step:0.01,fmt:v=>v.toFixed(2)},
   {type:'seg',key:'scen',label:'运动场景',options:['静止','晃动','绕Z转','振动']},
@@ -56,7 +59,7 @@ M.sub=function(dt){
   const bscale=p.bias/0.75*D2R; const drift=p.temp?(1+0.25*Math.sin(this.tt/8)) :1;
   const sig=p.noise*D2R*Math.sqrt(RATE);
   const wm=[0,1,2].map(i=>w[i]+this.bTrue[i]*bscale*drift+gauss()*sig);
-  const fm=[0,1,2].map(i=>f[i]+gauss()*0.04);
+  const fm=[0,1,2].map(i=>f[i]+gauss()*ACC_SIG);
   this.lastW=wm; this.lastF=fm;
   this.curBias=[0,1,2].map(i=>this.bTrue[i]*bscale*drift);
   const wu=p.biasComp?[0,1,2].map(i=>wm[i]-this.bhat[i]):wm;

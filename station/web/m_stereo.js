@@ -7,11 +7,11 @@ const WALLZ=10;
 const M={code:'STR',navName:'双目相机',title:'双目相机',en:'Stereo Camera',cat:'感知类',
   summary:'两台基线 b 已知的相机同时拍摄，同一点在左右图中的水平位置差就是视差 d，深度 Z = f·b / d：越远视差越小，误差按 Z² 增长。',
   hintA:'点击左图任意位置，查看右图同一行上的匹配',hintB:'320×200 实算 · 结果按 640 像素尺度显示',
-  p:{b:120,f:700,maxD:96,win:9,alg:1,epi:true,lr:true,speckle:false,white:false},
+  p:{b:40,f:480,maxD:96,win:9,alg:1,epi:true,lr:true,speckle:false,white:false},
 };
 M.controls=[
-  {type:'slider',key:'b',label:'基线 b',min:30,max:300,step:5,fmt:v=>v.toFixed(0)+' mm'},
-  {type:'slider',key:'f',label:'焦距 f',min:300,max:1400,step:10,fmt:v=>v.toFixed(0)+' px'},
+  {type:'slider',key:'b',label:'基线 b',ref:'Gemini 40',refTip:'奥比中光 Gemini 两个红外相机中心距 40.00 mm（厂家尺寸图，见 08 双目相机器件资料）；向右拖看长基线如何改善远处精度',min:30,max:300,step:5,fmt:v=>v.toFixed(0)+' mm'},
+  {type:'slider',key:'f',label:'焦距 f',ref:'Gemini 477',refTip:'Gemini 深度 640×400 实测内参 fx = 477.48 px（SDK 1.10.37 读取）；本页按 640 宽度计像素',min:300,max:1400,step:10,fmt:v=>v.toFixed(0)+' px'},
   {type:'slider',key:'maxD',label:'视差搜索范围',min:32,max:160,step:8,fmt:v=>v.toFixed(0)+' px'},
   {type:'slider',key:'win',label:'匹配窗口',min:3,max:15,step:2,fmt:v=>v+'×'+v},
   {type:'seg',key:'alg',label:'匹配算法',options:['BM 块匹配','SGM 半全局']},
