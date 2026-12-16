@@ -23,13 +23,18 @@ M.controls=[
   {type:'btn',label:'导出点云 CSV',fn:()=>download('lidar_frame.csv','x,y\n'+M.frame.map(q=>q[0].toFixed(3)+','+q[1].toFixed(3)).join('\n'))},
 ];
 M.pipeline=[
-  {n:'原始点',s:'r, 方位 α, 俯仰 ω',f:'d = c · Δt / 2\n每点：(r, α, ω, 强度, 时间戳)',note:'右上图：发射脉冲与回波之间的时间差即飞行时间；10 m 对应约 66.7 ns。'},
-  {n:'转直角坐标',s:'x y z',f:'x = r·cosω·cosα\ny = r·cosω·sinα\nz = r·sinω',note:'俯视图显示的是 ω ≈ 0 那一线的 (x, y)。'},
-  {n:'运动去畸变',s:'IMU / 位姿插值',f:'p_end = T_end⁻¹ · T(t_i) · p_i',note:'一帧扫描期间传感器在移动。关闭「运动去畸变」并提高速度，墙面会出现错位与弯折。'},
-  {n:'体素滤波',s:'降采样',f:'按体素格 (⌊x/s⌋, ⌊y/s⌋) 每格保留一个点',note:'体素越大点越少、计算越快，但细节丢失。B 区点数随之变化。'},
-  {n:'地面分割',s:'RANSAC 平面',f:'随机取 3 点拟合平面 ax + by + cz + d = 0\n内点（距离 < 阈值）最多者即地面',note:'右下侧视图：打到地面的线束为绿色。线数越多，地面点越密。'},
-  {n:'聚类',s:'欧式聚类',f:'相邻点距离 < 0.4 m 归为同一簇',note:'B 区「聚类段数」：墙面与箱体被分成若干段。'},
-  {n:'ICP 配准',s:'帧间位姿',f:'min over R, t：Σ ‖ R·p_i + t − q_i ‖²\n每次迭代：最近邻配对 → SVD 闭式解 R, t',note:'打开「叠加上一帧」后按「ICP 单步」：当前帧（青）逐步对齐到上一帧（灰），B 区残差下降，Δx/Δy/Δyaw 趋近真值。'},
+  {n:'原始点',s:'r, 方位 α, 俯仰 ω',f:String.raw`$d=\dfrac{c\,\Delta t}{2}$
+每点　$(r,\alpha,\omega,$ 强度，时间戳 $)$`,note:'右上图：发射脉冲与回波之间的时间差即飞行时间；10 m 对应约 66.7 ns。'},
+  {n:'转直角坐标',s:'x y z',f:String.raw`$x=r\cos\omega\cos\alpha$
+$y=r\cos\omega\sin\alpha$
+$z=r\sin\omega$`,note:'俯视图显示的是 ω ≈ 0 那一线的 (x, y)。'},
+  {n:'运动去畸变',s:'IMU / 位姿插值',f:String.raw`$\mathbf p_{\mathrm{end}}=T_{\mathrm{end}}^{-1}\,T(t_i)\,\mathbf p_i$`,note:'一帧扫描期间传感器在移动。关闭「运动去畸变」并提高速度，墙面会出现错位与弯折。'},
+  {n:'体素滤波',s:'降采样',f:String.raw`按体素格 $\left(\left\lfloor\dfrac{x}{s}\right\rfloor,\left\lfloor\dfrac{y}{s}\right\rfloor\right)$ 每格保留一个点`,note:'体素越大点越少、计算越快，但细节丢失。B 区点数随之变化。'},
+  {n:'地面分割',s:'RANSAC 平面',f:String.raw`随机取 3 点拟合平面 $ax+by+cz+d=0$
+内点（距离小于阈值）最多者即地面`,note:'右下侧视图：打到地面的线束为绿色。线数越多，地面点越密。'},
+  {n:'聚类',s:'欧式聚类',f:String.raw`相邻点距离 $<0.4\,\mathrm{m}$ 归为同一簇`,note:'B 区「聚类段数」：墙面与箱体被分成若干段。'},
+  {n:'ICP 配准',s:'帧间位姿',f:String.raw`$\displaystyle\min_{R,\mathbf t}\sum_i\lVert R\mathbf p_i+\mathbf t-\mathbf q_i\rVert^2$
+每次迭代　最近邻配对 → SVD 闭式解 $R,\mathbf t$`,note:'打开「叠加上一帧」后按「ICP 单步」：当前帧（青）逐步对齐到上一帧（灰），B 区残差下降，Δx/Δy/Δyaw 趋近真值。'},
 ];
 M.activeStep=()=>M.icpHist.length?6:(M.p.deskew?2:0);
 M.init=function(){ this.reset(); };
@@ -94,7 +99,7 @@ M.draw=function(v){ const p=this.p;
     const pulse=(x,y,hgt,col)=>{ c.beginPath(); c.moveTo(x-12,y); c.quadraticCurveTo(x,y-hgt*2,x+12,y); c.fillStyle=rgba(col,0.3); c.fill(); c.strokeStyle=col; c.lineWidth=2; c.stroke(); };
     const x0=tx+90, x1=x0+clamp(dtn/100,0,1)*360; pulse(x0,b1,22,C.amber); pulse(x1,b2,clamp(16-r*0.6,5,16),C.cyan);
     L(c,x0,b1+6,x0,b2+30,C.dim,1,[3,3]); L(c,x1,b2+6,x1,b2+30,C.dim,1,[3,3]); arrow(c,x0,b2+24,x1,b2+24,C.ink,1.2); T(c,(x0+x1)/2,b2+18,`Δt = ${dtn.toFixed(1)} ns`,{size:12,color:C.ink,align:'center',mono:true});
-    T(c,tx+250,40,`d = c·Δt / 2 = ${r.toFixed(2)} m`,{size:15,color:C.formula,weight:600,mono:true}); T(c,tx+500,b2-12,'回波强度随距离衰减',{size:11,color:C.dim,align:'right'});
+    mathFraction(c,tx+250,40,'d =','c Δt','2',15,` = ${r.toFixed(2)} m`); T(c,tx+500,b2-12,'回波强度随距离衰减',{size:11,color:C.dim,align:'right'});
     /* 侧视线束 */
     const fy=246; card(c,tx,fy,530,240,`侧视：${p.lines} 线垂直分布（−16° ~ +15°）`,''); const gyl=fy+222, ox=tx+60, oy=gyl-72;
     for(let i=0;i<p.lines;i++){ const ang=(-16+i*31/(p.lines-1))*D2R; let ex=ox+440*Math.cos(ang), ey=oy-440*Math.sin(ang);

@@ -15,3 +15,8 @@ __pycache__/
 /maps/
 /SensorDemoBench-Mid360*.exe
 /station/maps/
+
+# 本地采集数据、临时地图与发布包
+*.pcd
+*.partial
+/Mid360-Station-Windows-*.zip

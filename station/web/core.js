@@ -67,6 +67,36 @@ class View{
   destroy(){ this.ro.disconnect(); views.delete(this); }
 }
 /* 绘图助手 */
+// Canvas labels use a shared baseline for variables and a lowered one for indices.
+function mathLabel(c,x,y,text,size,color=C.formula,align='left'){
+  c.save();
+  c.fillStyle=color;
+  c.textBaseline='alphabetic';
+  c.textAlign='left';
+  const parts=text.split(/(_[a-zA-Z]+)/).map(s=>{
+    const sub=s.startsWith('_');
+    const font=(sub?size*.75:size)+'px "Cambria Math", serif';
+    c.font=font;
+    const value=sub?s.slice(1):s;
+    return {value,font,width:c.measureText(value).width,dy:sub?size*.25:0};
+  });
+  if(align==='right')x-=parts.reduce((sum,p)=>sum+p.width,0);
+  for(const p of parts){c.font=p.font;c.fillText(p.value,x,y+p.dy);x+=p.width}
+  c.restore();
+  return x;
+}
+function mathFraction(c,x,y,left,top,bottom,size,right=''){
+  x=mathLabel(c,x,y,left,size)+3;
+  c.save();
+  c.font=size+'px "Cambria Math", serif';
+  const w=Math.max(c.measureText(top).width,c.measureText(bottom).width)+6;
+  c.fillStyle=C.formula;
+  c.fillRect(x,y-size*.3,w,1);
+  mathLabel(c,x+(w-c.measureText(top).width)/2,y-size*.55,top,size);
+  mathLabel(c,x+(w-c.measureText(bottom).width)/2,y+size*.65,bottom,size);
+  mathLabel(c,x+w+3,y,right,size);
+  c.restore();
+}
 function T(c,x,y,s,{size=13,color=C.sub,align='left',weight=400,mono=false,base='alphabetic'}={}){ c.font=`${weight} ${size}px ${mono?MONO:FONT}`; c.fillStyle=color; c.textAlign=align; c.textBaseline=base; c.fillText(s,x,y); }
 function L(c,x1,y1,x2,y2,color=C.line2,w=1,dash=null){ c.beginPath(); c.setLineDash(dash||[]); c.moveTo(x1,y1); c.lineTo(x2,y2); c.strokeStyle=color; c.lineWidth=w; c.stroke(); c.setLineDash([]); }
 function rr(c,x,y,w,h,r,fill,stroke,lw=1,dash){ c.beginPath(); c.roundRect(x,y,w,h,r); if(fill){c.fillStyle=fill;c.fill();} if(stroke){c.setLineDash(dash||[]);c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();c.setLineDash([]);} }
@@ -113,16 +143,39 @@ function buildControls(mod){
   return [wrapEl,btns];
 }
 function syncControls(mod){ mod.controls.forEach(ct=>ct.sync&&ct.sync()); }
+// Pipeline strings alternate plain text and inline TeX delimited by $.
+function renderFormula(target,source){
+  target.replaceChildren();
+  for(const line of source.split('\n')){
+    const row=document.createElement('span');
+    line.split('$').forEach((part,i)=>{
+      if(i%2===0){row.append(part);return}
+      const math=document.createElement('span');
+      katex.render(part,math,{strict:'ignore',throwOnError:false});
+      row.append(math);
+    });
+    target.append(row);
+  }
+}
 function buildPipeline(mod,root){
+  let displayed;
   const pipe=root.querySelector('.pipe'); const f=root.querySelector('.formula .f'), ft=root.querySelector('.formula .t'), nt=root.querySelector('.pnote');
   pipe.innerHTML='';
   mod.pipeline.forEach((st,i)=>{ if(i) pipe.appendChild(h('<span class="ar" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 2l5 4-5 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>'));
     const b=h(`<button class="st"><span class="n">0${i+1}</span><span class="a">${st.n}</span><span class="b">${st.s}</span></button>`);
+    b.title=st.s;
     b.addEventListener('click',()=>{ mod._sel = (mod._sel===i? null : i); refresh(); }); pipe.appendChild(b); });
   const steps=[...pipe.querySelectorAll('.st')];
   function refresh(){ const act=typeof mod.activeStep==='function'?mod.activeStep():mod.activeStep; const show=mod._sel??act;
     steps.forEach((b,i)=>{b.classList.toggle('on',i===act); b.classList.toggle('sel',i===mod._sel);});
-    const st=mod.pipeline[show]; ft.textContent=`步骤 0${show+1} · ${st.n}${mod._sel!=null?'（已选中，再点一次取消）':'（当前运行步骤）'}`; f.textContent=st.f; nt.innerHTML=st.note; }
+    const st=mod.pipeline[show];
+    if(displayed!==st){
+      renderFormula(f,st.f);
+      f.parentElement.scrollTo(0,0);
+      nt.innerHTML=st.note;
+      displayed=st;
+    }
+    ft.textContent=`步骤 0${show+1} · ${st.n}${mod._sel!=null?'（已选中，再点一次取消）':'（当前运行步骤）'}`; }
   mod._pipeRefresh=refresh; refresh();
 }
 
@@ -173,7 +226,7 @@ function buildNav(){
 function buildTop(){
   const seg=document.getElementById('srcseg');
   seg.children[1].onclick=()=>location.href='mid360.html';
-  seg.children[2].onclick=()=>toast('数据回放：后续支持导入录制文件');
+  seg.children[2].onclick=()=>location.href='pcd.html';
   document.getElementById('btnReset').onclick=()=>{ App.t=0; App.order.forEach(k=>App.mods[k].reset&&App.mods[k].reset()); toast('已重置仿真'); };
   const bp=document.getElementById('btnPlay'); bp.onclick=()=>{ App.running=!App.running; bp.innerHTML=App.running?ICON.pause:ICON.play; bp.setAttribute('aria-label',App.running?'暂停':'播放'); };
   document.getElementById('btnStep').onclick=()=>{ App.running=false; bp.innerHTML=ICON.play; stepAll(0.1); };

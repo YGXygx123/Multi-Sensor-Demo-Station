@@ -7,7 +7,6 @@ import (
 	"math"
 	"net/http"
 	"os"
-	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -55,13 +54,9 @@ func (m *mapWriter) beginMode(seconds int, moving bool) error {
 	if seconds < 1 || seconds > 300 {
 		return fmt.Errorf("采集时间须在 1 到 300 秒之间")
 	}
-	dir := m.dir
-	if dir == "" {
-		exe, err := os.Executable()
-		if err != nil {
-			return err
-		}
-		dir = filepath.Join(filepath.Dir(exe), "maps")
+	dir, err := m.mapDir()
+	if err != nil {
+		return err
 	}
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err

@@ -21,13 +21,19 @@ M.controls=[
   {type:'btn',label:'重置轨迹',fn:()=>{M.dist=0;M.traj=[];M.est=[];M.estPos=[0,0];}},
 ];
 M.pipeline=[
-  {n:'图像采集',s:'灰度化',f:'I(u, v) ∈ [0, 255]',note:'仿真器用真值相机位姿渲染场景中的箱体、车道线与地面纹理点。'},
-  {n:'去畸变',s:'K, k1 k2 p1 p2',f:'x_d = x·(1 + k1·r² + k2·r⁴) + 2p1·xy + p2(r² + 2x²)\nr² = x² + y²',note:'k1 < 0 为桶形畸变（直线向外鼓），k1 > 0 为枕形。点「去畸变对比」观察车道线恢复为直线。'},
-  {n:'特征提取',s:'ORB / FAST',f:'FAST：圆周 16 像素中连续 N 个比中心亮/暗\nORB = FAST 角点 + 方向 + rBRIEF 描述子',note:'绿圈为检测到的特征点；图像噪声越大，可稳定检测的点越少。'},
-  {n:'特征匹配',s:'描述子 / 光流',f:'汉明距离最小的描述子配对\n+ 比值检验 + RANSAC 去外点',note:'绿线连接本帧与上一帧的同一特征点，长度体现运动。'},
-  {n:'本质矩阵 E',s:'对极约束',f:'x₂ᵀ · E · x₁ = 0，E = [t]× · R\n五点法 + RANSAC 求 E',note:'打开「显示对极线」：前进运动时所有对极线汇聚于极点（运动方向）。'},
-  {n:'恢复 R, t',s:'t 只有方向',f:'E = U·diag(1,1,0)·Vᵀ → 4 组 (R, t)\n用正深度检验选出唯一解',note:'由 E 只能恢复平移方向，模长未知——这就是单目的尺度不确定性。'},
-  {n:'三角化',s:'3D 地图点',f:'s·[u v 1]ᵀ = K [R | t] [X Y Z 1]ᵀ\n两帧观测联立最小二乘求 X',note:'B 区轨迹：形状正确，但尺度会随距离逐渐漂移（青线比真值短）。'},
+  {n:'图像采集',s:'灰度化',f:String.raw`$I(u,v)\in[0,255]$`,note:'仿真器用真值相机位姿渲染场景中的箱体、车道线与地面纹理点。'},
+  {n:'去畸变',s:'K, k1 k2 p1 p2',f:String.raw`$x_d=x(1+k_1r^2+k_2r^4)+2p_1xy+p_2(r^2+2x^2)$
+$r^2=x^2+y^2$`,note:'k1 < 0 为桶形畸变（直线向外鼓），k1 > 0 为枕形。点「去畸变对比」观察车道线恢复为直线。'},
+  {n:'特征提取',s:'ORB / FAST',f:String.raw`FAST　圆周 16 像素中连续 $N$ 个比中心亮或暗
+ORB = FAST 角点 + 方向 + rBRIEF 描述子`,note:'绿圈为检测到的特征点；图像噪声越大，可稳定检测的点越少。'},
+  {n:'特征匹配',s:'描述子 / 光流',f:String.raw`汉明距离最小的描述子配对
+比值检验 + RANSAC 剔除外点`,note:'绿线连接本帧与上一帧的同一特征点，长度体现运动。'},
+  {n:'本质矩阵 E',s:'对极约束',f:String.raw`$\mathbf x_2^\mathsf{T} E\mathbf x_1=0,\quad E=[\mathbf t]_\times R$
+五点法 + RANSAC 求 $E$`,note:'打开「显示对极线」：前进运动时所有对极线汇聚于极点（运动方向）。'},
+  {n:'恢复 R, t',s:'t 只有方向',f:String.raw`$E=U\operatorname{diag}(1,1,0)V^\mathsf{T}\ \Rightarrow$ 4 组 $(R,\mathbf t)$
+用正深度检验选出唯一解`,note:'由 E 只能恢复平移方向，模长未知——这就是单目的尺度不确定性。'},
+  {n:'三角化',s:'3D 地图点',f:String.raw`$s[u\ v\ 1]^\mathsf{T}=K[R\mid\mathbf t][X\ Y\ Z\ 1]^\mathsf{T}$
+两帧观测联立最小二乘求 $\mathbf X$`,note:'B 区轨迹：形状正确，但尺度会随距离逐渐漂移（青线比真值短）。'},
 ];
 M.activeStep=()=>M.p.mode===1?1:6;
 M.init=function(){ this.reset(); };
@@ -58,7 +64,7 @@ M.draw=function(v){
     circ(c,P[0],P[1],7,rgba(C.amber,0.3),C.amber,2); T(c,P[0]-8,P[1]-14,'P (Y, Z)',{size:12,color:C.amber,align:'right',mono:true});
     circ(c,O[0],O[1],5,C.ink); T(c,O[0],O[1]+22,'O 光心',{size:12,color:C.ink,align:'center'});
     L(c,O[0],336,planeX,336,C.sub); L(c,O[0],331,O[0],341,C.sub); L(c,planeX,331,planeX,341,C.sub); T(c,(O[0]+planeX)/2,356,'f',{size:12,align:'center'});
-    const Ym=Py/40, Zm=Pz/40, vpx=p.f*Ym/Zm; T(c,26,446,`Y = ${Ym.toFixed(2)} m   Z = ${Zm.toFixed(2)} m`,{size:12.5,mono:true}); T(c,26,466,`v − cy = f·Y/Z = ${vpx.toFixed(0)} px`,{size:13,color:C.formula,mono:true});
+    const Ym=Py/40, Zm=Pz/40, vpx=p.f*Ym/Zm; T(c,26,446,`Y = ${Ym.toFixed(2)} m   Z = ${Zm.toFixed(2)} m`,{size:12.5,mono:true}); mathFraction(c,26,465,'v − c_y =','f Y','Z',13,` = ${vpx.toFixed(0)} px`);
     /* 相机画面 */
     const vx=456; card(c,vx,8,620,470,p.mode===1?'相机画面：棋盘格标定':'相机画面（仿真场景）',p.mode===1?'红圈 = 检测到的角点（张正友法）':'绿圈 = ORB 特征点，线 = 与上一帧的匹配');
     const fx=vx+18, fy=72, fw=584, fh=328, s=fw/IW; rr(c,fx,fy,fw,fh,4,C.bg,C.line2);

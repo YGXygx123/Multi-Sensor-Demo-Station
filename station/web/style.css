@@ -103,7 +103,23 @@ section.pn{background:var(--panel);border:1px solid var(--line);border-radius:12
 .pbot{display:flex;gap:12px;flex:1;min-height:0}
 .formula{flex:1.2;min-width:0;border-radius:8px;background:#0B1220;border:1px solid var(--line);padding:10px 14px;display:flex;flex-direction:column;gap:6px;overflow:auto}
 .formula .t{font-size:12px;color:var(--dim)}
-.formula .f{font-family:var(--mono);font-size:15.5px;color:#A5F3FC;line-height:1.6;white-space:pre-line}
+.formula .f{display:flex;flex-direction:column;gap:7px;font-size:14px;color:var(--formula,#A5F3FC);line-height:1.55}
+.formula .f .katex{font-size:1.32em}
+.formula .f .cjk_fallback{font-family:inherit}
+.formula .f>span{display:block}
+@media(max-width:1600px){
+  .formula .f .katex{font-size:1.16em}
+  .formula .f{gap:4px}
+  .pbot .formula{flex:1.65;padding:8px 10px}
+  .pipe .st{padding:6px 5px;overflow-wrap:anywhere}
+}
+@media(max-width:1399px){
+  .zones:not(.v-A,.v-B,.v-C,.v-D){grid-template-columns:minmax(0,1fr) 430px}
+  .pipe .st .b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pipe .st .a{font-size:12px}
+  .pipe{gap:2px}
+  .pbot .formula{flex:1.85}
+}
 .pnote{flex:1;min-width:0;border-radius:8px;border:1px dashed var(--line2);padding:10px 14px;font-size:13px;color:var(--sub);line-height:1.6;overflow:auto}
 /* controls */
 .ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;flex:1;min-height:0}

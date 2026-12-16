@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PCD 查看器 · 多传感器演示台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f1b;color:#e2eef9;font:14px/1.5 "Microsoft YaHei",sans-serif;--line:#26394e;--accent:#54dece}
+header,nav,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#101c2d;padding:12px 20px;border-bottom:1px solid var(--line);gap:22px}h1{font-size:19px;margin:0}a{color:var(--accent);text-decoration:none}
+button,select{font:inherit;border:1px solid #354960;background:#132339;color:inherit;padding:6px 12px;cursor:pointer;border-radius:7px}
+button:hover,button.on,select:hover{border-color:var(--accent);color:var(--accent)}#open{background:var(--accent);color:#082331;margin-left:auto;font-weight:bold}
+main{display:grid;grid-template-columns:minmax(0,1fr) 304px;height:calc(100dvh - 60px);min-height:560px;gap:12px;padding:12px}
+article,aside{border:1px solid var(--line);background:#101b2c;border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+nav,footer{padding:12px 16px}nav input{width:88px;accent-color:var(--accent)}
+.view{flex:1;position:relative;background:radial-gradient(ellipse at center,#14263b,#060d17);min-height:300px}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#msg{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);padding:16px 24px;background:#101d2df5;border:1px solid #405876;border-radius:10px;text-align:center;color:#ffda86;pointer-events:none}
+#legend{position:absolute;bottom:18px;left:20px;padding:8px 12px;background:#091423cf;border-radius:6px;pointer-events:none;font:13px Consolas,monospace;white-space:pre}
+#legend:before{content:"";display:block;height:5px;margin-bottom:5px;border-radius:6px;background:linear-gradient(90deg,#537eff,#2bd7ca,#ffda63,#ff655a)}
+footer,small,dt,p{color:#a7bbd1;font-size:13px}#status{margin-left:auto;color:var(--accent)}
+aside{padding:16px;overflow:auto;display:block}h2{font-size:15px;margin:0}.row{justify-content:space-between}#refresh{font-size:12px;padding:3px 10px}
+#files{max-height:32vh;overflow:auto;margin:12px 0 18px}#files button{width:100%;text-align:left;margin-bottom:6px;padding:9px 10px}#files small{display:block;margin-top:3px;font-size:12px}#files .on{background:#103139}
+#name{overflow-wrap:anywhere;font-size:13px;margin:10px 0;color:var(--accent)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px;margin:12px 0}dd{text-align:right;margin:0;font:14px/1.5 Consolas,monospace}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}#picked{color:#ffd486;white-space:pre-line}
+body.drag .view{outline:3px dashed var(--accent);outline-offset:-5px}
+@media(max-width:900px){main{display:block;height:auto}article{min-height:620px;margin-bottom:12px}header{gap:10px}}
+#marks{pointer-events:none}
+#measure.on{background:#15403f}
+#cuts{border-top:1px solid var(--line);padding:9px 16px;font-size:13px;gap:12px}
+#cuts label{display:flex;align-items:center;gap:5px;flex:1;white-space:nowrap}
+#cuts input{min-width:48px;flex:1;width:72px}
+#cuts output{font:13px Consolas,monospace;color:var(--accent);min-width:62px}
+#cuts button,#clear{padding:4px 9px;font-size:13px}
+#meter{position:absolute;top:12px;left:12px;background:#07121feb;padding:10px 14px;border:1px solid #436175;border-radius:8px;pointer-events:none;max-width:92%;font-size:13px}
+#distance{color:#ffe292;font-weight:bold;font-size:18px}
+#hint{color:#c1d5e6}
+#detail{white-space:pre-line;font:13px/1.6 Consolas,monospace}
+#cloud.measuring{cursor:crosshair}
+#cloud.measuring:active{cursor:grabbing}
+</style></head><body>
+<header><a href="index.html">‹ 演示台</a><h1>PCD 查看器</h1><a href="mid360.html">Mid-360 实机</a><button id="open">打开本地 PCD</button><input type="file" id="file" accept=".pcd" hidden></header>
+<main><article><nav><button id="iso" class="on">立体</button><button id="top">俯视</button><button id="side">侧视</button><button id="fit">适应窗口</button>
+<select id="color" aria-label="着色方式"><option>按高度</option><option>按反射率</option><option>按距离</option></select>
+<label>点大小 <input id="size" type="range" min="1" max="6" value="1"></label><label>高度上限 <input id="clip" type="range" min="0" max="100" value="100" step="0.1"><output id="level">全部</output></label>
+<button id="measure" aria-pressed="false">两点测距</button><button id="clear" disabled>清除测量</button></nav>
+<nav id="cuts" aria-label="侧面裁剪">
+<strong>侧面裁剪</strong>
+<label>X 下限<input id="xMin" type="range" min="0" max="100" step="0.1" value="0"><output id="xMinVal">—</output></label>
+<label>X 上限<input id="xMax" type="range" min="0" max="100" step="0.1" value="100"><output id="xMaxVal">—</output></label>
+<label>Y 下限<input id="yMin" type="range" min="0" max="100" step="0.1" value="0"><output id="yMinVal">—</output></label>
+<label>Y 上限<input id="yMax" type="range" min="0" max="100" step="0.1" value="100"><output id="yMaxVal">—</output></label>
+<button id="uncut">重置裁剪</button></nav>
+<div class="view"><canvas id="cloud"></canvas><canvas id="marks" aria-hidden="true"></canvas>
+<div id="meter" hidden aria-live="polite"><div id="distance"></div><div id="detail"></div><div id="hint"></div></div><div id="msg" role="status">拖入 PCD 文件，或从右侧选择已保存的地图</div><div id="legend" hidden></div></div>
+<footer>左键旋转 · 右键平移 · 滚轮缩放 · 点击测点 · 双击复位<span id="status"></span></footer></article>
+<aside><div class="row"><h2>已保存的地图</h2><button id="refresh">刷新</button></div><div id="files"></div>
+<hr><h2>点云信息</h2><div id="name">尚未打开</div>
+<dl><dt>文件点数</dt><dd id="total">—</dd><dt>载入点数</dt><dd id="count">—</dd><dt>X 跨度</dt><dd id="x">—</dd><dt>Y 跨度</dt><dd id="y">—</dd><dt>Z 跨度</dt><dd id="z">—</dd></dl>
+<hr><h2>测点读数</h2><p id="picked">点击点云查看坐标和反射率。</p><p>距离以文件坐标原点为基准。支持本平台的二进制 PCD。拖入文件仅在本机读取。</p></aside></main>
+<script src="pcd.js"></script></body></html>

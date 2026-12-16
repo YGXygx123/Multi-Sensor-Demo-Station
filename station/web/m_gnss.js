@@ -25,12 +25,17 @@ M.controls=[
   {type:'btn',label:'导出 NMEA',fn:()=>download('gnss_sim.nmea',M.log.join('\r\n'))},
 ];
 M.pipeline=[
-  {n:'接收观测',s:'伪距 ρ · 载波 Φ',f:'ρ_i = c·(t_r − t_s) = ‖x − x_i‖ + c·δt_r + ε',note:'每颗星广播发射时刻与星历；接收机测出传播时间乘光速得到「伪距」——含接收机钟差，所以叫伪距。'},
-  {n:'单点定位',s:'最小二乘',f:'未知数 (x, y, z, δt)，需 ≥ 4 颗星\nΔx = (GᵀG)⁻¹ Gᵀ Δρ，迭代至收敛\nHDOP = √(Q_EE + Q_NN)，Q = (GᵀG)⁻¹',note:'定位误差 ≈ DOP × 测距误差。遮挡卫星会让几何变差、DOP 变大，琥珀色散点随之散开。'},
-  {n:'接收基站',s:'RTCM 差分',f:'基站坐标已知 → 播发其观测量与改正数',note:'流动站与基站相距越近（基线越短），两者看到的大气误差越相似，差分效果越好。'},
-  {n:'双差',s:'消钟差 / 大气',f:'∇Δφ = (φ_r^i − φ_b^i) − (φ_r^j − φ_b^j)\n站间差消卫星钟差，星间差消接收机钟差',note:'双差后剩下的主要未知数是整周模糊度 N 与基线向量。'},
-  {n:'模糊度解算',s:'LAMBDA',f:'Φ = ρ + c(δt_r − δt^s) + λN − I + T + ε\n先求浮点 N̂（Float），再搜索整数 N（Fix）',note:'Float 阶段精度分米级，正在收敛；多路径强、基线长会让收敛更慢、更容易掉固定。'},
-  {n:'Fix 固定解',s:'厘米级',f:'GGA 质量字段 = 4（RTK 固定）\nGPS L1 波长 λ ≈ 19 cm，固定后误差 ≈ 1–2 cm',note:'A 区青色点收拢到厘米级（见放大框）。'},
+  {n:'接收观测',s:'伪距 ρ · 载波 Φ',f:String.raw`$\rho_i=c(t_r-t_s)=\lVert\mathbf x-\mathbf x_i\rVert+c\,\delta t_r+\varepsilon$`,note:'每颗星广播发射时刻与星历；接收机测出传播时间乘光速得到「伪距」——含接收机钟差，所以叫伪距。'},
+  {n:'单点定位',s:'最小二乘',f:String.raw`未知数 $(x,y,z,\delta t)$，至少需要 4 颗卫星
+$\Delta\mathbf x=(G^\mathsf{T}G)^{-1}G^\mathsf{T}\Delta\boldsymbol{\rho}$，迭代至收敛
+$\mathrm{HDOP}=\sqrt{Q_{EE}+Q_{NN}},\quad Q=(G^\mathsf{T}G)^{-1}$`,note:'定位误差 ≈ DOP × 测距误差。遮挡卫星会让几何变差、DOP 变大，琥珀色散点随之散开。'},
+  {n:'接收基站',s:'RTCM 差分',f:String.raw`基站坐标已知 → 播发其观测量与改正数`,note:'流动站与基站相距越近（基线越短），两者看到的大气误差越相似，差分效果越好。'},
+  {n:'双差',s:'消钟差 / 大气',f:String.raw`$\nabla\Delta\varphi=(\varphi_r^i-\varphi_b^i)-(\varphi_r^j-\varphi_b^j)$
+站间差消卫星钟差，星间差消接收机钟差`,note:'双差后剩下的主要未知数是整周模糊度 N 与基线向量。'},
+  {n:'模糊度解算',s:'LAMBDA',f:String.raw`$\Phi=\rho+c(\delta t_r-\delta t^s)+\lambda N-I+T+\varepsilon$
+先求浮点 $\hat N$（Float），再搜索整数 $N$（Fix）`,note:'Float 阶段精度分米级，正在收敛；多路径强、基线长会让收敛更慢、更容易掉固定。'},
+  {n:'Fix 固定解',s:'厘米级',f:String.raw`GGA 质量字段 $=4$（RTK 固定）
+GPS L1 波长 $\lambda\approx19\,\mathrm{cm}$，固定后误差约 1–2 cm`,note:'A 区青色点收拢到厘米级（见放大框）。'},
 ];
 M.activeStep=()=>({0:0,1:1,5:4,4:5})[M.state]??1;
 M.init=function(){ this.reset(); };

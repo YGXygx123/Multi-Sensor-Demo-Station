@@ -1,0 +1,126 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>传感器资料 06 · 激光雷达（Livox Mid-360）</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#262626;background:#eee;font:11pt/1.75 "Microsoft YaHei",sans-serif}
+section{width:210mm;height:297mm;background:white;padding:18mm 17mm;position:relative;margin:auto;break-after:page;counter-increment:pageNo}
+section:last-child{break-after:auto}section:after,section:not(:first-child):before{position:absolute;color:#888;font-size:9pt}
+section:after{bottom:5mm;left:0;width:100%;text-align:center;content:counter(pageNo)" / 8"}
+section:not(:first-child):before{top:6mm;right:17mm;content:"多传感器演示台  ·  传感器资料 06 激光雷达"}
+@media screen{section{margin:16px auto;box-shadow:0 2px 10px #aaa}}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+header{background:linear-gradient(90deg,#f5e6e8,white 80%);padding:18px 30px;border-left:6px solid #b83244}
+header b,h2,a{color:#b32d40}header b{letter-spacing:2px}h1{font-size:26pt;margin:4px 0;line-height:1.38}small,figcaption{font-size:10pt;color:#555}
+em{font-style:normal;background:#b73546;color:white;border-radius:10px;display:inline-block;padding:4px 15px}
+nav{margin:24px 0;border:1px solid #ddd;border-radius:6px;columns:2;padding:12px 20px;line-height:1.62;font-size:10pt}
+nav a{display:block;color:inherit;text-decoration:none}h2{font-size:15pt;line-height:1.6;margin:24px 0 13px;border-bottom:1px solid #ea6576;padding-bottom:4px}
+h2:first-child,h3:first-child{margin-top:0}h3{font-size:12pt;margin:19px 0 6px}p{margin:9px 0;text-align:justify}
+table{border-collapse:collapse;width:100%;margin:13px 0;font-size:10.5pt;line-height:1.62}th,td{border:1px solid #d4d4d4;padding:8px 10px;text-align:left;vertical-align:top}th,aside{background:#f5e7e9}td:first-child{width:24%}
+aside,pre{margin:16px 0;padding:11px 15px;border-radius:4px}pre{background:#f4f6f9;border-left:3px solid #c73949;font:11pt/1.7 "Cambria Math","Microsoft YaHei";white-space:pre-wrap}
+figure{margin:18px 0;text-align:center}svg{width:100%;font:14px "Microsoft YaHei";fill:#303030}figcaption{text-align:center}li{margin:8px 0}ol{padding-left:23px}a{text-underline-offset:3px}
+section:nth-child(4) th:nth-child(2){width:31%}section:nth-child(4) td:first-child{width:21%}
+</style><body><section><header><b>传感器资料 06 / 06</b><h1>激光雷达</h1>三维脉冲飞行时间测距与非重复扫描<p><small><strong>示例器件</strong>　Livox Mid-360　　 <strong>配套平台</strong>　演示台 v0.4.0　　 2026 年 12 月</small></p><em>核心问题　雷达在移动，怎样让同一面墙只出现一次？</em></header>
+<nav><a href="#s1">1 概述与应用场景</a><a href="#s2">2 物理原理</a><a href="#s3">3 器件结构与信号链</a><a href="#s4">4 示例器件关键参数</a><a href="#s5">5 数学模型与关键公式</a><a href="#s6">6 接口与运行逻辑</a><a href="#s7">7 误差来源与校准补偿</a><a href="#s8">8 与其他传感器的融合</a><a href="#s9">9 选型与使用要点</a><a href="#s10">10 对应 Demo 演示要点</a><a href="#ref">参考资料</a></nav>
+<h2 id="s1">1 概述与应用场景</h2>
+<p>站在教室门口，雷达到对面墙的距离是 5 m。向前走 1 m，读数变成了 4 m。两次测量都正确，直接把两批点画在一起，却会看到两面墙。要把它们拼成一张地图，计算机还得知道雷达走了多远、转了多少角度。</p>
+<p>激光雷达（LiDAR）逐个方向测量距离，把回波换算成三维坐标。许多这样的点组成<b>点云</b>。与资料 05 的深度相机相比，Mid-360 可扫描水平方向一周，各方向的采样时刻也有先后之分。</p>
+<table><tr><th>应用场景</th><th>观察什么</th><th>还要解决什么问题</th></tr>
+<tr><td>室内机器人</td><td>门框、墙面、桌腿的位置</td><td>区分可通行的空隙与未扫描的区域</td></tr>
+<tr><td>教室测量</td><td>墙角、地面和桌面的形状</td><td>选择同一平面上的点，控制测量方向</td></tr>
+<tr><td>移动建图</td><td>从多个位置看到的同一物体</td><td>估计每帧位姿，把各帧放入统一坐标系</td></tr></table>
+<aside><b>本节任务</b>　先用仿真观察一次回波，再用实机测一面墙。最后保存一份 PCD 点云，检查墙角是否重合、文件点数是否与采集记录一致。</aside></section>
+<section><h2 id="s2">2 物理原理</h2><h3>2.1 一束光怎样给出距离</h3>
+<p>激光器发出短脉冲，光到达物体后，一部分能量返回接收端。发射和接收之间的时间差 Δt 包含去程和回程。假设两段路径等长，目标到雷达的斜距为</p>
+<pre>d = c × Δt / 2　　　　c ≈ 3 × 10⁸ m/s，Δt 以秒计</pre>
+<figure><svg viewBox="0 0 660 154"><rect x="24" y="32" width="83" height="76" rx="5" fill="#f5e7e9"/><text x="51" y="74">雷达</text><path d="M580 12v114" stroke="#555" stroke-width="8"/><text x="600" y="73">墙面</text><path d="M107 48H578l-12 -6m12 6l-12 6" stroke="#bd3448" stroke-width="3" fill="none"/><path d="M578 93H107l12 -6m-12 6l12 6" fill="none" stroke="#326bb1" stroke-width="3"/><text x="270" y="35">发射　15 m</text><text x="270" y="84">返回　15 m</text><text x="185" y="141">往返光程 30 m　　测得时间差约 100 ns</text></svg><figcaption>图 1　从发射到接收，共走过两倍的目标距离</figcaption></figure>
+<p><b>课堂口算</b>　光在 1 ns 内约走 0.30 m。若回波比原来晚到 20 ns，往返路程增加 6 m，物体沿光束方向远离了 3 m。可以在仿真中把目标从 15 m 调至 18 m 验证。</p>
+<h3>2.2 为什么同样远的物体，有时只有一个能被看见</h3>
+<p>时间差告诉我们目标有多远，但接收端首先要从背景噪声中找出回波。保持距离不变，换成较暗的漫反射表面，或者让光束斜着照到板面，返回的信号往往变弱。信号低于检测阈值时，这个方向就可能没有有效点。</p>
+<table><tr><th>只改变一项</th><th>预测结果</th><th>如何检验</th></tr>
+<tr><td>增大目标距离</td><td>回波到达变晚，信号通常减弱</td><td>看回波峰的横向位置和高度</td></tr>
+<tr><td>降低反射率</td><td>几何距离不变，信号可能变弱</td><td>固定距离，比较峰高与阈值</td></tr>
+<tr><td>降低检测阈值</td><td>弱信号更易通过，噪声也可能通过</td><td>对照「阈值过低 → 噪点」</td></tr></table>
+<aside><b>读图提醒</b>　空白区域也可能源于遮挡、视场限制或回波过弱。仅凭没有点，无法判断这一带能否通行。</aside></section>
+<section><h3>2.3 非重复扫描与视场</h3>
+<p>Mid-360 在不同时间扫过的方向并不完全重合。机位和场景都静止时，延长累积时间可以填补部分采样空隙。墙后的物体仍被遮挡，要看到它就得改变观察位置。</p>
+<figure><svg viewBox="0 0 660 184"><path d="M22 155H637M90 128H623" stroke="#999" stroke-dasharray="4 4"/><path d="M90 128L181 11A148 148 0 0 1 237 146Z" fill="#f6e2e5"/><path d="M181 11L90 128L310 155" fill="none" stroke="#b63348" stroke-width="2"/><circle cx="90" cy="128" r="5"/><text x="22" y="122">雷达</text><text x="186" y="20">+52°</text><text x="253" y="148">−7°</text><text x="321" y="151">地面</text><text x="265" y="119">水平线</text><circle cx="514" cy="83" r="71" fill="#e3edf9" stroke="#326bb1"/><circle cx="514" cy="83" r="5"/><text x="461" y="61">水平视场 360°</text><text x="116" y="181">侧视</text><text x="500" y="181">俯视</text></svg><figcaption>图 2　水平安装时的视场示意。竖直视场向上覆盖的角度更大。</figcaption></figure>
+<p>若雷达水平放置在离地 1 m 处，最向下的光束与水平面约成 7°。在平坦地面上，交点的水平距离约为 1 / tan 7° ≈ 8.1 m。近处桌腿可能有点，脚下地面却没有点，原因就在这里。</p>
+<h2 id="s3">3 器件结构与信号链</h2>
+<p>把系统分成光学测量、数字传输、主机处理三段，便能判断一项设置会影响哪一步。</p>
+<table><tr><th>环节</th><th>输入与处理</th><th>输出</th></tr>
+<tr><td>发射与扫描</td><td>控制光脉冲，改变出射方向</td><td>发射时刻与光束方向</td></tr>
+<tr><td>接收与测距</td><td>检测回波，估计往返时间</td><td>距离及回波信息</td></tr>
+<tr><td>坐标与组包</td><td>结合方向、距离，组织点数据</td><td>经以太网发送 UDP 数据包</td></tr>
+<tr><td>上位机</td><td>校验格式、解码、分帧、按模式处理</td><td>实时画面、轨迹或 PCD 文件</td></tr></table>
+<aside><b>分清三个时间</b>　纳秒量级的飞行时间决定距离，约 100 ms 的窗口决定哪些点一起显示，数十秒的建图时长决定这次记录持续多久。它们分别对应不同的处理环节。</aside><h3>课堂推演　把雷达装高会怎样？</h3><p>保持水平安装，离地高度从 1 m 增至 1.2 m。用前面的关系估算，向下边界与地面的交点移到约 9.8 m 处。在「点云场景」中选「装高到 1.2 m」，对照地面和近处物体的采样变化。</p></section>
+<section><h2 id="s4">4 示例器件关键参数</h2>
+<p>读参数时，把测试条件和数值放在一起看。例如，厂商在相同环境光下给出了两组量程。要判断能否看到 50 m 外的目标，还需要知道目标表面对激光的反射情况。</p>
+<table><tr><th>项目</th><th>Mid-360 标称值 [1]</th><th>课堂解读</th></tr>
+<tr><td>波长</td><td>905 nm</td><td>近红外，演示动画用可见颜色标识光路</td></tr>
+<tr><td>量程</td><td>40 m @ 10% 反射率<br>70 m @ 80% 反射率</td><td>均在 100 klx 环境光下测得，实际表现还受角度和表面影响</td></tr>
+<tr><td>近处盲区</td><td>0.1 m</td><td>0.1～0.2 m 的点仅供参考</td></tr>
+<tr><td>视场</td><td>水平 360°<br>竖直 −7° 至 +52°</td><td>水平可环视，正上方和正下方都有未覆盖区域</td></tr>
+<tr><td>点云输出</td><td>200,000 点/秒<br>典型帧率 10 Hz</td><td>按 0.1 秒估算约 2 万个采样点，实际有效点数随场景改变</td></tr>
+<tr><td>测距随机误差</td><td>≤ 2 cm（1σ）</td><td>25 ℃、目标反射率 80%、距离 10 m 时的单点测距指标</td></tr>
+<tr><td>数据与同步</td><td>100 BASE-TX<br>PTPv2、GPS</td><td>本平台通过有线网口收点云，当前移动建图仅使用激光点</td></tr>
+<tr><td>内置惯性器件</td><td>ICM40609</td><td>硬件带有 IMU，课堂可讨论它对运动估计的作用</td></tr></table>
+<h3>4.1 从点率估算文件大小</h3>
+<p>上位机将每个点的 X、Y、Z 和反射率分别写成 4 字节浮点数，另用 1 字节记录标签。假定每秒有 20 万个点全部写入，一分钟的二进制数据量约为</p>
+<pre>200,000 × 60 × (4 × 4 + 1) = 204,000,000 字节 ≈ 194.5 MiB</pre>
+<p>PCD 文件还包含一小段文本头。实际文件通常更小，因为空返回、距离筛选和未匹配帧都会影响写入点数。固定机位和移动建图的保留规则见第 6 节。</p>
+<aside><b>辨析</b>　软件的移动建图模式保留 0.4～80 m 的点。80 m 是程序筛选上限，不能据此推断设备在任意目标上都能测到 80 m。</aside></section>
+<section><h2 id="s5">5 数学模型与关键公式</h2>
+<h3>5.1 从测距值到三维坐标</h3>
+<p>以雷达为原点，X 向前，Y 向左，Z 向上。方位角 α 从正前方向左量，仰角 β 从水平面向上量。将斜距 d 投影到水平面，再沿 X、Y 两个方向分解。</p>
+<pre>x = d cos β cos α　　　 y = d cos β sin α　　　 z = d sin β
+d = √(x² + y² + z²)</pre>
+<p>例如，点击一个点读到 (3, 4, 0) m，斜距为 5 m，沿正前方只走了 3 m。若想测正前方墙面的垂直距离，需要先确认墙面朝向，再选择对应的分量。</p>
+<h3>5.2 把两次观测放在同一张地图里</h3>
+<p>用第一帧作为地图坐标系。R 表示雷达相对于起始姿态的旋转，t 表示雷达原点在地图中的位置。每个点都按同一个位姿变换到地图坐标系。</p>
+<pre>p（地图）= R × p（当前雷达）+ t</pre>
+<figure><svg viewBox="0 0 660 180"><path d="M100 46H600M100 126H600" stroke="#999"/><path d="M585 14V159" stroke="#404040" stroke-width="5"/><path d="M490 90V154" stroke="#bd3345" stroke-width="3" stroke-dasharray="5 4"/><circle cx="110" cy="46" r="6" fill="#2965a5"/><circle cx="205" cy="126" r="6" fill="#2965a5"/><text x="10" y="51">起点观测</text><text x="10" y="131">前移 1 m</text><text x="272" y="34">测得 5 m</text><text x="291" y="115">测得 4 m</text><text x="540" y="175">真实墙面 5 m</text><text x="355" y="82" fill="#b32d40">忽略位移会在 4 m 处多出一面墙</text><text x="106" y="152">0</text><text x="195" y="152">1 m</text></svg><figcaption>图 3　不转向时，第二次观测的墙面坐标为 4 + 1 = 5 m。</figcaption></figure>
+<h3>5.3 上位机怎样估计移动量</h3>
+<p>点到平面 ICP（迭代最近点）先在已有地图里找附近的平面，再计算新点到平面的垂直距离。算法反复微调平移和旋转，让这些距离整体变小。匹配通过后，程序才把这帧点写入地图。</p>
+<aside><b>思考</b>　如果眼前只有一面很大的白墙，沿墙平移可能几乎不改变点到墙的距离。把墙角和桌边也纳入视野，就能给其他方向的运动提供更多约束。</aside></section>
+<section><h2 id="s6">6 接口与运行逻辑</h2>
+<h3>6.1 从网口到屏幕</h3>
+<ol><li>关闭占用雷达的其他接收程序。运行 SensorDemoBench-Mid360-v040.exe，进入「Mid-360 实机」，选择有线网卡，填写雷达实际 IPv4 地址。</li>
+<li>本演示台联调时，雷达为 192.168.1.162，电脑为 192.168.1.11。设备已推流时点「开始接收」。如需改变推流目标，先记下原配置，再勾选「设置点云目标并启动采样」，点「配置并采集」。</li>
+<li>观察「已收数据包」是否持续增加。雷达从 UDP 56300 向电脑 UDP 56301 发送点云。程序约每 100 ms 更新一次实时点云。若只有配置应答，还需继续确认数据包计数。</li></ol>
+<h3>6.2 按任务选择输出</h3>
+<table><tr><th>任务</th><th>操作</th><th>得到的数据</th></tr>
+<tr><td>读一个点</td><td>实时点云中点击目标，画面自动冻结</td><td>XYZ、斜距、反射率和 Tag。点「恢复实时」继续观察</td></tr>
+<tr><td>分析一帧</td><td>实时点云中点「单帧 CSV」</td><td>当前显示窗口中的点，适合核算斜距</td></tr>
+<tr><td>静止累积</td><td>选「固定机位」，点「开始累积」</td><td>固定坐标系中的非零有效返回，含重复观测</td></tr>
+<tr><td>移动拼接</td><td>选「移动建图 · ICP」，点「开始建图」</td><td>以起始帧为基准，写入通过配准与距离筛选的点</td></tr></table>
+<h3>6.3 保存并复查</h3>
+<p>点「停止并保存 PCD」或等待计时结束。等页面出现完成提示和文件路径，再退出程序。文件在程序同级的 <b>maps</b> 文件夹，移动地图以 Mid360-ICP- 开头。用 CloudCompare 打开，切到俯视检查墙线，再从侧面看地面和桌面是否分层。</p>
+<p>地图预览抽样显示最多 36,000 点。黄线连接每次匹配成功的位置，黄点表示最近一次位置。地图中测得的斜距以起始原点为基准。轨迹仅在页面显示，PCD 存放点云。</p>
+<aside><b>操作提醒</b>　冻结只暂停画面，记录仍在继续。每次开始会建立一个新的坐标系，两个独立保存的 PCD 不能直接按同一原点叠加。</aside></section>
+<section><h2 id="s7">7 误差来源与校准补偿</h2>
+<p>遇到异常时，先固定雷达观察实时点云，再检查移动地图。单帧里就能看到的问题和移动后才出现的问题，需要分开排查。</p>
+<table><tr><th>现象</th><th>可能原因</th><th>对照方法</th></tr>
+<tr><td>收包数一直为零</td><td>网卡、推流目标或接收权限有误</td><td>核对两端地址、本机 UDP 56301 及上位机入站权限</td></tr>
+<tr><td>局部没有点</td><td>遮挡、弱反射或超出视场</td><td>同位置换漫反射板，再改变观察角度，每次只改一个条件</td></tr>
+<tr><td>静止墙面有厚度</td><td>测距噪声或边缘混入背景</td><td>在墙面中央取多个点，比较同一坐标分量的离散程度</td></tr>
+<tr><td>转弯时墙面弯曲</td><td>扫描过程中姿态变化较快</td><td>慢速重复转弯。程序按回波顺序近似补偿帧内运动</td></tr>
+<tr><td>返回起点有重影</td><td>配准误差逐步累积</td><td>缩短路线，保持相邻帧有足够重叠，比较起点门框边缘</td></tr></table>
+<p><b>用已知距离检查偏差。</b> 固定雷达，让平板垂直于 X 轴，沿 X 轴将板移远 0.50 m。前后各取板中央 5 个点的 X 坐标，比较两组均值之差与 0.50 m 的差距。重复试验可检查稳定性。一次偏差不能直接作为全量程修正值。</p>
+<h2 id="s8">8 与其他传感器的融合</h2>
+<p><b>IMU（资料 01）</b>　角速度可帮助估计扫描期间的姿态变化。实际融合需要统一时间基准并标定两个坐标系的相对位置与朝向。网页中的 IMU 去畸变用于仿真对照，当前实机 ICP 只使用点云。</p>
+<p><b>相机与 3D ToF（资料 05）</b>　相机能补充颜色和纹理，深度相机可观察指定方向的近处细节。将雷达点投影到图像时，需核实两者拍摄时刻及相机内外参。</p>
+<h2 id="s9">9 选型与使用要点</h2>
+<p>观察一圈环境可用水平环视雷达；只看桌面局部细节，可对比近距离深度相机。固定展示优先用静止累积。绕物体采集多个侧面时选移动建图，并让静止的墙角或家具持续出现在视野中。</p>
+<aside><b>跟踪失败时先停稳。</b> 连续 8 帧匹配失败会结束本次采集并尝试保存此前结果。当前版本没有闭环校正，走回起点可用来检查漂移。</aside></section>
+<section><h2 id="s10">10 对应 Demo 演示要点</h2>
+<h3>10.1 仿真实验　先预测，再操作</h3>
+<p>打开 <a href="../06_激光雷达.html">06_激光雷达.html</a>。用空格键暂停或继续，切换实验前恢复默认设置。以下三项只需要浏览器。</p>
+<table><tr><th>Demo 页面</th><th>操作</th><th>请学生解释</th></tr>
+<tr><td>① 脉冲测距</td><td>选「默认 15 m」，调至 18 m，再单独降低反射率</td><td>哪次改变了回波到达时间？哪次主要改变峰高？</td></tr>
+<tr><td>② 非重复扫描与视场</td><td>依次选「单帧 0.1 s」「0.5 s 积分」「静止 1 s 积分」</td><td>哪些空隙变小了？为什么视场以外仍然没有点？</td></tr>
+<tr><td>③ 点云场景</td><td>选「原地转向 90°/s」，再选「打开 IMU 去畸变」</td><td>0.1 秒内转过约 9°。比较补偿前后的直线边缘</td></tr></table>
+<h3>10.2 实机实验　同一面墙能否重合</h3>
+<ol><li><b>固定对照。</b> 选一处能同时看到门框和墙角的位置，标记起点。用「固定机位」采集 10 秒。记录墙角位置，保存第一份 PCD。</li>
+<li><b>移动采集。</b> 切换「移动建图 · ICP」，选 1 分钟。开始后静止约 2 秒，缓慢前移约 1 m，再沿原路回到标记处。停稳后提前保存。观察黄线终点与起点的距离。</li>
+<li><b>检查成果。</b> 分别打开两份 PCD，比较同一门框有无双边。记录匹配、失败、跳过帧数和保存点数。若有重影，减慢移动速度再试一次。</li></ol>
+<aside><b>联调样例</b>　一次 5.44 秒的实机采集中，54 帧匹配成功，失败和跳过均为 0。预览显示 36,000 点，PCD 实存 659,204 点。末帧局部残差约 2.6 cm。该样例验证了收包和保存流程，移动后的回程偏差需用上面的实验另测。</aside>
+<p><b>课后记录</b>　回到起点时估计位置 (　　 ,　　 ,　　 ) m　　墙面重影 □ 有　□ 无<br>保存点数 __________　　预览点数 __________　　两者不同的原因 __________________</p>
+<h3 id="ref">参考资料</h3>
+<small>[1] Livox　<a href="https://www.livoxtech.com/cn/mid-360/specs">Mid-360 技术参数与测试条件</a>　·　<a href="https://www.livoxtech.com/cn/mid-360/downloads">产品手册与下载</a><br>[2] 多传感器演示台　<a href="../../上位机/Mid-360接入.md">Mid-360 接入说明</a>　·　v0.4.0 点云接收、配准与地图保存程序</small></section></body></html>

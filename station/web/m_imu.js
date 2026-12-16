@@ -20,12 +20,18 @@ M.controls=[
   {type:'btn',label:'导出 CSV',fn:()=>M.exportCsv()},
 ];
 M.pipeline=[
-  {n:'原始数据',s:'6 路采样 + 时间戳',f:'ω̃ = ω + b_g + n_g\nã = Rᵀ(a − g) + b_a + n_a',note:'仿真器先由真值姿态求出真实角速度与比力，再叠加零偏与白噪声，得到 B 区看到的 6 路原始数据。'},
-  {n:'零偏补偿',s:'ω − b̂g',f:'ω_c = ω̃ − b̂_g',note:'点「校准零偏」后，用静止数据的均值估计 b̂_g 并扣除。未补偿时，零偏会在积分后变成线性漂移。'},
-  {n:'陀螺积分',s:'四元数更新',f:'q̇ = ½ · q ⊗ [0, ω]\nq(k+1) = normalize(q(k) + q̇·Δt)',note:'A 区琥珀色立方体只做到这一步：短期很准，但零偏和噪声被持续积分，姿态越来越偏。'},
-  {n:'加速度计倾角',s:'roll / pitch',f:'roll = atan2(a_y, a_z)\npitch = atan2(−a_x, √(a_y² + a_z²))',note:'加速度计只能给出相对重力的倾角，求不出航向；运动加速度（「振动」场景）会让它变噪。'},
-  {n:'融合校正',s:'互补 / Madgwick',f:'互补：θ = α(θ + ω·Δt) + (1 − α)·θ_acc\nMadgwick：q̇ = q̇_ω − β · ∇f / ‖∇f‖',note:'蓝色 = 互补滤波，青色 = Madgwick。α 越接近 1 越信陀螺；β 越大越信加速度计。A 区徽标分别给出倾角误差与航向误差：倾角能被加速度计拉回，航向（yaw）无法被校正，仍会随零偏漂移——这正是电子罗盘 / 9 轴 AHRS 要引入磁力计的原因。'},
-  {n:'姿态输出',s:'四元数 → 欧拉角',f:'roll = atan2(2(wx + yz), 1 − 2(x² + y²))\npitch = asin(2(wy − zx))\nyaw = atan2(2(wz + xy), 1 − 2(y² + z²))',note:'B 区读数为 Madgwick 输出；误差 = 估计姿态与真值四元数之间的夹角。'},
+  {n:'原始数据',s:'6 路采样 + 时间戳',f:String.raw`$\tilde{\boldsymbol{\omega}}=\boldsymbol{\omega}+\mathbf b_g+\mathbf n_g$
+$\tilde{\mathbf a}=R^\mathsf{T}(\mathbf a-\mathbf g)+\mathbf b_a+\mathbf n_a$`,note:'仿真器先由真值姿态求出真实角速度与比力，再叠加零偏与白噪声，得到 B 区看到的 6 路原始数据。'},
+  {n:'零偏补偿',s:'ω − b̂g',f:String.raw`$\boldsymbol{\omega}_c=\tilde{\boldsymbol{\omega}}-\hat{\mathbf b}_g$`,note:'点「校准零偏」后，用静止数据的均值估计陀螺仪零偏并扣除。未补偿时，零偏会在积分后变成线性漂移。'},
+  {n:'陀螺积分',s:'四元数更新',f:String.raw`$\dot q=\frac{1}{2}\,q\otimes[0,\boldsymbol{\omega}]$
+$q_{k+1}=\operatorname{normalize}(q_k+\dot q\,\Delta t)$`,note:'A 区琥珀色立方体只做到这一步：短期很准，但零偏和噪声被持续积分，姿态越来越偏。'},
+  {n:'加速度计倾角',s:'roll / pitch',f:String.raw`$\mathrm{roll}=\operatorname{atan2}(a_y,a_z)$
+$\mathrm{pitch}=\operatorname{atan2}(-a_x,\sqrt{a_y^2+a_z^2})$`,note:'加速度计只能给出相对重力的倾角，求不出航向；运动加速度（「振动」场景）会让它变噪。'},
+  {n:'融合校正',s:'互补 / Madgwick',f:String.raw`互补滤波　$\theta_k=\alpha(\theta_{k-1}+\omega\,\Delta t)+(1-\alpha)\theta_{\mathrm{acc}}$
+Madgwick　$\dot q=\dot q_{\omega}-\beta\,\dfrac{\nabla f}{\lVert\nabla f\rVert}$`,note:'蓝色 = 互补滤波，青色 = Madgwick。α 越接近 1 越信陀螺；β 越大越信加速度计。A 区徽标分别给出倾角误差与航向误差：倾角能被加速度计拉回，航向（yaw）无法被校正，仍会随零偏漂移——这正是电子罗盘 / 9 轴 AHRS 要引入磁力计的原因。'},
+  {n:'姿态输出',s:'四元数 → 欧拉角',f:String.raw`$\mathrm{roll}=\operatorname{atan2}(2(wx+yz),1-2(x^2+y^2))$
+$\mathrm{pitch}=\arcsin(2(wy-zx))$
+$\mathrm{yaw}=\operatorname{atan2}(2(wz+xy),1-2(y^2+z^2))$`,note:'B 区读数为 Madgwick 输出；误差 = 估计姿态与真值四元数之间的夹角。'},
 ];
 M.activeStep=4;
 M.init=function(){ this.reset(); };
@@ -102,13 +108,13 @@ M.draw=function(v){
     rr(c,mx,my,70,52,4,rgba(C.cyan,0.15),C.cyan); T(c,mx+35,my+31,'m',{size:14,color:C.ink,align:'center',mono:true});
     arrow(c,gx+120,gy+140,gx+180,gy+140,C.amber); T(c,gx+190,gy+144,'驱动振动 v',{size:12,color:C.amber});
     if(Math.abs(cor)>1) arrow(c,mx+35,my-2,mx+35,my-2-Math.abs(cor)*1.2*Math.sign(cor),C.pink);
-    T(c,gx+300,gy+66,'F = −2m (ω × v)',{size:15,color:C.formula,mono:true}); T(c,gx+300,gy+92,'绕 Z 角速度 ω_z = '+fmt(this.lastW[2],2)+' rad/s',{size:12.5}); T(c,gx+300,gy+114,'粉色箭头 = 科氏力引起的垂直位移',{size:12.5});
+    mathLabel(c,gx+300,gy+66,'F = −2m (ω × v)',16); mathLabel(c,gx+300,gy+92,'绕 Z 角速度 ω_z = '+fmt(this.lastW[2],2)+' rad/s',13,C.sub); T(c,gx+300,gy+114,'粉色箭头 = 科氏力引起的垂直位移',{size:12.5});
     /* MEMS 加速度计 */
     const ax=550; rr(c,ax,gy,520,150,10,null,C.line); T(c,ax+16,gy+26,'MEMS 加速度计：弹簧–质量块',{size:14,color:C.ink,weight:600});
     rr(c,ax+40,gy+40,200,100,6,null,C.line2); const disp=clamp((this.lastF[2]-G)*2.2,-16,16);
     spring(c,ax+140,gy+40,ax+140,gy+72+disp,true); rr(c,ax+112,gy+72+disp,56,34,4,rgba(C.green,0.15),C.green);
     arrow(c,ax+214,gy+64,ax+214,gy+112,C.red); T(c,ax+222,gy+96,'g',{size:13,color:C.red,mono:true});
-    T(c,ax+270,gy+66,'a_z = '+fmt(this.lastF[2],2)+' m/s²',{size:15,color:C.formula,mono:true}); T(c,ax+270,gy+92,'测的是「比力」= 加速度 − 重力',{size:12.5}); T(c,ax+270,gy+114,'静止水平 ≈ +1 g；自由落体时为 0',{size:12.5});
+    mathLabel(c,ax+270,gy+66,'a_z = '+fmt(this.lastF[2],2)+' m/s²',16); T(c,ax+270,gy+92,'测的是「比力」= 加速度 − 重力',{size:12.5}); T(c,ax+270,gy+114,'静止水平 ≈ +1 g；自由落体时为 0',{size:12.5});
   }
   ['gx','gy','gz'].forEach(k=>v['s_'+k]&&drawStrip(v['s_'+k],this.rings[k],{gx:C.red,gy:C.green,gz:C.blue}[k],1));
   ['ax','ay','az'].forEach(k=>{ if(!v['s_'+k])return; const r=this.rings[k]; const off=k==='az'?G:0; const tmp={c:r.c,n:r.n,get:i=>r.get(i)-off}; drawStrip(v['s_'+k],tmp,{ax:C.red,ay:C.green,az:C.blue}[k],3); });

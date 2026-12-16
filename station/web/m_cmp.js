@@ -21,11 +21,13 @@ M.controls=[
   {type:'btn',label:'摇摆演示',fn:()=>{M.wobble=!M.wobble;toast(M.wobble?'设备开始自动摇摆':'已停止摇摆');}},
 ];
 M.pipeline=[
-  {n:'磁力计校准',s:'去硬铁 / 软铁',f:'m = W⁻¹ · (m_raw − V)',note:'见磁力计模块。本模块假设磁力计已校准。'},
-  {n:'求 roll / pitch',s:'由加速度计',f:'φ = atan2(−f_y, −f_z)\nθ = atan2(f_x, √(f_y² + f_z²))',note:'NED 机体系下静止时比力 f = (0, 0, −g)。加速度计只能求两轴倾角。'},
-  {n:'投影回水平面',s:'倾角补偿',f:'m_h = R_y(θ) · R_x(φ) · m_body',note:'把机体系磁场旋转回水平面，消除倾斜对航向的影响。'},
-  {n:'atan2 求航向',s:'磁北',f:'ψ_mag = atan2(−m_h,y, m_h,x)\n未补偿：ψ_u = atan2(−m_y, m_x)',note:'琥珀色虚线指针 = 未补偿结果；倾斜越大、磁倾角越大，误差越大。'},
-  {n:'加磁偏角',s:'真北航向',f:'ψ_true = ψ_mag + D',note:'磁偏角 D 因地而异、逐年变化，可由 WMM 模型或 NOAA 计算器查得。'},
+  {n:'磁力计校准',s:'去硬铁 / 软铁',f:String.raw`$\mathbf m=W^{-1}(\mathbf m_{\mathrm{raw}}-\mathbf V)$`,note:'见磁力计模块。本模块假设磁力计已校准。'},
+  {n:'求 roll / pitch',s:'由加速度计',f:String.raw`$\varphi=\operatorname{atan2}(-f_y,-f_z)$
+$\theta=\operatorname{atan2}(f_x,\sqrt{f_y^2+f_z^2})$`,note:'NED 机体系下静止时比力 f = (0, 0, −g)。加速度计只能求两轴倾角。'},
+  {n:'投影回水平面',s:'倾角补偿',f:String.raw`$\mathbf m_h=R_y(\theta)\,R_x(\varphi)\,\mathbf m_{\mathrm{body}}$`,note:'把机体系磁场旋转回水平面，消除倾斜对航向的影响。'},
+  {n:'atan2 求航向',s:'磁北',f:String.raw`$\psi_{\mathrm{mag}}=\operatorname{atan2}(-m_{h,y},m_{h,x})$
+未补偿　$\psi_u=\operatorname{atan2}(-m_y,m_x)$`,note:'琥珀色虚线指针 = 未补偿结果；倾斜越大、磁倾角越大，误差越大。'},
+  {n:'加磁偏角',s:'真北航向',f:String.raw`$\psi_{\mathrm{true}}=\psi_{\mathrm{mag}}+D$`,note:'磁偏角 D 因地而异、逐年变化，可由 WMM 模型或 NOAA 计算器查得。'},
 ];
 M.activeStep=()=>M.p.ref===1?4:(M.p.comp?3:3);
 M.init=function(){ this.reset(); };
@@ -79,7 +81,7 @@ M.draw=function(v){
     const dx=560, dy=270; rr(c,dx,dy,514,230,10,C.bg2,C.line); T(c,dx+18,dy+28,'磁北 → 真北',{size:15,color:C.ink,weight:600});
     const ox=dx+140, oy=dy+160; [[0,C.ink,'真北',this.p.decl<0?'left':'right'],[this.p.decl,C.amber,'磁北',this.p.decl<0?'right':'left']].forEach(([ang,col,lab,al])=>{ const a=ang*D2R; L(c,ox,oy,ox+95*Math.sin(a),oy-95*Math.cos(a),col,2); T(c,ox+100*Math.sin(a)+(al==='left'?8:-8),oy-100*Math.cos(a),lab,{size:12,color:col,align:al}); });
     if(Math.abs(this.p.decl)>0.5){ c.beginPath(); c.arc(ox,oy,60,-Math.PI/2,-Math.PI/2+this.p.decl*D2R,this.p.decl<0); c.strokeStyle=C.sub; c.lineWidth=1; c.stroke(); T(c,ox+(this.p.decl<0?-14:14),oy-66,'D',{size:12,color:C.sub,align:'center',mono:true}); }
-    T(c,dx+270,dy+80,'ψ_true = ψ_mag + D',{size:16,color:C.formula,mono:true}); T(c,dx+270,dy+108,'D = 磁偏角，因地而异、逐年变化',{size:12.5});
+    mathLabel(c,dx+270,dy+80,'ψ_true = ψ_mag + D',17); T(c,dx+270,dy+108,'D = 磁偏角，因地而异、逐年变化',{size:12.5});
     T(c,dx+270,dy+130,`当前 D = ${fmt(this.p.decl)}°（${this.p.decl<0?'偏西':'偏东'}）`,{size:12.5}); T(c,dx+270,dy+164,'真北航向',{size:12,color:C.dim}); T(c,dx+270,dy+194,wrap360(this.hC+this.p.decl).toFixed(1)+'°',{size:24,color:C.ink,weight:600,mono:true});
   }
   if(v.hist) drawSeries(v.hist,[{ring:this.hu,color:C.amber,dash:[4,3],w:1.4},{ring:this.hc,color:C.cyan,w:1.8}],{min:0,max:180,labels:['180°','0°']});

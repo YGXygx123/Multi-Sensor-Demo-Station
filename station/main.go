@@ -58,7 +58,7 @@ func main() {
 	})
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"app":"multi-sensor-demo-bench","version":"0.4.0","source":"simulation+mid360","os":"%s"}`, runtime.GOOS)
+		fmt.Fprintf(w, `{"app":"multi-sensor-demo-bench","version":"0.4.3","source":"simulation+mid360","os":"%s"}`, runtime.GOOS)
 	})
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))

@@ -211,6 +211,10 @@ func registerMid360(mux *http.ServeMux) *mapWriter {
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
+		if r.Method == "GET" && (r.URL.Path == "/api/mid360/maps" || r.URL.Path == "/api/mid360/maps/file") {
+			maps.savedMaps(w, r)
+			return
+		}
 		mu.Lock()
 		defer mu.Unlock()
 		switch r.Method + " " + r.URL.Path {

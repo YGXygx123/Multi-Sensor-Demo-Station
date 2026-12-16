@@ -22,13 +22,17 @@ M.controls=[
   {type:'btn',label:'导出视差 CSV',fn:()=>M.exportCsv()},
 ];
 M.pipeline=[
-  {n:'双目标定',s:'内参 + R, T',f:'分别标定左右相机 K_L、K_R\n再求相对位姿 R、T（|T| = 基线 b）',note:'仿真中两相机已理想标定：平行放置，基线 b 可调。'},
-  {n:'极线校正',s:'行对齐',f:'stereoRectify → 两图共面且行对齐\n匹配点必在同一行：v_L = v_R',note:'A 区水平虚线即极线；校正后只需沿同一行一维搜索。'},
-  {n:'代价计算',s:'SAD',f:'C(x, y, d) = Σ_窗口 | I_L(x, y) − I_R(x − d, y) |',note:'对每个像素、每个候选视差计算窗口内绝对差之和（本程序用积分图加速，实算）。B 区曲线为选中点的代价。'},
-  {n:'代价聚合',s:'BM / SGM',f:'BM：直接取 argmin_d C\nSGM：L_r(p,d) = C(p,d) + min( L_r(p−r,d), L_r(p−r,d±1)+P1, min_k L_r(p−r,k)+P2 ) − min_k L_r(p−r,k)',note:'SGM 沿 4 个方向做动态规划，抑制噪声、填补弱纹理；BM 快但在白墙等区域大面积失败。'},
-  {n:'视差优化',s:'左右一致性',f:'| d_L(x) − d_R(x − d_L(x)) | ≤ 1，否则无效\n抛物线拟合求亚像素视差',note:'遮挡区（物体左侧）只在一张图中可见，一致性检查会把它标成无效（黑色）。'},
-  {n:'深度 Z = fb/d',s:'逐像素',f:'Z = f · b / d\nΔZ ≈ Z² · Δd / (f · b)',note:'B 区下方曲线：同样 0.5 px 的视差误差，在 10 m 处造成的深度误差远大于 2 m 处。增大基线或焦距可改善。'},
-  {n:'点云',s:'reprojectImageTo3D',f:'X = (u − cx)·Z / f，Y = (v − cy)·Z / f',note:'有效像素可直接反投影为 3D 点云，供避障或建图使用。'},
+  {n:'双目标定',s:'内参 + R, T',f:String.raw`分别标定左右相机 $K_L$、$K_R$
+再求相对位姿 $R$、$\mathbf T$（基线 $b=\lVert\mathbf T\rVert$）`,note:'仿真中两相机已理想标定：平行放置，基线 b 可调。'},
+  {n:'极线校正',s:'行对齐',f:String.raw`stereoRectify → 两图共面且行对齐
+匹配点必在同一行　$v_L=v_R$`,note:'A 区水平虚线即极线；校正后只需沿同一行一维搜索。'},
+  {n:'代价计算',s:'SAD',f:String.raw`$\displaystyle C(x,y,d)=\sum_{(u,v)\in W_{xy}}|I_L(u,v)-I_R(u-d,v)|$`,note:'对每个像素、每个候选视差计算窗口内绝对差之和（本程序用积分图加速，实算）。B 区曲线为选中点的代价。'},
+  {n:'代价聚合',s:'BM / SGM',f:String.raw`BM　$\displaystyle\arg\min_d C(p,d)$　　 SGM　$A_d=L_r(p-r,d),\ M=\min_k A_k$
+$L_r(p,d)=C(p,d)+\min\{A_d,A_{d\pm1}+P_1,M+P_2\}-M$`,note:'SGM 沿 4 个方向做动态规划，抑制噪声、填补弱纹理；BM 快但在白墙等区域大面积失败。'},
+  {n:'视差优化',s:'左右一致性',f:String.raw`$|d_L(x)-d_R(x-d_L(x))|\le1$，否则无效
+抛物线拟合求亚像素视差`,note:'遮挡区（物体左侧）只在一张图中可见，一致性检查会把它标成无效（黑色）。'},
+  {n:'深度 Z = fb/d',s:'逐像素',f:String.raw`$Z=\dfrac{f\,b}{d}\qquad\Delta Z\approx\dfrac{Z^2\,\Delta d}{f\,b}$`,note:'B 区下方曲线：同样 0.5 px 的视差误差，在 10 m 处造成的深度误差远大于 2 m 处。增大基线或焦距可改善。'},
+  {n:'点云',s:'reprojectImageTo3D',f:String.raw`$X=\dfrac{(u-c_x)Z}{f},\qquad Y=\dfrac{(v-c_y)Z}{f}$`,note:'有效像素可直接反投影为 3D 点云，供避障或建图使用。'},
 ];
 M.activeStep=()=>M.p.alg===1?3:2;
 M.init=function(){ this.sel=[78,110]; this.dirty=true; this.ms=0; this.L=new Float32Array(W*H); this.R=new Float32Array(W*H); this.Zt=new Float32Array(W*H); };
@@ -99,10 +103,10 @@ M.draw=function(v){ if(this.dirty){ if(!this._pend){ this._pend=setTimeout(()=>{
     const gx=8, gy=278; rr(c,gx,gy,530,214,10,C.bg2,C.line); T(c,gx+16,gy+26,'三角测量（俯视）',{size:14,color:C.ink,weight:600});
     const bpx=clamp(p.b/300*150,30,150); const Lc=[gx+170-bpx/2,gy+166], Rc=[gx+170+bpx/2,gy+166]; const Zs=k&&k.Z?k.Z:(k?k.Zt:2); const Py=gy+166-Math.sqrt(clamp(Zs/10,0.01,1))*120; const P=[gx+170,Py];
     L(c,Lc[0],Lc[1],P[0],P[1],C.amber); L(c,Rc[0],Rc[1],P[0],P[1],C.amber); circ(c,P[0],P[1],6,rgba(C.amber,0.3),C.amber,2); T(c,P[0]+12,P[1]+4,'P',{size:13,color:C.amber,mono:true});
-    [[Lc,'O_L'],[Rc,'O_R']].forEach(([q,n])=>{ rr(c,q[0]-12,q[1]-8,24,16,3,null,C.ink); T(c,q[0]+(n==='O_L'?-18:18),q[1]+4,n,{size:11,align:n==='O_L'?'right':'left',mono:true}); });
+    [[Lc,'O_L'],[Rc,'O_R']].forEach(([q,n])=>{ rr(c,q[0]-12,q[1]-8,24,16,3,null,C.ink); mathLabel(c,q[0]+(n==='O_L'?-18:18),q[1]+4,n,12,C.sub,n==='O_L'?'right':'left'); });
     L(c,Lc[0],gy+196,Rc[0],gy+196,C.sub); L(c,Lc[0],gy+191,Lc[0],gy+201,C.sub); L(c,Rc[0],gy+191,Rc[0],gy+201,C.sub); T(c,gx+170,gy+210,'b = '+p.b+' mm',{size:11,align:'center',mono:true});
     L(c,gx+290,Py,gx+290,gy+166,C.cyan,1,[3,3]); T(c,gx+298,(Py+gy+166)/2,'Z',{size:13,color:C.cyan,mono:true});
-    T(c,gx+330,gy+70,'Z = f · b / d',{size:17,color:C.formula,weight:600,mono:true});
+    mathFraction(c,gx+330,gy+70,'Z =','f b','d',16);
     if(k&&k.d>0){ T(c,gx+330,gy+100,`= ${p.f} × ${(p.b/1000).toFixed(3)} / ${(k.d*2).toFixed(1)}`,{size:13,mono:true}); T(c,gx+330,gy+126,`= ${k.Z.toFixed(2)} m`,{size:15,color:C.ink,mono:true}); }
     else T(c,gx+330,gy+100,'该像素匹配无效',{size:13,color:C.amber});
     T(c,gx+330,gy+160,`真值 ${k?k.Zt.toFixed(2):'—'} m`,{size:12.5,color:C.dim,mono:true});
@@ -112,7 +116,7 @@ M.draw=function(v){ if(this.dirty){ if(!this._pend){ this._pend=setTimeout(()=>{
     const patch=(img,ox,oy,cxp)=>{ for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){ const X=clamp(cxp+i,0,W-1), Y=clamp(qy+j,0,H-1); const g=Math.round(img[Y*W+X]); c.fillStyle=`rgb(${g},${g},${g})`; c.fillRect(ox+(i+r)*cell,oy+(j+r)*cell,cell,cell);} rr(c,ox,oy,cell*p.win,cell*p.win,0,null,C.amber,1.5); };
     if(this.L){ patch(this.L,zx+30,gy+46,qx); if(k&&k.d>=0) patch(this.R,zx+60+cell*p.win,gy+46,Math.round(qx-k.d)); }
     T(c,zx+30,gy+204,'左窗',{size:12}); T(c,zx+60+cell*p.win,gy+204,'右窗（x − d）',{size:12});
-    const tx=zx+90+2*cell*p.win; T(c,tx,gy+70,'SAD = Σ |I_L − I_R|',{size:13,color:C.formula,mono:true}); T(c,tx,gy+96,'两窗越像，代价越小',{size:12}); T(c,tx,gy+120,'弱纹理：所有 d 代价',{size:12}); T(c,tx,gy+140,'都差不多 → 匹配失败',{size:12});
+    const tx=zx+90+2*cell*p.win; mathLabel(c,tx,gy+70,'SAD = Σ |I_L − I_R|',14); T(c,tx,gy+96,'两窗越像，代价越小',{size:12}); T(c,tx,gy+120,'弱纹理：所有 d 代价',{size:12}); T(c,tx,gy+140,'都差不多 → 匹配失败',{size:12});
   }
   if(v.cost&&this.agg){ const g=v.cost, c=g.begin(); const [qx,qy]=this.sel; const base=(qy*W+qx)*this.D; const Dm=Math.min(this.D,qx+1); let mn=1e9,mx=-1e9,bd=0; for(let d=0;d<Dm;d++){ const x=this.agg[base+d]; if(x<mn){mn=x;bd=d;} if(x>mx)mx=x; }
     c.beginPath(); for(let d=0;d<Dm;d++){ const x=g.w*d/(this.D-1), y=g.h-6-(this.agg[base+d]-mn)/((mx-mn)||1)*(g.h-14); d?c.lineTo(x,y):c.moveTo(x,y);} c.strokeStyle=C.sub; c.lineWidth=1.5; c.stroke();

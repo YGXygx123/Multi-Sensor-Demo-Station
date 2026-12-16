@@ -1,12 +1,11 @@
-多传感器演示台 · 上位机 v0.2（Mid-360 以太网版）
-此目录为原 source.zip 解包后的修订版。请按仓库根目录 README.md 构建 SensorDemoBench-Mid360.exe。
-原有七个仿真模块保持独立。顶部「Mid-360 实机」进入三维点云页，操作见 docs/上位机/Mid-360接入.md。
-以下为原版仿真和启动参数说明。
+多传感器演示台 · 上位机 v0.4.3
+按仓库根目录 README.md 构建，实机配置和 PCD 查看器操作见 docs/上位机/Mid-360接入.md。
+顶部可切换七种传感器仿真、Mid-360 实机和 PCD 查看器。仿真及本地点云查看无需连接雷达。
 ==========================================
 
 运行
 ----
-双击 SensorDemoBench.exe 即可。程序会用 Windows 自带的 Edge（或已安装的 Chrome）
+双击 SensorDemoBench-Mid360-v043.exe 即可。程序会用 Windows 自带的 Edge（或已安装的 Chrome）
 以「应用窗口」打开界面（无地址栏），关闭窗口后程序自动退出。
 
 · 首次运行如出现 SmartScreen「已保护你的电脑」提示：点「更多信息」→「仍要运行」
@@ -32,12 +31,15 @@
 · 双目：光线追踪渲染左右图，真实 SAD 块匹配（BM）与 4 路径 SGM、左右一致性、亚像素
 · 激光雷达：2D 射线投射扫描、运动畸变与去畸变、体素滤波、ToF、点到点 ICP（SVD 闭式解）
 
-源码结构（source.zip）
+源码结构（station）
 ---------------------
 main.go        Go 宿主程序（内嵌 web/，本地 HTTP + 应用窗口 + 心跳退出）
 web/core.js    公共框架：数学库、画布、控件、页面路由、主循环
 web/m_*.js     每个传感器一个模块文件（仿真 + 算法 + 绘制）
-重新编译：GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" -o SensorDemoBench.exe .
-开发调试：直接用浏览器打开 web/index.html 即可。
+重新编译：GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" -o SensorDemoBench-Mid360-v043.exe .
+开发调试可运行 go run . --server --port 8080，然后访问 http://127.0.0.1:8080/。
 
 mid360.go 接入 Mid-360 UDP，web/mid360.html 和 web/mid360.js 提供实时点云视图。
+map.go、motion.go、odometry.go 负责地图写入、跟踪和纯激光 ICP。
+pcd.go、web/pcd.html 和 web/pcd.js 提供地图列表、点云查看、裁剪和测距。
+web/katex/ 包含离线公式排版库、字体和授权说明。

@@ -21,11 +21,14 @@ M.controls=[
   {type:'btn',label:'清空点云',fn:()=>{M.pts=[];M.cal=null;}},
 ];
 M.pipeline=[
-  {n:'采集原始数据',s:'mx my mz',f:'m_raw = W·Rᵀ·m_earth + V + n',note:'仿真器把本地地磁矢量转到机体系，再施加软铁矩阵 W、硬铁偏移 V 与噪声。'},
-  {n:'姿态覆盖检查',s:'各方向都要有点',f:'覆盖度 = 有数据的方向格 / 26',note:'椭球拟合需要点分布在尽量多的方向上；覆盖度低时拟合会偏。'},
-  {n:'椭球拟合',s:'最小二乘',f:'a·x² + b·y² + c·z² + 2f·yz + 2g·xz + 2h·xy\n+ 2p·x + 2q·y + 2r·z = 1\n（DᵀD）v = Dᵀ·1 解 9 个参数',note:'「仅硬铁」只取每轴 (max + min)/2，适合软铁很小的情况；「完整椭球」同时求软铁矩阵。'},
-  {n:'求 V 与 W⁻¹',s:'硬铁 / 软铁参数',f:'V = −A⁻¹·b\nW⁻¹ = B · sqrtm(A / k)，k = 1 + Vᵀ·A·V',note:'矩阵平方根用 Jacobi 特征分解求得；B 是本地场强，使校准后半径等于真实场强。'},
-  {n:'校正输出',s:'居中的球',f:'m_cal = W⁻¹ · (m_raw − V)',note:'右图青色点应落在以原点为中心、半径 = 本地场强的球面上；残差 RMS 越小越好。'},
+  {n:'采集原始数据',s:'mx my mz',f:String.raw`$\mathbf m_{\mathrm{raw}}=WR^\mathsf{T}\mathbf m_{\mathrm{earth}}+\mathbf V+\mathbf n$`,note:'仿真器把本地地磁矢量转到机体系，再施加软铁矩阵 W、硬铁偏移 V 与噪声。'},
+  {n:'姿态覆盖检查',s:'各方向都要有点',f:String.raw`覆盖度 $=\dfrac{\text{有数据的方向格数}}{26}$`,note:'椭球拟合需要点分布在尽量多的方向上；覆盖度低时拟合会偏。'},
+  {n:'椭球拟合',s:'最小二乘',f:String.raw`$ax^2+by^2+cz^2+2fyz+2gxz+2hxy$
+$\quad{}+2px+2qy+2rz=1$
+$(D^\mathsf{T}D)\mathbf v=D^\mathsf{T}\mathbf 1$，解出 9 个参数`,note:'「仅硬铁」只取每轴 (max + min)/2，适合软铁很小的情况；「完整椭球」同时求软铁矩阵。'},
+  {n:'求 V 与 W⁻¹',s:'硬铁 / 软铁参数',f:String.raw`$\mathbf V=-A^{-1}\mathbf b$
+$W^{-1}=B\sqrt{A/k},\quad k=1+\mathbf V^\mathsf{T} A\mathbf V$`,note:'矩阵平方根用 Jacobi 特征分解求得；B 是本地场强，使校准后半径等于真实场强。'},
+  {n:'校正输出',s:'居中的球',f:String.raw`$\mathbf m_{\mathrm{cal}}=W^{-1}(\mathbf m_{\mathrm{raw}}-\mathbf V)$`,note:'右图青色点应落在以原点为中心、半径 = 本地场强的球面上；残差 RMS 越小越好。'},
 ];
 M.activeStep=()=>M.collecting?(M.coverage()<0.85?1:0):(M.cal?4:0);
 M.init=function(){ this.reset(); };
@@ -90,7 +93,7 @@ M.draw=function(v){
     rr(c,px+40,70,160,70,4,rgba(C.violet,0.12),C.violet); for(let i=0;i<4;i++) L(c,px+64+i*36,58,px+64+i*36,162,C.cyan,1.2,[3,3]);
     T(c,px+210,64,'B',{size:13,color:C.cyan,mono:true}); const ph=(performance.now()/400)%1; arrow(c,px+50,105,px+190,105,C.amber); circ(c,px+50+140*ph,105-(this.p.B/65)*18*ph,3,C.amber);
     T(c,px+120,98,'I',{size:13,color:C.amber,align:'center',mono:true});
-    T(c,px+16,186,'霍尔效应',{size:13,color:C.ink,weight:600}); T(c,px+16,206,'V_H = IB / (nqt)',{size:13,color:C.formula,mono:true});
+    T(c,px+16,186,'霍尔效应',{size:13,color:C.ink,weight:600}); mathFraction(c,px+16,210,'V_H =','IB','nqt',13);
     T(c,px+16,238,'AMR 各向异性磁阻',{size:13,color:C.ink,weight:600}); T(c,px+16,258,'电阻随磁场与电流夹角变化',{size:12});
     T(c,px+16,290,'TMR 隧道磁阻',{size:13,color:C.ink,weight:600}); T(c,px+16,310,'灵敏度高、功耗低',{size:12});
     L(c,px+16,332,px+228,332,C.line); T(c,px+16,356,'误差来源',{size:13,color:C.ink,weight:600}); T(c,px+16,376,'硬铁：永磁体 → 恒定偏移',{size:12}); T(c,px+16,396,'软铁：铁磁材料 → 椭球畸变',{size:12});
