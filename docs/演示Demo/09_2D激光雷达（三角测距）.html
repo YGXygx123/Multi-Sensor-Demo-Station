@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D 激光雷达（YDLIDAR X2）· 教学 Demo</title>
+<style>
+:root{--bg:#0f1419; --panel:#182029; --border:#2a3542; --text:#e6edf3; --muted:#8b98a5; --c1:#4ea1ff; --c2:#ff7b72; --c3:#3fb950; --c4:#d29922; --c5:#bc8cff; --axX:#ff6b6b; --axY:#51cf66; --axZ:#4dabf7;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",sans-serif;overflow:hidden}
+.mono{font-family:Consolas,"Courier New",monospace}
+#app{display:flex;flex-direction:column;height:100vh;min-height:520px;padding:8px 10px 4px;gap:6px}
+header{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 12px;flex:none}
+header h1{font-size:18px;margin:0;white-space:nowrap}
+header .principle{color:var(--muted);font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .principle b{color:var(--c4);font-family:Consolas,"Courier New",monospace;font-weight:normal}
+.btn{background:#1f2a36;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--c1)}
+.btn.on{background:#1d3550;border-color:var(--c1);color:#fff}
+.btn.sm{font-size:12px;padding:3px 8px}
+.tabs{display:flex;gap:6px;flex:none;align-items:center}
+.tab{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px 8px 0 0;padding:5px 16px;font:inherit;font-size:14px;cursor:pointer}
+.tab.on{background:var(--panel);color:var(--text);border-color:var(--c1);border-bottom-color:var(--panel)}
+.tabs .hint{margin-left:auto;color:var(--muted);font-size:12px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 292px;gap:8px;position:relative}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.ph{font-size:13px;color:var(--muted);padding:5px 10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;flex:none;white-space:nowrap;overflow:hidden}
+.ph b{color:var(--text)}
+.cv{flex:1;min-height:0;position:relative}
+.cv canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#leftCv{cursor:default}
+#readouts{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px 12px;padding:6px 10px;border-top:1px solid var(--border);font-size:12px}
+.ro{display:flex;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden}
+.ro span{color:var(--muted)}
+.ro b{font-family:Consolas,"Courier New",monospace;font-weight:normal;color:var(--text)}
+.ro b.g{color:var(--c3)} .ro b.r{color:var(--c2)} .ro b.y{color:var(--c4)}
+#ctrl{overflow-y:auto;padding:8px 10px;flex:1;min-height:0}
+.grp{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--border)}
+.grp:last-child{border-bottom:none}
+.grp h4{margin:0 0 6px;font-size:13px;color:var(--c1);font-weight:normal}
+.row{margin:2px 0 7px}
+.lab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);gap:6px}
+.lab b{color:var(--text);font-weight:normal;font-family:Consolas,"Courier New",monospace;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--c1);margin:2px 0;height:16px}
+.chk{display:flex;align-items:center;gap:6px;font-size:12.5px;margin:5px 0;cursor:pointer;user-select:none}
+.chk input{accent-color:var(--c1);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:5px}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:3px 0 7px}
+.note{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:4px}
+#strip{flex:none;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:5px 10px}
+#steps{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden}
+#steps .tt{font-size:12.5px;color:var(--c1);margin-right:6px;white-space:nowrap}
+.step{font-size:12px;padding:2px 8px;border-radius:12px;border:1px solid var(--border);color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
+.step.done{color:var(--text)}
+.step.act{background:#1b3a26;border-color:var(--c3);color:#fff}
+.arr{color:var(--muted);font-size:11px}
+#stepDesc{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stepDesc b{color:var(--c3);font-weight:normal}
+footer{flex:none;text-align:center;font-size:11.5px;color:var(--muted)}
+#notes{position:absolute;right:0;top:0;bottom:0;width:min(540px,50%);z-index:5;overflow:auto;display:none;padding:10px 16px;box-shadow:-6px 0 18px rgba(0,0,0,.45);font-size:13.5px;line-height:1.65}
+#notes.open{display:block}
+#notes h3{margin:4px 0 6px;color:var(--c4);font-size:15px}
+#notes h4{margin:10px 0 4px;color:var(--c1);font-size:13.5px}
+#notes ol,#notes ul{margin:0;padding-left:22px}
+#notes li{margin:3px 0}
+#notes code{font-family:Consolas,"Courier New",monospace;color:var(--c4)}
+#notes .x{float:right}
+#dev{position:absolute;right:0;top:0;bottom:0;width:min(580px,54%);z-index:6;overflow:auto;display:none;padding:10px 16px;box-shadow:-6px 0 18px rgba(0,0,0,.45);font-size:13px;line-height:1.6}
+#dev.open{display:block}
+#dev h3{margin:4px 0 8px;color:var(--c4);font-size:15px}
+#dev h4{margin:12px 0 4px;color:var(--c1);font-size:13.5px}
+#dev .x{float:right}
+.di-t{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:12.5px}
+.di-t th,.di-t td{border:1px solid var(--border);padding:4px 8px;text-align:left;vertical-align:top}
+.di-t th{color:var(--muted);font-weight:normal;white-space:nowrap}
+.di-t tr > th:first-child{width:22%}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>2D 激光雷达（YDLIDAR X2）</h1>
+    <div class="principle">原理：激光器打出一个光点，旁边的镜头把它成像到线阵传感器上，<b>d = f·b / x</b>（三角测距，测距 3000 次/秒）；测距核心随电机旋转一周，得到 360° 的一圈距离，扫描频率 5～8 Hz，经 UART 115200 输出。</div>
+    <a class="btn" href="00_目录.html">目录</a><button class="btn" id="btnDev">器件资料 ▸</button><button class="btn" id="btnNotes">讲解要点 ▸</button>
+  </header>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-t="0">① 三角测距</button>
+    <button class="tab" data-t="1">② 旋转扫描</button>
+    <button class="tab" data-t="2">③ 串口协议解析</button>
+    <span class="hint">空格键：暂停 / 继续</span>
+  </div>
+  <main>
+    <section class="panel">
+      <div class="ph"><span><b>原理演示</b> · <span id="leftSub"></span></span><span id="leftHint"></span></div>
+      <div class="cv"><canvas id="leftCv"></canvas></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><span><b>实时数据</b> · <span id="rightSub"></span></span></div>
+      <div class="cv"><canvas id="rightCv"></canvas></div>
+      <div id="readouts"></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><span><b>控制面板</b></span></div>
+      <div id="ctrl"></div>
+    </section>
+    <aside class="panel" id="notes"></aside>
+    <aside class="panel" id="dev"></aside>
+  </main>
+  <div id="strip">
+    <div id="steps"></div>
+    <div id="stepDesc"></div>
+  </div>
+  <footer>多传感器演示台 · 教学 Demo · 纯仿真</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const TAU = Math.PI*2, DEG = Math.PI/180;
+function randn(){ let u = 0, v = 0; while(u === 0) u = Math.random(); while(v === 0) v = Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v); }
+
+// ---------- X2 规格（数据手册 01.13.000100 v1.2 与产品页） ----------
+const SPEC = {fs:3000, fTyp:7, fMin:5, fMax:8, rMin:0.10, rMax:8, baud:115200, lsn:40};
+// 测距精度规格：≤0.5 m 绝对误差 2 cm；0.5～6 m 相对 1.5%；6～8 m 相对 2.0%
+function specErr(d){ return d <= 0.5 ? 0.02 : d <= 6 ? 0.015*d : 0.02*d; }
+// 二级角度修正（开发手册）：AngCorrect = atan(21.8·(155.3 − D) / (155.3·D))，D 单位 mm，D = 0 时为 0
+function angCorr(dmm){ return dmm <= 0 ? 0 : Math.atan(21.8*(155.3 - dmm)/(155.3*dmm))/DEG; }
+// 三角测距光学参数：示意值，不是 X2 内部的实际参数。取值使 8 m 处的误差约等于规格 2%
+const OPT = {f:6, b:25, pix:0.005, npx:320, xMinPx:3.75};   // 焦距 mm、基线 mm、像元 mm、像元数、有效最小光斑偏移（像素）
+
+const COL = {bg:'#0f1419', panel:'#182029', border:'#2a3542', text:'#e6edf3', muted:'#8b98a5', c1:'#4ea1ff', c2:'#ff7b72', c3:'#3fb950', c4:'#d29922', c5:'#bc8cff', grid:'#1f2a36'};
+const MONO = 'Consolas,"Courier New",monospace';
+const SANS = '"Microsoft YaHei","PingFang SC",sans-serif';
+const $ = id => document.getElementById(id);
+const clamp = (x,a,b) => x < a ? a : (x > b ? b : x);
+const fx = (x,n) => Number.isFinite(x) ? x.toFixed(n) : '—';
+const hex2 = v => (v & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+const hex4 = v => '0x' + (v & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+
+// ---------- 画布工具 ----------
+function prep(cv){
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(10, cv.clientWidth), h = Math.max(10, cv.clientHeight);
+  const W = Math.round(w*dpr), H = Math.round(h*dpr);
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  ctx.lineCap = 'butt'; ctx.setLineDash([]); ctx.globalAlpha = 1;
+  return {ctx, w, h};
+}
+function T(ctx, s, x, y, o){
+  o = o || {};
+  ctx.font = (o.bold ? 'bold ' : '') + (o.size || 12) + 'px ' + (o.mono ? MONO : SANS);
+  ctx.fillStyle = o.color || COL.text;
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = o.base || 'alphabetic';
+  ctx.fillText(s, x, y);
+}
+function L(ctx, x1, y1, x2, y2, col, lw, dash){
+  ctx.strokeStyle = col; ctx.lineWidth = lw || 1;
+  ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.setLineDash([]);
+}
+function rr(ctx, x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function box(ctx, x, y, w, h, fill, stroke){ rr(ctx,x,y,w,h,6); if(fill){ ctx.fillStyle = fill; ctx.fill(); } if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } }
+function arrowHead(ctx, x, y, ang, s, col){
+  ctx.fillStyle = col; ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x - s*Math.cos(ang - 0.4), y - s*Math.sin(ang - 0.4)); ctx.lineTo(x - s*Math.cos(ang + 0.4), y - s*Math.sin(ang + 0.4));
+  ctx.closePath(); ctx.fill();
+}
+function dot(ctx, x, y, r, col){ ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+
+// =====================================================================
+//                场景：一间 8 m × 6 m 的教室（雷达坐标：X 前、Y 左，单位 m）
+// =====================================================================
+// 材质：rho 反射率（示意）；glass 透明（三角测距的光点打不出来，光束直接穿过）
+const MAT = {wall:{rho:0.7, col:'#6b7a8c', name:'白墙'}, box:{rho:0.6, col:'#a08a5a', name:'纸箱'}, black:{rho:0.05, col:'#3a3f47', name:'黑色椅面'}, glass:{rho:0, col:'#4ea1ff', name:'玻璃门', glass:true}, leg:{rho:0.5, col:'#8b98a5', name:'桌腿'}};
+const SEGS = [];
+function seg(x1,y1,x2,y2,m){ SEGS.push({x1,y1,x2,y2,m}); }
+function rect(x1,y1,x2,y2,m){ seg(x1,y1,x2,y1,m); seg(x2,y1,x2,y2,m); seg(x2,y2,x1,y2,m); seg(x1,y2,x1,y1,m); }
+// 外墙：x ∈ [−2.5, 5.5]，y ∈ [−3, 3]；左墙（y=+3）上有一段玻璃门
+seg(-2.5,-3, 5.5,-3,'wall'); seg(5.5,-3, 5.5,3,'wall');
+seg(5.5,3, 2.2,3,'wall'); seg(2.2,3, 0.6,3,'glass'); seg(0.6,3, -2.5,3,'wall');
+seg(-2.5,3, -2.5,-3,'wall');
+seg(0.6,4.2, 2.2,4.2,'wall');   // 玻璃门外的走廊墙：光束穿过玻璃后打到这里
+seg(0.6,3, 0.6,4.2,'wall'); seg(2.2,3, 2.2,4.2,'wall');
+rect(2.6,0.9, 3.4,1.7,'box');           // 纸箱
+rect(1.2,-1.9, 1.8,-1.3,'black');       // 黑色椅面
+rect(-1.4,1.3, -1.0,1.7,'box');         // 小柜
+for(const [lx,ly] of [[3.6,-1.6],[4.6,-1.6],[3.6,-2.4],[4.6,-2.4]]) rect(lx-0.04,ly-0.04,lx+0.04,ly+0.04,'leg');   // 桌腿
+const ROOM = {x1:-2.5, x2:5.5, y1:-3, y2:4.2};
+
+// 射线求交：返回最近的非玻璃交点
+function castRay(ox, oy, dx, dy){
+  let best = Infinity, bm = null;
+  for(const s of SEGS){
+    if(MAT[s.m].glass) continue;
+    const ex = s.x2 - s.x1, ey = s.y2 - s.y1;
+    const den = dx*ey - dy*ex; if(Math.abs(den) < 1e-12) continue;
+    const t = ((s.x1 - ox)*ey - (s.y1 - oy)*ex)/den;
+    const u = ((s.x1 - ox)*dy - (s.y1 - oy)*dx)/den;
+    if(t > 1e-6 && u >= 0 && u <= 1 && t < best){ best = t; bm = s.m; }
+  }
+  return {d:best, m:bm};
+}
+// X2 极坐标：顺时针为正，0° 指向电机一侧（正前方）。方向向量 (cosθ, −sinθ)
+function dirOf(thDeg){ const a = thDeg*DEG; return [Math.cos(a), -Math.sin(a)]; }
+
+// 单次测量（三角测距误差模型 + 角度修正几何）。返回 {raw 原始角, d 测得距离 m（0 = 无效）, th 实际方向角, why}
+function measure(ox, oy, yawDeg, rawDeg, env){
+  // 测距核心与旋转中心不重合：光点的真实方向 = 原始角 + AngCorrect(d)。用两次迭代求自洽的 d
+  let th = rawDeg, hit = null;
+  for(let k = 0; k < 3; k++){
+    const [dx, dy] = dirOf(th + yawDeg);
+    hit = castRay(ox, oy, dx, dy);
+    th = rawDeg + angCorr(hit.d*1000);
+  }
+  const d = hit.d;
+  if(!Number.isFinite(d)) return {raw:rawDeg, d:0, th, why:'无回光'};
+  const xMm = OPT.f*OPT.b/(d*1000), xPx = xMm/OPT.pix;
+  if(xPx > OPT.npx) return {raw:rawDeg, d:0, th, why:'过近（光斑出界）'};
+  if(xPx < OPT.xMinPx) return {raw:rawDeg, d:0, th, why:'过远（偏移过小）'};
+  const rho = MAT[hit.m].rho;
+  // 回光强度 ∝ ρ / d²（示意）；环境光超过约 2000 lux 后背景抬高，弱光点更容易丢失
+  const sig = rho/(d*d) * 40, bg = 1 + Math.max(0, env.lux - 550)/600;
+  if(sig/bg < 0.35 && Math.random() < 0.85) return {raw:rawDeg, d:0, th, why:'回光太弱'};
+  if(env.lux > 2000 && Math.random() < Math.min(0.9, (env.lux - 2000)/3000)) return {raw:rawDeg, d:0, th, why:'环境光过强'};
+  const sx = env.cn*Math.max(1, 0.6/Math.sqrt(sig/bg));      // 质心噪声（像素），回光弱时变大
+  const xMeas = xPx + sx*randn();
+  const dm = OPT.f*OPT.b/(xMeas*OPT.pix)/1000;
+  return {raw:rawDeg, d:dm, th, why:'', m:hit.m};
+}
+
+// =====================================================================
+//                       状态与默认值
+// =====================================================================
+const DEF = {
+  t: {d:2.0, cn:0.08, b:25, f:6, lux:550},
+  s: {v:1.8, slow:true, lux:550, cn:0.08, vel:0, w:0, deskew:true, corr:true, prev:true},
+  p: {slow:true, ber:0, freeze:false}
+};
+let TR, S, P;
+let tab = 0, paused = false;
+
+// =====================================================================
+//                       ① 三角测距
+// =====================================================================
+function tUpdate(){
+  const d = TR.d*1000, x = TR.f*TR.b/d, xpx = x/OPT.pix;
+  const ok = xpx <= OPT.npx && xpx >= OPT.xMinPx;
+  const bg = 1 + Math.max(0, TR.lux - 550)/600;
+  const sx = TR.cn*bg;
+  TR.x = x; TR.xpx = xpx; TR.ok = ok && TR.lux <= 2500; TR.sx = sx;
+  TR.sigD = (d*d)/(TR.f*TR.b)*sx*OPT.pix/1000;     // m
+  if(TR.ok){
+    const xm = xpx + sx*randn();
+    TR.meas = TR.f*TR.b/(xm*OPT.pix)/1000; TR.xm = xm;
+    TR.hist.push(TR.meas - TR.d); if(TR.hist.length > 400) TR.hist.shift();
+  } else { TR.meas = 0; TR.xm = NaN; }
+}
+function tChanged(){ TR.hist = []; }
+function drawTLeft(ctx, w, h){
+  // 光路示意（不按比例）：左侧为测距核心，右侧为目标面。目标距离用对数映射到画面
+  const top = 30, mid = Math.max(190, h*0.40);
+  const coreX = 60, tgtX0 = 150, tgtX1 = w - 40;
+  const lg = v => (Math.log(v) - Math.log(0.05))/(Math.log(12) - Math.log(0.05));
+  const tx = tgtX0 + (tgtX1 - tgtX0)*clamp(lg(TR.d), 0, 1);
+  // 距离刻度
+  for(const m of [0.1, 0.5, 1, 2, 4, 8]){
+    const x = tgtX0 + (tgtX1 - tgtX0)*lg(m);
+    L(ctx, x, mid + 70, x, mid + 76, COL.muted);
+    T(ctx, m + ' m', x, mid + 90, {align:'center', color:COL.muted, size:11});
+  }
+  L(ctx, tgtX0, mid + 70, tgtX1, mid + 70, COL.border);
+  T(ctx, '目标距离（对数刻度）', tgtX1, mid + 106, {align:'right', color:COL.muted, size:11});
+  // 规格量程带
+  ctx.fillStyle = 'rgba(63,185,80,0.10)';
+  const xa = tgtX0 + (tgtX1 - tgtX0)*lg(SPEC.rMin), xb = tgtX0 + (tgtX1 - tgtX0)*lg(SPEC.rMax);
+  ctx.fillRect(xa, mid + 62, xb - xa, 8);
+  T(ctx, '规格量程 0.1～8 m', (xa + xb)/2, mid + 58, {align:'center', color:COL.c3, size:11});
+
+  // 测距核心外壳
+  box(ctx, coreX - 40, top, 80, mid + 30 - top, '#141c25', COL.border);
+  T(ctx, '测距核心', coreX, top + 16, {align:'center', color:COL.muted, size:11});
+  // 激光器（下）与镜头 + 线阵传感器（上），二者相距基线 b
+  const laserY = mid, lensY = mid - 70;
+  box(ctx, coreX - 28, laserY - 9, 30, 18, '#3a1d1d', COL.c2); T(ctx, '激光器', coreX - 13, laserY + 26, {align:'center', color:COL.c2, size:11});
+  // 镜头
+  ctx.strokeStyle = COL.c1; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(coreX + 22, lensY, 4, 14, 0, 0, TAU); ctx.stroke();
+  T(ctx, '镜头', coreX + 22, lensY - 20, {align:'center', color:COL.c1, size:11});
+  // 线阵传感器在镜头后方；光轴（x = 0，对应无穷远）与镜头同高，近处目标的像点向上偏
+  const sensX = coreX - 12, sensH = 64, sensY0 = lensY;
+  ctx.fillStyle = '#26303c'; ctx.fillRect(sensX - 3, sensY0 - sensH, 6, sensH + 4);
+  T(ctx, '线阵 CMOS', sensX, sensY0 - sensH - 6, {align:'center', color:COL.muted, size:11});
+  L(ctx, sensX - 6, sensY0, coreX + 30, sensY0, COL.border, 1, [2,3]);
+  // 基线标注
+  L(ctx, coreX + 34, laserY, coreX + 34, lensY, COL.c4, 1, [3,3]);
+  T(ctx, 'b', coreX + 38, (laserY + lensY)/2 + 4, {color:COL.c4, mono:true});
+  // 目标面
+  ctx.fillStyle = '#4a5563'; ctx.fillRect(tx, top + 10, 6, mid + 40 - top);
+  T(ctx, '目标', tx + 10, top + 22, {color:COL.muted, size:11});
+  // 激光出射光束
+  L(ctx, coreX + 2, laserY, tx, laserY, COL.c2, 2);
+  arrowHead(ctx, tx - 2, laserY, 0, 8, COL.c2);
+  dot(ctx, tx, laserY, 4, '#ffb3ad');
+  // 反射光：光点 → 镜头中心 → 传感器（光斑偏移随距离变化，画面中按真实 x/范围映射）
+  const frac = clamp(TR.xpx/OPT.npx, 0, 1.15);
+  const spotY = sensY0 - frac*sensH;
+  L(ctx, tx, laserY, coreX + 22, lensY, 'rgba(78,161,255,0.85)', 1.5);
+  if(frac <= 1){ L(ctx, coreX + 22, lensY, sensX, spotY, 'rgba(78,161,255,0.85)', 1.5); dot(ctx, sensX, spotY, 3.5, COL.c4); }
+  else L(ctx, coreX + 22, lensY, sensX, sensY0 - sensH*1.15, 'rgba(255,123,114,0.85)', 1.5, [3,3]);
+  T(ctx, 'x', sensX + 5, (sensY0 + spotY)/2 + 4, {color:COL.c4, mono:true, size:11});
+  // 传感器放大图
+  const zx = 20, zy = mid + 128, zw = w - 40, zh = 46;
+  if(zy + zh + 40 < h){
+    T(ctx, '线阵传感器放大（' + OPT.npx + ' 像素，像元 ' + (OPT.pix*1000) + ' µm）：光斑质心位置 x 就是测量量', zx, zy - 8, {color:COL.muted, size:12});
+    box(ctx, zx, zy, zw, zh, '#111821', COL.border);
+    const px2 = p => zx + 6 + (zw - 12)*p/OPT.npx;
+    for(let p = 0; p <= OPT.npx; p += 20){ L(ctx, px2(p), zy + zh - 8, px2(p), zy + zh, COL.muted); if(p % 80 === 0) T(ctx, p + '', px2(p), zy + zh + 13, {align:'center', color:COL.muted, size:10, mono:true}); }
+    if(TR.xpx <= OPT.npx){
+      // 光斑能量分布（高斯，示意）
+      ctx.beginPath();
+      for(let i = 0; i <= 300; i++){
+        const p = i/300*OPT.npx, v = Math.exp(-0.5*Math.pow((p - TR.xpx)/2.2, 2));
+        const X = px2(p), Y = zy + zh - 10 - v*(zh - 16);
+        i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+      }
+      ctx.strokeStyle = COL.c4; ctx.lineWidth = 1.5; ctx.stroke();
+      L(ctx, px2(TR.xpx), zy + 3, px2(TR.xpx), zy + zh - 3, COL.c4, 1, [2,2]);
+    } else T(ctx, '光斑落到传感器之外 → 近处盲区，不输出距离', zx + zw/2, zy + zh/2 + 4, {align:'center', color:COL.c2});
+    if(TR.xpx < OPT.xMinPx) T(ctx, '偏移不足 ' + OPT.xMinPx + ' 像素 → 判为无效（示意）', zx + zw - 8, zy + 14, {align:'right', color:COL.c2, size:11});
+  }
+  // 公式（放在放大图下方的空白处）
+  let fy = Math.min(h - 70, zy + zh + 40);
+  if(fy > mid + 110){
+    T(ctx, '相似三角形：x / f = b / d　⇒　d = f·b / x', 24, fy, {color:COL.c4, mono:true, size:14}); fy += 24;
+    T(ctx, '灵敏度：|∂d/∂x| = d² / (f·b)　⇒　同样的质心误差，距离误差 ∝ d²', 24, fy, {color:COL.c4, mono:true, size:13}); fy += 24;
+    T(ctx, '当前：f = ' + fx(TR.f, 1) + ' mm，b = ' + TR.b + ' mm，x = ' + fx(TR.x*1000, 1) + ' µm　→　d = f·b / x = ' + fx(TR.f*TR.b/TR.x/1000, 3) + ' m', 24, fy, {color:COL.text, size:12});
+  }
+}
+function drawTRight(ctx, w, h){
+  // 上：σ_d 随距离变化（模型）与规格误差限；下：重复测量的误差直方图
+  const pl = 52, pr = 14, pt = 22, gh = Math.max(80, h*0.52 - 40);
+  const x0 = pl, x1 = w - pr, y0 = pt, y1 = pt + gh;
+  const dMax = 10, eMax = 0.25;
+  const X = d => x0 + (x1 - x0)*d/dMax, Y = e => y1 - (y1 - y0)*clamp(e/eMax, 0, 1.05);
+  for(let d = 0; d <= dMax; d += 2){ L(ctx, X(d), y0, X(d), y1, COL.grid); T(ctx, d + '', X(d), y1 + 14, {align:'center', color:COL.muted, size:11}); }
+  for(let e = 0; e <= eMax + 1e-9; e += 0.05){ L(ctx, x0, Y(e), x1, Y(e), COL.grid); T(ctx, (e*100).toFixed(0), x0 - 6, Y(e) + 4, {align:'right', color:COL.muted, size:11}); }
+  T(ctx, '误差 cm', 6, y0 - 8, {color:COL.muted, size:11});
+  T(ctx, '距离 m', x1, y1 + 28, {align:'right', color:COL.muted, size:11});
+  // 规格线
+  ctx.beginPath(); for(let i = 0; i <= 200; i++){ const d = 0.1 + i/200*7.9; const P = [X(d), Y(specErr(d))]; i ? ctx.lineTo(P[0], P[1]) : ctx.moveTo(P[0], P[1]); }
+  ctx.strokeStyle = COL.c3; ctx.lineWidth = 1.5; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+  // 模型 σ（3σ 更接近“最大误差”的含义，这里画 2σ）
+  const bg = 1 + Math.max(0, TR.lux - 550)/600;
+  ctx.beginPath(); for(let i = 0; i <= 200; i++){ const d = 0.1 + i/200*9.9; const s = 2*(d*1000)*(d*1000)/(TR.f*TR.b)*TR.cn*bg*OPT.pix/1000; const P = [X(d), Y(s)]; i ? ctx.lineTo(P[0], P[1]) : ctx.moveTo(P[0], P[1]); }
+  ctx.strokeStyle = COL.c4; ctx.lineWidth = 2; ctx.stroke();
+  const dMaxEff = TR.f*TR.b/(OPT.xMinPx*OPT.pix)/1000;
+  if(dMaxEff < dMax){ ctx.fillStyle = 'rgba(255,123,114,0.08)'; ctx.fillRect(X(dMaxEff), y0, x1 - X(dMaxEff), y1 - y0); T(ctx, '无效区', X(dMaxEff) + 4, y0 + 14, {color:COL.c2, size:11}); }
+  dot(ctx, X(TR.d), Y(2*TR.sigD), 5, '#fff');
+  T(ctx, '— 模型 2σ ∝ d²', x0 + 8, y0 + 14, {color:COL.c4, size:11});
+  T(ctx, '- - 规格最大误差', x0 + 8, y0 + 30, {color:COL.c3, size:11});
+  // 直方图
+  const hy0 = y1 + 46, hy1 = h - 18;
+  if(hy1 - hy0 > 40){
+    T(ctx, '重复测量误差分布（当前距离，最近 ' + TR.hist.length + ' 次）', x0, hy0 - 6, {color:COL.muted, size:11});
+    const lim = Math.max(specErr(TR.d)*1.6, 0.01), NB = 41, bins = new Array(NB).fill(0);
+    for(const e of TR.hist){ const k = Math.round((e/lim + 1)/2*(NB - 1)); if(k >= 0 && k < NB) bins[k]++; }
+    const mx = Math.max(1, ...bins), bw = (x1 - x0)/NB;
+    for(let k = 0; k < NB; k++){ const hh = (hy1 - hy0 - 14)*bins[k]/mx; ctx.fillStyle = 'rgba(210,153,34,0.75)'; ctx.fillRect(x0 + k*bw + 1, hy1 - hh, bw - 2, hh); }
+    L(ctx, x0, hy1, x1, hy1, COL.border);
+    const sx = e => x0 + (e/lim + 1)/2*(x1 - x0);
+    L(ctx, sx(-specErr(TR.d)), hy0 + 4, sx(-specErr(TR.d)), hy1, COL.c3, 1, [4,3]);
+    L(ctx, sx(specErr(TR.d)), hy0 + 4, sx(specErr(TR.d)), hy1, COL.c3, 1, [4,3]);
+    T(ctx, '−' + fx(lim*100, 1) + ' cm', x0, hy1 + 13, {color:COL.muted, size:10});
+    T(ctx, '+' + fx(lim*100, 1) + ' cm', x1, hy1 + 13, {align:'right', color:COL.muted, size:10});
+    if(!TR.ok) T(ctx, '当前无有效测量', (x0 + x1)/2, (hy0 + hy1)/2, {align:'center', color:COL.c2});
+  }
+}
+function std(a){ if(a.length < 2) return NaN; const m = a.reduce((s,v) => s + v, 0)/a.length; return Math.sqrt(a.reduce((s,v) => s + (v - m)*(v - m), 0)/(a.length - 1)); }
+function tReadouts(){
+  const sd = std(TR.hist);
+  return [
+    ['真实距离', fx(TR.d, 3) + ' m'],
+    ['光斑偏移 x', fx(TR.x*1000, 1) + ' µm'],
+    ['偏移像素数', fx(TR.xpx, 2) + ' px', TR.xpx > OPT.npx || TR.xpx < OPT.xMinPx ? 'r' : ''],
+    ['本次测得', TR.ok ? fx(TR.meas, 3) + ' m' : '无效', TR.ok ? 'g' : 'r'],
+    ['模型 σ_d', fx(TR.sigD*100, 2) + ' cm'],
+    ['实测标准差', fx(sd*100, 2) + ' cm'],
+    ['规格误差限', '±' + fx(specErr(TR.d)*100, 1) + ' cm'],
+    ['灵敏度 ∂d/∂x', fx((TR.d*1000)*(TR.d*1000)/(TR.f*TR.b)*OPT.pix, 1) + ' mm/px']
+  ];
+}
+
+// =====================================================================
+//                       ② 旋转扫描
+// =====================================================================
+// M_SCTR 电压 → 扫描频率：默认 1.8 V ≈ 7 Hz，电压越低转得越快（手册定性描述；具体映射为示意）
+const freqOf = V => clamp(SPEC.fTyp + (1.8 - V)*2.2, SPEC.fMin - 0.2, SPEC.fMax + 0.2);
+function sRestart(){
+  Object.assign(S, {x:0, y:0, yaw:0, ph:0, cur:[], last:[], revs:0, t:0, dir:1, inv:0, tot:0});
+}
+function sUpdate(dt){
+  const f = freqOf(S.v), sp = S.slow ? 0.1 : 1, ddt = dt*sp;
+  const n = Math.max(1, Math.round(SPEC.fs*ddt));
+  const env = {lux:S.lux, cn:S.cn};
+  for(let i = 0; i < n; i++){
+    const tt = ddt/n;
+    S.t += tt;
+    // 运动：沿 X 往返直行 + 原地转向
+    S.x += S.vel*S.dir*tt;
+    if(S.x > 1.5) S.dir = -1; if(S.x < -0.8) S.dir = 1;
+    S.yaw = (S.yaw + S.w*tt) % 360;
+    S.ph += f*tt;
+    if(S.ph >= 1){
+      S.ph -= 1; S.revs++;
+      S.last = S.cur; S.lastPose = {x:S.x, y:S.y, yaw:S.yaw}; S.cur = [];
+    }
+    // 角度原始值带一点点抖动（电机转速不均，示意）
+    const raw = S.ph*360;
+    const m = measure(S.x, S.y, S.yaw, raw, env);
+    m.px = S.x; m.py = S.y; m.pyaw = S.yaw;
+    S.cur.push(m); S.tot++; if(!m.d) S.inv++;
+  }
+  if(S.tot > 30000){ S.tot = Math.round(S.tot/2); S.inv = Math.round(S.inv/2); }
+}
+// 把一个测量点转到“地图坐标”（用于俯视图）。deskew = 用该点自己的位姿；否则统一用 pose（一圈结束时的位姿）
+function ptWorld(m, pose, deskew, corr){
+  const th = corr ? m.th : m.raw;
+  const p = deskew ? {x:m.px, y:m.py, yaw:m.pyaw} : pose;
+  const [dx, dy] = dirOf(th + p.yaw);
+  return [p.x + dx*m.d, p.y + dy*m.d];
+}
+function worldView(w, h, pad){
+  const sx = (w - 2*pad)/(ROOM.y2 - ROOM.y1), sy = (h - 2*pad)/(ROOM.x2 - ROOM.x1), s = Math.min(sx, sy);
+  const cx = w/2 + (ROOM.y2 + ROOM.y1)/2*s, cy = h/2 + (ROOM.x2 + ROOM.x1)/2*s;
+  return {s, P:(x, y) => [cx - y*s, cy - x*s]};
+}
+function drawRoom(ctx, V){
+  for(const sg of SEGS){
+    const a = V.P(sg.x1, sg.y1), b = V.P(sg.x2, sg.y2), mt = MAT[sg.m];
+    L(ctx, a[0], a[1], b[0], b[1], mt.col, mt.glass ? 2 : 2.5, mt.glass ? [6,4] : null);
+  }
+  const g = V.P(3.0, 1.3), bl = V.P(1.5, -1.6), gl = V.P(1.4, 3), lg = V.P(4.1, -2.0);
+  T(ctx, '纸箱', g[0], g[1] + 4, {align:'center', color:'#c9b07a', size:11});
+  T(ctx, '黑色椅面', bl[0], bl[1] - 22, {align:'center', color:COL.muted, size:11});
+  T(ctx, '玻璃门', gl[0], gl[1] - 6, {align:'center', color:COL.c1, size:11});
+  T(ctx, '桌腿 ×4', lg[0], lg[1] + 4, {align:'center', color:COL.muted, size:11});
+}
+function drawLidarIcon(ctx, V, x, y, yaw){
+  const [X, Y] = V.P(x, y);
+  ctx.fillStyle = '#20314a'; ctx.strokeStyle = COL.c1; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(X, Y, 9, 0, TAU); ctx.fill(); ctx.stroke();
+  // 电机一侧 = 0° 方向
+  const [fx2, fy2] = dirOf(yaw), q = V.P(x + fx2*0.28, y + fy2*0.28);
+  ctx.fillStyle = '#9aa7b4'; ctx.beginPath(); ctx.arc(q[0], q[1], 4, 0, TAU); ctx.fill();
+}
+function drawSLeft(ctx, w, h){
+  const V = worldView(w, h, 24);
+  drawRoom(ctx, V);
+  const pose = S.lastPose || {x:S.x, y:S.y, yaw:S.yaw};
+  if(S.prev && S.last.length){
+    for(const m of S.last){ if(!m.d) continue; const p = ptWorld(m, pose, S.deskew, S.corr), q = V.P(p[0], p[1]); dot(ctx, q[0], q[1], 1.8, 'rgba(78,161,255,0.55)'); }
+  }
+  const cur = {x:S.x, y:S.y, yaw:S.yaw};
+  for(const m of S.cur){ if(!m.d) continue; const p = ptWorld(m, cur, S.deskew, S.corr), q = V.P(p[0], p[1]); dot(ctx, q[0], q[1], 2.2, COL.c4); }
+  // 当前光束
+  const lm = S.cur[S.cur.length - 1];
+  if(lm){
+    const [dx, dy] = dirOf((S.corr ? lm.th : lm.raw) + S.yaw), len = lm.d || 1.0;
+    const a = V.P(S.x, S.y), b = V.P(S.x + dx*len, S.y + dy*len);
+    L(ctx, a[0], a[1], b[0], b[1], lm.d ? 'rgba(255,123,114,0.9)' : 'rgba(255,123,114,0.35)', 1.5, lm.d ? null : [3,3]);
+  }
+  drawLidarIcon(ctx, V, S.x, S.y, S.yaw);
+  // 角度约定
+  const o = V.P(ROOM.x1 + 0.6, ROOM.y1 + 0.7);
+  T(ctx, '0° = 电机方向（前），顺时针为正', w - 10, h - 10, {align:'right', color:COL.muted, size:11});
+  T(ctx, '黄：本圈　蓝：上一圈', 10, h - 10, {color:COL.muted, size:11});
+  void o;
+}
+function drawPolar(ctx, w, h, pts, opt){
+  opt = opt || {};
+  const cx = w/2, cy = opt.cy || h/2, R = opt.R || Math.min(w, h)/2 - 22, rMax = opt.rMax || 6;
+  for(let r = 2; r <= rMax; r += 2){ ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R*r/rMax, 0, TAU); ctx.stroke(); T(ctx, r + ' m', cx + 3, cy - R*r/rMax + 12, {color:COL.muted, size:10}); }
+  for(let a = 0; a < 360; a += 30){
+    const [dx, dy] = dirOf(a), ex = cx - dy*R, ey = cy - dx*R;
+    L(ctx, cx, cy, ex, ey, COL.grid);
+    T(ctx, a + '°', cx - dy*(R + 11), cy - dx*(R + 11) + 4, {align:'center', color:COL.muted, size:10});
+  }
+  for(const m of pts){
+    if(!m.d) continue;
+    const th = opt.corr === false ? m.raw : m.th, [dx, dy] = dirOf(th), r = Math.min(m.d, rMax);
+    dot(ctx, cx - dy*R*r/rMax, cy - dx*R*r/rMax, opt.ps || 1.8, m.hl ? COL.c4 : (opt.col || COL.c1));
+  }
+  dot(ctx, cx, cy, 3, '#fff');
+}
+function drawSRight(ctx, w, h){
+  drawPolar(ctx, w, h, S.last, {corr:S.corr, rMax:6});
+  T(ctx, '上一整圈（雷达自身坐标，极坐标显示）', 8, 14, {color:COL.muted, size:11});
+}
+function sReadouts(){
+  const f = freqOf(S.v), n = SPEC.fs/f, dth = 360/n;
+  const valid = S.last.filter(m => m.d).length;
+  return [
+    ['M_SCTR 电压', fx(S.v, 2) + ' V'],
+    ['扫描频率', fx(f, 2) + ' Hz', f < SPEC.fMin || f > SPEC.fMax ? 'r' : ''],
+    ['每圈点数', fx(n, 0)],
+    ['角分辨率', fx(dth, 2) + '°'],
+    ['8 m 处点间距', fx(8*dth*DEG*100, 1) + ' cm'],
+    ['2 m 处点间距', fx(2*dth*DEG*100, 1) + ' cm'],
+    ['上一圈有效点', S.last.length ? valid + ' / ' + S.last.length : '—'],
+    ['累计圈数', S.revs + '']
+  ];
+}
+
+// =====================================================================
+//                       ③ 串口协议解析
+// =====================================================================
+// 包结构（小端）：PH(2B)=0x55AA | CT(1B) | LSN(1B) | FSA(2B) | LSA(2B) | CS(2B) | S1..SLSN(各 2B)
+// 角度字段：bit0 = 校验位 C（固定 1），bit15:1 = 角度 × 64；距离 Si / 4 = mm
+// CS = PH ⊕ FSA ⊕ S1 ⊕ … ⊕ SLSN ⊕ (LSN<<8 | CT) ⊕ LSA（按 16 位字异或，CS 本身不参与）
+function encAng(a){ a = ((a % 360) + 360) % 360; return ((Math.round(a*64) & 0x7FFF) << 1) | 1; }
+function decAng(v){ return (v >> 1)/64; }
+function csOf(ct, lsn, fsa, lsa, S){ let c = 0x55AA ^ fsa ^ ((lsn << 8) | ct) ^ lsa; for(const s of S) c ^= s; return c & 0xFFFF; }
+function buildPacket(ct, samples){
+  // samples: [{raw, d}]；FSA/LSA 用首尾样本的原始角
+  const lsn = samples.length, fsa = encAng(samples[0].raw), lsa = encAng(samples[lsn - 1].raw);
+  const Si = samples.map(s => Math.min(0xFFFF, Math.round(s.d*1000*4)));
+  const cs = csOf(ct, lsn, fsa, lsa, Si);
+  const b = [0xAA, 0x55, ct, lsn, fsa & 0xFF, fsa >> 8, lsa & 0xFF, lsa >> 8, cs & 0xFF, cs >> 8];
+  for(const s of Si) b.push(s & 0xFF, s >> 8);
+  return b;
+}
+// 解析器：逐字节状态机，找 AA 55 → 读 8 字节头 → 读 2·LSN 字节 → 校验
+function parsePacket(b){
+  const ct = b[2], lsn = b[3], fsa = b[4] | (b[5] << 8), lsa = b[6] | (b[7] << 8), cs = b[8] | (b[9] << 8);
+  const Si = []; for(let i = 0; i < lsn; i++) Si.push(b[10 + 2*i] | (b[11 + 2*i] << 8));
+  const calc = csOf(ct, lsn, fsa, lsa, Si);
+  const a1 = decAng(fsa), a2 = decAng(lsa);
+  let diff = a2 - a1; if(diff < 0) diff += 360;
+  const pts = Si.map((s, k) => {
+    const dmm = s/4, raw = lsn > 1 ? a1 + diff/(lsn - 1)*k : a1, corr = angCorr(dmm);
+    return {s, dmm, raw:raw % 360, corr, th:((raw + corr) % 360 + 360) % 360, d:dmm/1000};
+  });
+  return {ct, lsn, fsa, lsa, cs, calc, ok:cs === calc && (fsa & 1) && (lsa & 1), a1, a2, diff, pts, start:(ct & 1) === 1};
+}
+function pRestart(){
+  Object.assign(P, {startSent:false, acc:0, ph:0, buf:[], pkts:[], frame:[], lastFrame:[], sel:null, nPk:0, nBad:0, nStart:0, bytes:0, t:0, pending:[], injectNext:false, stream:[], firstOfRev:true, lastStartT:0, measF:NaN});
+}
+function pEmit(bytes){
+  // 误码注入：按误码率或手动翻转一个比特
+  let flipped = -1;
+  if(P.injectNext || (P.ber > 0 && Math.random() < P.ber*bytes.length)){
+    flipped = 2 + Math.floor(Math.random()*(bytes.length - 2));
+    bytes[flipped] ^= (1 << Math.floor(Math.random()*8)); P.injectNext = false;
+  }
+  P.bytes += bytes.length;
+  for(const v of bytes){ P.stream.push(v); }
+  if(P.stream.length > 4096) P.stream.splice(0, P.stream.length - 4096);
+  const pk = parsePacket(bytes); pk.bytes = bytes; pk.flipped = flipped; pk.t = P.t; pk.no = ++P.nPk;
+  if(!pk.ok){ P.nBad++; }
+  else if(pk.start){
+    P.nStart++;
+    if(P.lastStartT > 0) P.measF = 1/(P.t - P.lastStartT);
+    P.lastStartT = P.t;
+    P.lastFrame = P.frame; P.frame = [];
+  } else { for(const q of pk.pts) P.frame.push(q); }
+  P.pkts.push(pk); if(P.pkts.length > 60) P.pkts.shift();
+  if(!P.freeze) P.sel = pk;
+}
+function pUpdate(dt){
+  const sp = P.slow ? 0.02 : 1, f = SPEC.fTyp;
+  const want = SPEC.fs*dt*sp + (P.acc || 0), n = Math.floor(want); P.acc = want - n;
+  const env = {lux:550, cn:0.08};
+  for(let i = 0; i < n; i++){
+    P.t += 1/SPEC.fs;
+    P.ph += f/SPEC.fs;
+    const wrapped = P.ph >= 1; if(wrapped) P.ph -= 1;
+    const m = measure(0.3, 0.2, 0, P.ph*360, env);
+    if(wrapped || !P.startSent){
+      // 一圈开始：先把上一圈剩余的点发完，再发起始包（CT=0x01，LSN=1）
+      if(P.pending.length){ pEmit(buildPacket(0x00, P.pending)); P.pending = []; }
+      pEmit(buildPacket(0x01, [m])); P.startSent = true; continue;
+    }
+    P.pending.push(m);
+    if(P.pending.length >= SPEC.lsn){ pEmit(buildPacket(0x00, P.pending)); P.pending = []; }
+  }
+}
+function drawPLeft(ctx, w, h){
+  const pk = P.sel;
+  let y = 18;
+  T(ctx, '串口字节流（十六进制，小端；最近 ' + Math.min(P.stream.length, 160) + ' 字节）', 10, y, {color:COL.muted, size:11}); y += 10;
+  // 原始字节流（最近若干行）
+  const cols = Math.max(8, Math.floor((w - 20)/24)), rows = 4, start = Math.max(0, P.stream.length - cols*rows);
+  ctx.font = '12px ' + MONO;
+  for(let k = start, i = 0; k < P.stream.length; k++, i++){
+    const v = P.stream[k], cx = 10 + (i % cols)*24, cy = y + 14 + Math.floor(i/cols)*16;
+    const isHead = v === 0xAA && P.stream[k + 1] === 0x55;
+    T(ctx, hex2(v), cx, cy, {mono:true, color:isHead ? COL.c2 : '#7d8a98'});
+  }
+  y += 14 + rows*16 + 10;
+  L(ctx, 10, y, w - 10, y, COL.border); y += 18;
+  if(!pk){ T(ctx, '等待数据包…', 10, y, {color:COL.muted}); return; }
+  T(ctx, (P.freeze ? '已冻结 · ' : '最新 · ') + '第 ' + pk.no + ' 包　' + (pk.start ? '起始包' : '点云数据包') + '　共 ' + pk.bytes.length + ' 字节', 10, y, {color:COL.text, size:13}); y += 8;
+  // 字段着色显示
+  const F = [[0,2,'PH',COL.c2],[2,1,'CT',COL.c5],[3,1,'LSN',COL.c5],[4,2,'FSA',COL.c1],[6,2,'LSA',COL.c1],[8,2,'CS',COL.c3]];
+  const fieldOf = k => { for(const f of F) if(k >= f[0] && k < f[0] + f[1]) return f; return [10,0,'S' + (((k - 10) >> 1) + 1), COL.c4]; };
+  const bw = 24, perRow = Math.max(10, Math.floor((w - 20)/bw));
+  let row = 0;
+  for(let k = 0; k < pk.bytes.length; k++){
+    const col = k % perRow; if(col === 0 && k) row++;
+    const cx = 10 + col*bw, cy = y + 18 + row*30;
+    if(cy > h*0.62) { T(ctx, '…', cx, cy, {color:COL.muted}); break; }
+    const f = fieldOf(k);
+    ctx.fillStyle = f[3] + '33'; ctx.fillRect(cx - 2, cy - 12, bw - 3, 16);
+    T(ctx, hex2(pk.bytes[k]), cx, cy, {mono:true, color:k === pk.flipped ? '#fff' : f[3]});
+    if(k === pk.flipped){ ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(cx - 2, cy - 12, bw - 3, 16); }
+    const first = k < 10 ? f[0] === k : ((k - 10) % 2 === 0);
+    if(first && (k < 10 || (k - 10) < 8)) T(ctx, f[2], cx, cy + 12, {size:10, color:f[3]});
+  }
+  y += 18 + (row + 1)*30 + 4;
+  // 逐字段解析
+  const lines = [
+    ['PH', 'AA 55 → 0x55AA（低字节在前）', COL.c2],
+    ['CT', hex4(pk.ct).slice(-2) + ' → bit0 = ' + (pk.ct & 1) + '：' + (pk.start ? '起始包，标志新一圈开始' : '点云数据包'), COL.c5],
+    ['LSN', pk.lsn + ' 个采样点', COL.c5],
+    ['FSA', hex4(pk.fsa) + ' → (FSA >> 1) / 64 = ' + fx(pk.a1, 3) + '°' + ((pk.fsa & 1) ? '' : '　✗ 校验位 C 应为 1'), COL.c1],
+    ['LSA', hex4(pk.lsa) + ' → ' + fx(pk.a2, 3) + '°，跨度 diff = ' + fx(pk.diff, 3) + '°', COL.c1],
+    ['S1', hex4(pk.pts[0].s) + ' → S1 / 4 = ' + fx(pk.pts[0].dmm, 2) + ' mm；AngCorrect = ' + fx(pk.pts[0].corr, 3) + '° → 角度 ' + fx(pk.pts[0].th, 3) + '°', COL.c4],
+    ['CS', '收到 ' + hex4(pk.cs) + '，计算 ' + hex4(pk.calc) + (pk.ok ? '　✓ 校验通过' : '　✗ 校验失败，整包丢弃'), pk.ok ? COL.c3 : COL.c2]
+  ];
+  for(const [k, s, c] of lines){
+    if(y > h - 8) break;
+    T(ctx, k, 12, y, {mono:true, color:c, size:12}); T(ctx, s, 52, y, {color:COL.text, size:12}); y += 19;
+  }
+}
+function drawPRight(ctx, w, h){
+  const pk = P.sel;
+  const ph = Math.min(h*0.5, w*0.9);
+  // 极坐标：上一完整帧（蓝）+ 当前包的点（黄）
+  const pts = P.lastFrame.map(q => ({d:q.d, th:q.th, raw:q.raw}));
+  if(pk && pk.ok) for(const q of pk.pts) pts.push({d:q.d, th:q.th, raw:q.raw, hl:true});
+  drawPolar(ctx, w, ph, pts, {rMax:6, ps:1.6, R:ph/2 - 18});
+  T(ctx, '由起始包切分出的一帧（黄色为当前包）', 8, 14, {color:COL.muted, size:11});
+  // 当前包采样表
+  let y = ph + 16;
+  if(!pk) return;
+  const cols = [['i', 10], ['Si', 40], ['距离 mm', 104], ['原始角 °', 176], ['修正 °', 246], ['最终角 °', 306]];
+  for(const [s, x] of cols) T(ctx, s, x, y, {color:COL.muted, size:11});
+  y += 6; L(ctx, 8, y, w - 8, y, COL.border); y += 14;
+  const maxRows = Math.max(0, Math.floor((h - y - 4)/15));
+  for(let k = 0; k < Math.min(pk.pts.length, maxRows); k++){
+    const q = pk.pts[k], c = q.s === 0 ? COL.c2 : COL.text;
+    T(ctx, (k + 1) + '', 10, y, {mono:true, size:11, color:COL.muted});
+    T(ctx, hex4(q.s), 40, y, {mono:true, size:11, color:COL.c4});
+    T(ctx, q.s === 0 ? '0（无效）' : fx(q.dmm, 2), 104, y, {mono:true, size:11, color:c});
+    T(ctx, fx(q.raw, 3), 176, y, {mono:true, size:11});
+    T(ctx, q.s === 0 ? '0' : fx(q.corr, 3), 246, y, {mono:true, size:11, color:COL.c1});
+    T(ctx, fx(q.s === 0 ? q.raw : q.th, 3), 306, y, {mono:true, size:11});
+    y += 15;
+  }
+  if(pk.pts.length > maxRows && maxRows > 0) T(ctx, '… 共 ' + pk.pts.length + ' 行', 10, y, {color:COL.muted, size:11});
+}
+function pReadouts(){
+  const bps = SPEC.baud/10;   // 8N1：每字节 10 位
+  const load = (SPEC.fs*2 + SPEC.fs/SPEC.lsn*10 + SPEC.fTyp*12)/bps;
+  return [
+    ['波特率', SPEC.baud + ' bps'],
+    ['可用字节率', bps + ' B/s'],
+    ['实际负载', fx(load*100, 0) + '%'],
+    ['包数 / 坏包', P.nPk + ' / ' + P.nBad, P.nBad ? 'r' : ''],
+    ['起始包（帧数）', P.nStart + ''],
+    ['测得扫描频率', Number.isFinite(P.measF) ? fx(P.measF, 2) + ' Hz' : '—'],
+    ['上一帧点数', P.lastFrame.length + ''],
+    ['播放', P.slow ? '慢放 1/50' : '实时']
+  ];
+}
+
+// =====================================================================
+//                       底部运行逻辑
+// =====================================================================
+const STEP_DUR = 2.6;
+const STEPS = [
+  ['上电', () => 'VCC 接 5 V（4.8～5.2 V），启动电流约 400 mA；USB 供电不足时需接辅助 5 V。上电后自动开始测距，无需发命令。'],
+  ['电机起转', () => 'M_SCTR 控制转速：默认 1.8 V，电压越低转得越快；也可输入 10 kHz PWM（占空比越小越快）。典型 7 Hz。'],
+  ['激光测距', () => '775～795 nm 红外激光打出光点，镜头把它成像到线阵传感器，按光斑位置三角解算距离，每秒 3000 次。'],
+  ['角度编码', () => '测距核心转到哪个角度，就把该角度与距离配对；0° 指向电机一侧，顺时针为正。'],
+  ['组包', () => '每包 PH=0x55AA、CT、LSN、FSA、LSA、CS 和 LSN 个距离 Si；每圈开头先发一个 CT=0x01 的起始包。'],
+  ['UART 输出', () => '115200 bps、8N1、3.3 V 电平，只有 Tx 一根数据线，经 CP2102 转接板变成 USB 串口。'],
+  ['主机解析', () => '找包头 → 校验 → Si/4 得距离 → (FSA>>1)/64 得角度并插值 → 二级角度修正 → 按起始包切帧。'],
+  ['应用', () => '发布 ROS 2 /scan（sensor_msgs/LaserScan），用于避障、2D SLAM（slam_toolbox）和定位。']
+];
+const strip = {i:0, t:0, booting:true, drawn:-1, reset(){ this.i = 0; this.t = 0; this.booting = true; this.drawn = -1; }};
+function buildStrip(){
+  let html = '<span class="tt">运行逻辑：</span>';
+  STEPS.forEach((s, k) => { html += (k ? '<span class="arr">→</span>' : '') + '<span class="step" id="st' + k + '">' + s[0] + '</span>'; });
+  $('steps').innerHTML = html;
+}
+function stripUpdate(dt){
+  strip.t += dt;
+  if(strip.t >= STEP_DUR){ strip.t = 0; strip.i++; if(strip.i >= STEPS.length){ strip.i = 2; strip.booting = false; } }
+}
+function stripRender(){
+  const key = strip.i + (strip.booting ? 100 : 0);
+  if(strip.drawn === key) return; strip.drawn = key;
+  for(let k = 0; k < STEPS.length; k++){
+    const e = $('st' + k); e.classList.toggle('act', k === strip.i);
+    e.classList.toggle('done', strip.booting ? k < strip.i : (k < 2 || k < strip.i));
+  }
+  $('stepDesc').innerHTML = '<b>第 ' + (strip.i + 1) + ' 步 · ' + STEPS[strip.i][0] + '</b>：' + STEPS[strip.i][1]();
+}
+
+// =====================================================================
+//                       控 制 面 板
+// =====================================================================
+function el(tag, cls, html){ const e = document.createElement(tag); if(cls) e.className = cls; if(html !== undefined) e.innerHTML = html; return e; }
+function grp(parent, title){ const g = el('div', 'grp'); if(title) g.appendChild(el('h4', '', title)); parent.appendChild(g); return g; }
+function slider(parent, obj, key, label, min, max, step, unit, dec, on){
+  const row = el('div', 'row');
+  row.innerHTML = '<div class="lab"><span>' + label + '</span><b></b></div><input type="range" min="' + min + '" max="' + max + '" step="' + step + '">';
+  const inp = row.querySelector('input'), val = row.querySelector('b');
+  const show = () => { val.textContent = Number(obj[key]).toFixed(dec) + ' ' + unit; };
+  inp.value = obj[key]; show();
+  inp.addEventListener('input', () => { obj[key] = parseFloat(inp.value); show(); if(on) on(); });
+  parent.appendChild(row); return inp;
+}
+function check(parent, obj, key, label, on){
+  const lab = el('label', 'chk'); lab.innerHTML = '<input type="checkbox"><span>' + label + '</span>';
+  const inp = lab.querySelector('input'); inp.checked = !!obj[key];
+  inp.addEventListener('change', () => { obj[key] = inp.checked; if(on) on(); });
+  parent.appendChild(lab); return inp;
+}
+function segBtns(parent, obj, key, opts, on){
+  const s = el('div', 'seg');
+  opts.forEach(o => { const b = el('button', 'btn sm' + (obj[key] === o[0] ? ' on' : ''), o[1]); b.addEventListener('click', () => { obj[key] = o[0]; [...s.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); if(on) on(); }); s.appendChild(b); });
+  parent.appendChild(s); return s;
+}
+function btn(parent, label, fn){ const b = el('button', 'btn sm', label); b.addEventListener('click', fn); parent.appendChild(b); return b; }
+function note(parent, html){ parent.appendChild(el('div', 'note', html)); }
+function download(name, text){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'text/plain'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+
+function preset(o, vals){ Object.assign(o, vals); if(o === TR) tChanged(); buildControls(); }
+function buildControls(){
+  const c = $('ctrl'); c.innerHTML = '';
+  if(tab === 0){
+    let g = grp(c, '场景');
+    const sb = el('div', 'btns'); g.appendChild(sb);
+    btn(sb, '默认 2 m', () => preset(TR, Object.assign({}, DEF.t)));
+    btn(sb, '近处 0.3 m', () => preset(TR, {d:0.3}));
+    btn(sb, '过近 0.08 m 盲区', () => preset(TR, {d:0.08}));
+    btn(sb, '远处 7.5 m', () => preset(TR, {d:7.5}));
+    btn(sb, '超量程 10 m', () => preset(TR, {d:10}));
+    btn(sb, '窗边强光 3000 lux', () => preset(TR, {lux:3000}));
+    g = grp(c, '目标与环境');
+    slider(g, TR, 'd', '目标距离', 0.05, 12, 0.01, 'm', 2, tChanged);
+    slider(g, TR, 'lux', '环境光', 0, 4000, 50, 'lux', 0, tChanged);
+    note(g, '规格书给出的环境光参考值为 550 lux（典型）、2000 lux（最大）。');
+    g = grp(c, '光学参数（示意）');
+    slider(g, TR, 'b', '基线 b', 10, 50, 1, 'mm', 0, tChanged);
+    slider(g, TR, 'f', '焦距 f', 3, 12, 0.5, 'mm', 1, tChanged);
+    slider(g, TR, 'cn', '光斑质心噪声', 0.01, 0.4, 0.01, 'px', 2, tChanged);
+    note(g, '基线 b、焦距 f 越大，同一距离的光斑偏移越大，远处越准，但模块更大、近处盲区更远。X2 内部实际光学参数未公开，这里的数值只用来演示趋势。');
+    g = grp(c, '操作');
+    const bb = el('div', 'btns'); g.appendChild(bb);
+    btn(bb, '清空直方图', tChanged);
+    btn(bb, '暂停 (空格)', togglePause).id = 'pauseBtn';
+  } else if(tab === 1){
+    let g = grp(c, '场景');
+    const sb = el('div', 'btns'); g.appendChild(sb);
+    btn(sb, '默认 · 静止 7 Hz', () => { Object.assign(S, DEF.s); sRestart(); buildControls(); });
+    btn(sb, '最快 8 Hz', () => { S.v = 1.35; buildControls(); });
+    btn(sb, '最慢 5 Hz', () => { S.v = 2.7; buildControls(); });
+    btn(sb, '原地转向 120°/s', () => { S.w = 120; S.deskew = false; buildControls(); });
+    btn(sb, '关闭角度修正', () => { S.corr = false; buildControls(); });
+    btn(sb, '窗边强光', () => { S.lux = 3000; buildControls(); });
+    g = grp(c, '电机转速（M_SCTR 引脚）');
+    slider(g, S, 'v', 'M_SCTR 电压', 0.6, 3.3, 0.05, 'V', 2);
+    note(g, '默认 1.8 V；电压越低转得越快。扫描频率与电压的对应关系为示意，以实测为准。');
+    segBtns(g, S, 'slow', [[true, '慢放 1/10'], [false, '实时']]);
+    g = grp(c, '测量条件');
+    slider(g, S, 'lux', '环境光', 0, 4000, 50, 'lux', 0);
+    slider(g, S, 'cn', '光斑质心噪声', 0.01, 0.4, 0.01, 'px', 2);
+    check(g, S, 'corr', '二级角度修正 AngCorrect');
+    check(g, S, 'prev', '显示上一圈');
+    g = grp(c, '运动与畸变');
+    slider(g, S, 'vel', '直行速度', 0, 1.5, 0.05, 'm/s', 2);
+    slider(g, S, 'w', '转向角速度', 0, 180, 5, '°/s', 0);
+    check(g, S, 'deskew', '按里程计去畸变');
+    const bb = el('div', 'btns'); g.appendChild(bb);
+    btn(bb, '回到起点', () => sRestart());
+    btn(bb, '导出一圈 CSV', () => download('x2_scan.csv', 'raw_deg,corr_deg,distance_m\n' + S.last.map(m => fx(m.raw, 3) + ',' + fx(m.th, 3) + ',' + fx(m.d, 4)).join('\n')));
+    btn(bb, '暂停 (空格)', togglePause).id = 'pauseBtn';
+  } else {
+    let g = grp(c, '数据流');
+    segBtns(g, P, 'slow', [[true, '慢放 1/50'], [false, '实时 115200']]);
+    check(g, P, 'freeze', '冻结当前包（流继续）', () => { if(!P.freeze && P.pkts.length) P.sel = P.pkts[P.pkts.length - 1]; });
+    const sb = el('div', 'btns'); g.appendChild(sb);
+    btn(sb, '上一包', () => { const i = P.pkts.indexOf(P.sel); if(i > 0){ P.freeze = true; P.sel = P.pkts[i - 1]; buildControls(); } });
+    btn(sb, '下一包', () => { const i = P.pkts.indexOf(P.sel); if(i >= 0 && i < P.pkts.length - 1){ P.freeze = true; P.sel = P.pkts[i + 1]; buildControls(); } });
+    btn(sb, '找起始包', () => { for(let i = P.pkts.length - 1; i >= 0; i--) if(P.pkts[i].start && P.pkts[i].ok){ P.freeze = true; P.sel = P.pkts[i]; buildControls(); return; } });
+    g = grp(c, '误码实验');
+    const eb = el('div', 'btns'); g.appendChild(eb);
+    btn(eb, '下一包翻转 1 位', () => { P.injectNext = true; P.freeze = false; buildControls(); });
+    slider(g, P, 'ber', '随机误码（每字节）', 0, 0.002, 0.0001, '', 4);
+    note(g, '校验和按 16 位字异或。翻转任意一位，计算值与收到的 CS 就不一致，解析器丢弃整包，这一段角度在这一圈里就是空的。');
+    g = grp(c, '导出');
+    const xb = el('div', 'btns'); g.appendChild(xb);
+    btn(xb, '导出字节流 HEX', () => download('x2_stream.txt', P.stream.map(hex2).join(' ')));
+    btn(xb, '暂停 (空格)', togglePause).id = 'pauseBtn';
+  }
+}
+
+// =====================================================================
+//                       讲解要点 / 器件资料
+// =====================================================================
+const NOTES = [
+  {t:'① 三角测距', pts:[
+    'X2 是<b>三角测距</b>雷达，不是飞行时间（ToF）。激光器发出一束光打到目标上形成光点，距激光器 b（基线）处的镜头把光点成像到线阵传感器上。',
+    '相似三角形：<code>x / f = b / d</code>，所以 <code>d = f·b / x</code>。目标越远，光斑越靠近传感器一端，偏移 x 越小。',
+    '对 x 求导：<code>|∂d/∂x| = d² / (f·b)</code>。同样 0.1 像素的质心误差，8 m 处造成的距离误差是 1 m 处的 64 倍——三角测距<b>误差随距离平方增长</b>，这就是量程只有 8 m、远处用相对误差（1.5%、2%）标称的原因。',
+    '近处盲区：太近时光斑落到传感器之外（规格最近 0.10 m，产品页写 0.12 m）。远处：偏移只有几个像素，质心估计不可靠，判为无效。',
+    '强光：三角测距靠在传感器上找光斑，日光会抬高背景，规格书环境光参考上限约 2000 lux，室外阳光下基本不可用。',
+    '对比 ToF（06 页 Mid-360）：ToF 误差几乎不随距离变，量程可达几十米，但电路贵；三角测距结构简单、成本低，近距离精度很好，适合扫地机和教学。'],
+   steps:[
+    '默认 2 m：看左图光路——红色激光出射，蓝色反射光经镜头落到线阵传感器上；下方放大图里黄色光斑的位置就是测量量 x。',
+    '拖动“目标距离”从 0.3 m 到 8 m：光斑向一端移动，越往远处移动得越慢；读数“灵敏度 ∂d/∂x”从 0.3 m 时的约 3 mm/px 变成 8 m 时的 2 m/px 以上。',
+    '看右上：黄线（模型 2σ）是一条抛物线，绿色虚线是规格书的误差限；两者在 8 m 附近量级相当。',
+    '点“过近 0.08 m 盲区”→ 光斑出界；点“超量程 10 m”→ 偏移不足，判为无效。',
+    '把基线 b 从 25 mm 调到 50 mm：同一距离误差减半，但盲区变远——讲设计上的取舍。',
+    '点“窗边强光 3000 lux”：噪声变大、超过约 2500 lux 后直接无效。']},
+  {t:'② 旋转扫描', pts:[
+    '测距核心装在转盘上，由侧面的直流电机皮带驱动旋转；每转一圈输出一圈 360° 的距离数据。',
+    '<b>每圈点数 = 测距频率 / 扫描频率</b>：3000 / 7 ≈ 429 点，角分辨率 360° / 429 ≈ 0.84°（与规格书 7 Hz 时的 0.84° 一致）。5 Hz 时 0.6°、8 Hz 时 0.96°，即产品页写的 0.6～0.96°。',
+    '转得快 → 刷新快但点更稀。8 m 处 0.84° 对应点间距约 12 cm，细桌腿在远处可能只有一个点甚至漏掉。',
+    '转速由 M_SCTR 引脚控制：默认 1.8 V；电压越低转得越快，也可输入 10 kHz PWM，占空比越小越快。X2 内部有转速闭环，这里的电压–频率关系为示意。',
+    '<b>坐标约定</b>：极点在旋转中心，0° 指向电机一侧（正前方），顺时针为正。ROS 的 LaserScan 是逆时针为正，驱动里要转换。',
+    '<b>二级角度修正</b>：测距核心的光路不经过旋转中心，测得的原始角与光点的真实方向差一个与距离有关的角度：<code>AngCorrect = atan(21.8·(155.3 − D)/(155.3·D))</code>，D 为毫米。远处趋近约 −8°，近处变化很大。关掉它，整幅图会扭一个角度，近处物体变形更明显。',
+    '玻璃：三角测距需要在表面形成漫反射光点，透明玻璃上打不出光点，光束直接穿过，看到的是门外走廊墙。黑色物体回光弱，远处容易丢点。',
+    '运动畸变：一圈约 0.14 s，期间雷达在动，点在不同位姿下测得。按里程计（或 IMU）给每个点用它自己的位姿，就能去畸变。'],
+   steps:[
+    '默认慢放 1/10：看红色光束顺时针扫过，黄点逐个出现；右侧极坐标图是上一整圈。',
+    '把 M_SCTR 从 1.8 V 调到 1.35 V（8 Hz）：每圈点数降到约 375，角分辨率 0.96°；调到 2.7 V（5 Hz）：600 点、0.6°。',
+    '看玻璃门：门的位置没有点，点出现在门外的走廊墙上；看黑色椅面：点比纸箱稀。',
+    '点“关闭角度修正”：极坐标图整体扭转约 8°，墙线不再与房间对齐；重新勾上恢复。',
+    '点“原地转向 120°/s”：墙在一圈首尾接缝处错开；勾选“按里程计去畸变”后重新对齐。',
+    '点“窗边强光”：大量点丢失。']},
+  {t:'③ 串口协议解析', pts:[
+    '接口只有 4 根线（PH1.25-4P）：VCC 5 V、Tx、GND、M_SCTR。X2 上电后自动开始测距并持续输出，<b>没有 Rx，不需要发命令</b>（开发手册称上电后先输出 <code>A5 5A 05 00 00 40 81</code> 扫描应答头，然后是连续的数据包）。',
+    '串口参数 115200 bps、8 位数据、1 位停止、无校验，3.3 V 电平。8N1 每字节 10 位，可用 11520 B/s；3000 点 × 2 B 加包头约 6.8 kB/s，占用约 60%。',
+    '包结构（小端，低字节在前）：<code>PH(2) CT(1) LSN(1) FSA(2) LSA(2) CS(2) S1…SLSN(各 2)</code>。PH 固定为 0x55AA，在字节流里看到的是 <code>AA 55</code>。',
+    'CT 的 bit0 = 1 表示<b>起始包</b>（一圈开始，LSN = 1），= 0 表示点云数据包。用起始包切分“帧”，两个起始包的时间间隔就是扫描周期。',
+    '距离：<code>Distance = Si / 4</code>（mm），Si = 0 表示该点无效。',
+    '一级角度：<code>Angle = (FSA >> 1) / 64</code>，LSA 同理；中间点按序号线性插值 <code>Angle_i = diff/(LSN−1)·(i−1) + Angle_FSA</code>，diff 跨 0° 时加 360°。bit0 是固定为 1 的校验位 C。',
+    '二级角度：<code>Angle_i += AngCorrect_i</code>，公式见第②页。',
+    '校验：<code>CS = PH ⊕ FSA ⊕ S1 ⊕ … ⊕ SLSN ⊕ (LSN&lt;&lt;8 | CT) ⊕ LSA</code>，按 16 位字异或，CS 本身不参与。校验失败整包丢弃。字段顺序以官方开发手册图示为准，本页编码与解码使用同一规则。'],
+   steps:[
+    '慢放 1/50：上方是原始字节流，红色 AA 55 是包头；中间是当前包，按字段着色。',
+    '对照下方逐行解析，口算一次：FSA 去掉最低位再除以 64 就是角度；S1 除以 4 就是毫米。',
+    '点“找起始包”：CT = 01、LSN = 1；讲为什么要靠它切帧。',
+    '点“下一包翻转 1 位”：白框标出被翻转的字节，CS 计算值与收到值不一致，包被丢弃；右侧极坐标图里这一段在下一帧会缺一块。',
+    '切到“实时 115200”，看“实际负载”约 60%：讲为什么提高测距频率就得提高波特率。',
+    '导出字节流，作为课后作业：用 Python 写解析器，结果与右侧表格对照。']}
+];
+function renderNotes(){
+  const n = NOTES[tab];
+  let html = '<button class="btn sm x" id="notesClose">收起 ✕</button><h3>讲解要点 · ' + n.t + '</h3><h4>要点</h4><ul>';
+  n.pts.forEach(p => html += '<li>' + p + '</li>');
+  html += '</ul><h4>建议演示脚本</h4><ol>';
+  n.steps.forEach((s, k) => html += '<li>第' + (k + 1) + '步：' + s + '</li>');
+  html += '</ol><h4>运行逻辑（底部状态条）</h4><p style="margin:0;color:var(--muted)">上电（5 V）→ 电机起转（M_SCTR 调速）→ 激光三角测距 3000 次/秒 → 与旋转角度配对 → 组包（0x55AA）→ UART 115200 输出 → 主机解析、角度修正、按起始包切帧 → 应用（ROS 2 /scan、SLAM、避障）。</p>';
+  html += '<p style="color:var(--muted);font-size:12px">说明：本页为纯仿真。测距频率、扫描频率、量程、精度、串口参数、包结构、角度修正公式来自 YDLIDAR X2 数据手册与开发手册；光学基线与焦距、噪声、反射率、电压–转速对应关系为示意。</p>';
+  $('notes').innerHTML = html;
+  $('notesClose').addEventListener('click', toggleNotes);
+}
+function toggleNotes(){ const n = $('notes'); n.classList.toggle('open'); $('dev').classList.remove('open'); $('btnDev').textContent = '器件资料 ▸'; $('btnNotes').textContent = n.classList.contains('open') ? '讲解要点 ▾' : '讲解要点 ▸'; }
+function renderDev(){
+  const rows = [
+    ['型号', 'YDLIDAR X2（深圳玩智商 EAI），360° 二维激光雷达'],
+    ['测距原理', '激光三角测距'],
+    ['测距频率', '3000 Hz（每秒 3000 次）'],
+    ['扫描频率', '5～8 Hz，典型 7 Hz（PWM 或电压调速）'],
+    ['测距范围', '0.10 m 至 8 m 以上（室内，数据手册）；产品页写 0.12～8 m'],
+    ['测距精度', '≤ 0.5 m：绝对误差 2 cm；0.5～6 m：1.5%；6～8 m：2.0%；高温、强振动下可达 3%'],
+    ['角分辨率', '0.84°（典型，7 Hz）；随扫描频率在 0.6～0.96° 间变化'],
+    ['激光', '775～795 nm 红外，峰值功率 3～5 mW，FDA Class I'],
+    ['供电', '5 V（4.8～5.2 V），纹波 ≤ 100 mV；启动电流约 400 mA，工作电流约 350 mA'],
+    ['串口', 'UART 115200 bps，8N1，3.3 V 电平，仅 Tx 输出'],
+    ['接口', 'PH1.25-4P：VCC、Tx、GND、M_SCTR'],
+    ['M_SCTR', '电机调速，0～3.3 V，默认 1.8 V；或 10 kHz PWM，占空比 50～100%（典型 85%），越小越快'],
+    ['坐标系', '极点为旋转中心，0° 指向电机一侧，顺时针为正'],
+    ['工作环境', '0～50 ℃；环境光参考 550 lux（典型）、2000 lux（最大）'],
+    ['尺寸 / 重量', 'Φ60.5 × 50.3 × 96 mm（产品页）；约 200 g'],
+    ['配套', 'CP2102 USB 转接板；官方 YDLidar-SDK 与 ydlidar_ros2_driver']
+  ];
+  let html = '<button class="btn sm x" id="devClose">收起 ✕</button><h3>器件资料 · YDLIDAR X2</h3><table class="di-t">';
+  rows.forEach(r => html += '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>');
+  html += '</table><h4>接线（转接板或 MCU）</h4><table class="di-t"><tr><th>引脚</th><th>接到</th><th>注意</th></tr>' +
+    '<tr><td>VCC</td><td>5 V</td><td>启动瞬间约 0.5 A，USB 口供电不足时接转接板的辅助电源口</td></tr>' +
+    '<tr><td>Tx</td><td>MCU 的 Rx</td><td>3.3 V 电平，可直接接 ESP32；接 5 V 单片机 Rx 一般也能识别</td></tr>' +
+    '<tr><td>GND</td><td>GND</td><td>与 MCU 共地</td></tr>' +
+    '<tr><td>M_SCTR</td><td>悬空或 DAC / PWM</td><td>悬空即默认转速；需要调速时接 0～3.3 V 电压或 PWM</td></tr></table>' +
+    '<p style="color:var(--muted);font-size:12px">资料来源：YDLIDAR X2 Datasheet（Doc# 01.13.000100，v1.2，2019-05-09）、X2 Development Manual（Doc# 01.13.000101，v1.0，2019-04-24）、X2 User Manual（Doc# 01.13.000102）及产品页。数据手册与产品页不一致处已分别注明。</p>';
+  $('dev').innerHTML = html;
+  $('devClose').addEventListener('click', toggleDev);
+}
+function toggleDev(){ const d = $('dev'); d.classList.toggle('open'); $('notes').classList.remove('open'); $('btnNotes').textContent = '讲解要点 ▸'; $('btnDev').textContent = d.classList.contains('open') ? '器件资料 ▾' : '器件资料 ▸'; }
+
+// =====================================================================
+//                       主循环
+// =====================================================================
+const SUBS = [['三角测距光路（不按比例）', '误差随距离 · 重复测量分布'], ['俯视：教室扫描（光束顺时针）', '上一整圈 · 极坐标'], ['字节流与逐字段解析', '切帧结果 · 当前包采样表']];
+function setTab(t){
+  tab = t;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', +b.dataset.t === t));
+  $('leftSub').textContent = SUBS[t][0]; $('rightSub').textContent = SUBS[t][1];
+  $('leftHint').textContent = '';
+  buildControls(); renderNotes(); roTimer = 0;
+}
+function togglePause(){ paused = !paused; const b = $('pauseBtn'); if(b) b.textContent = paused ? '继续 (空格)' : '暂停 (空格)'; }
+function resetAll(){
+  TR = Object.assign({}, DEF.t, {hist:[]}); tUpdate();
+  S = Object.assign({}, DEF.s); sRestart();
+  P = Object.assign({}, DEF.p); pRestart();
+  strip.reset();
+}
+let roTimer = 0, tAcc = 0;
+function renderReadouts(list){
+  $('readouts').innerHTML = list.map(r => '<div class="ro"><span>' + r[0] + '</span><b class="' + (r[2] || '') + '">' + r[1] + '</b></div>').join('');
+}
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  const run = !paused;
+  if(run) stripUpdate(dt);
+  if(tab === 0 && run){ tAcc += dt; while(tAcc > 0.02){ tAcc -= 0.02; tUpdate(); } }
+  if(tab === 1 && run) sUpdate(dt);
+  if(tab === 2 && run) pUpdate(dt);
+  const lc = prep($('leftCv')), rc = prep($('rightCv'));
+  if(tab === 0){ drawTLeft(lc.ctx, lc.w, lc.h); drawTRight(rc.ctx, rc.w, rc.h); }
+  else if(tab === 1){ drawSLeft(lc.ctx, lc.w, lc.h); drawSRight(rc.ctx, rc.w, rc.h); }
+  else { drawPLeft(lc.ctx, lc.w, lc.h); drawPRight(rc.ctx, rc.w, rc.h); }
+  stripRender();
+  roTimer -= dt;
+  if(roTimer <= 0){ roTimer = 0.2; renderReadouts(tab === 0 ? tReadouts() : tab === 1 ? sReadouts() : pReadouts()); }
+  requestAnimationFrame(frame);
+}
+
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(+b.dataset.t)));
+$('btnNotes').addEventListener('click', toggleNotes);
+$('btnDev').addEventListener('click', toggleDev);
+window.addEventListener('keydown', e => { if(e.code === 'Space'){ e.preventDefault(); if(!e.repeat) togglePause(); } });
+window.addEventListener('keyup', e => { if(e.code === 'Space') e.preventDefault(); });
+document.addEventListener('click', e => { const t = e.target.closest('button'); if(t) t.blur(); });
+document.addEventListener('change', e => { if(e.target.blur) e.target.blur(); });
+
+// 测试钩子：供离线校验协议编码/解码一致性
+window.__x2 = {buildPacket, parsePacket, csOf, encAng, decAng, angCorr, measure, specErr};
+
+buildStrip();
+resetAll();
+renderDev();
+setTab(0);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
